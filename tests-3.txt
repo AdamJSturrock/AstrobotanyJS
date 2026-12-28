@@ -1,0 +1,782 @@
+TAP version 13
+# Subtest: all 22 are registered, late, tagged, and say what they are
+ok 1 - all 22 are registered, late, tagged, and say what they are
+  ---
+  duration_ms: 5.771462
+  type: 'test'
+  ...
+# Subtest: sound geometry inside the budgets, and the same size at every level of detail
+ok 2 - sound geometry inside the budgets, and the same size at every level of detail
+  ---
+  duration_ms: 17949.464014
+  type: 'test'
+  ...
+# Subtest: one piece, and the same plant every time
+ok 3 - one piece, and the same plant every time
+  ---
+  duration_ms: 9222.04644
+  type: 'test'
+  ...
+# Subtest: each has fruit or seed of its own, light of its own, and moves
+ok 4 - each has fruit or seed of its own, light of its own, and moves
+  ---
+  duration_ms: 2666.658327
+  type: 'test'
+  ...
+# Subtest: every dial a family brings changes the plant, the work first of all
+ok 5 - every dial a family brings changes the plant, the work first of all
+  ---
+  duration_ms: 3361.584876
+  type: 'test'
+  ...
+# Subtest: sawn at 0.4 nothing floats and nothing sinks (the rule of saw.test.mjs, for all 22)
+ok 6 - sawn at 0.4 nothing floats and nothing sinks (the rule of saw.test.mjs, for all 22)
+  ---
+  duration_ms: 49764.971149
+  type: 'test'
+  ...
+# Subtest: the index finds what a search of every capsule finds
+ok 7 - the index finds what a search of every capsule finds
+  ---
+  duration_ms: 761.062836
+  type: 'test'
+  ...
+# Subtest: answers reuse the array they are given
+ok 8 - answers reuse the array they are given
+  ---
+  duration_ms: 62.231985
+  type: 'test'
+  ...
+# Subtest: a walker is pushed out of a trunk and stays on its level
+ok 9 - a walker is pushed out of a trunk and stays on its level
+  ---
+  duration_ms: 1.544076
+  type: 'test'
+  ...
+# Subtest: a scene gives the same index as its matrices, instancing and parents respected
+ok 10 - a scene gives the same index as its matrices, instancing and parents respected
+  ---
+  duration_ms: 129.34886
+  type: 'test'
+  ...
+# Subtest: an endless field answers from its numbers alone
+ok 11 - an endless field answers from its numbers alone
+  ---
+  duration_ms: 674.548263
+  type: 'test'
+  ...
+# Subtest: 10,000 plants are quick to ask
+ok 12 - 10,000 plants are quick to ask
+  ---
+  duration_ms: 221.209984
+  type: 'test'
+  ...
+# Subtest: bad questions are refused
+ok 13 - bad questions are refused
+  ---
+  duration_ms: 0.813559
+  type: 'test'
+  ...
+# Subtest: the site build still says which pages it makes
+ok 14 - the site build still says which pages it makes
+  ---
+  duration_ms: 0.568626
+  type: 'test'
+  ...
+# Subtest: every link in the README and docs leads somewhere
+ok 15 - every link in the README and docs leads somewhere
+  ---
+  duration_ms: 20.89946
+  type: 'test'
+  ...
+# Subtest: every doc is in the list of docs and leads back to the README
+ok 16 - every doc is in the list of docs and leads back to the README
+  ---
+  duration_ms: 8.858422
+  type: 'test'
+  ...
+# Subtest: Earth taxonomy hits 100% subtype coverage and no fruit/veg family is mistagged as a black hole
+ok 17 - Earth taxonomy hits 100% subtype coverage and no fruit/veg family is mistagged as a black hole
+  ---
+  duration_ms: 12.547598
+  type: 'test'
+  ...
+# Subtest: stemLength dial visibly scales pineapple, scalecrown, banana and standard skeletons
+ok 18 - stemLength dial visibly scales pineapple, scalecrown, banana and standard skeletons
+  ---
+  duration_ms: 1731.611775
+  type: 'test'
+  ...
+# Subtest: all 28 universal FRUIT_KINDS grow cleanly on diverse host plants
+ok 19 - all 28 universal FRUIT_KINDS grow cleanly on diverse host plants
+  ---
+  duration_ms: 8221.789264
+  type: 'test'
+  ...
+# Subtest: Chimera 2.0 expanded SAFE_PARTS, Graft mode, and recursive hybrid x hybrid all build cleanly
+ok 20 - Chimera 2.0 expanded SAFE_PARTS, Graft mode, and recursive hybrid x hybrid all build cleanly
+  ---
+  duration_ms: 1146.543455
+  type: 'test'
+  ...
+# Subtest: all 87 new expansion families grow cleanly and deterministically
+ok 21 - all 87 new expansion families grow cleanly and deterministically
+  ---
+  duration_ms: 9354.517134
+  type: 'test'
+  ...
+# Subtest: coilspray hairs stay welded during restless + wave motion and all 10 new flora engines splice cleanly
+ok 22 - coilspray hairs stay welded during restless + wave motion and all 10 new flora engines splice cleanly
+  ---
+  duration_ms: 650.80884
+  type: 'test'
+  ...
+# Subtest: Codex P0/P1 regressions: transactional rollback, glass routing, hybrid inheritance, graft integrity, and hybrid evolution
+ok 23 - Codex P0/P1 regressions: transactional rollback, glass routing, hybrid inheritance, graft integrity, and hybrid evolution
+  ---
+  duration_ms: 650.719878
+  type: 'test'
+  ...
+# Subtest: food families: late, told, tagged, in the pantry, four forms or more, a new one next door
+ok 24 - food families: late, told, tagged, in the pantry, four forms or more, a new one next door
+  ---
+  duration_ms: 112.445603
+  type: 'test'
+  ...
+# Subtest: the larder dial still counts its own insides only
+ok 25 - the larder dial still counts its own insides only
+  ---
+  duration_ms: 0.324512
+  type: 'test'
+  ...
+# Subtest: every form is sound, closed and right side out, the same every time, and has something to eat
+ok 26 - every form is sound, closed and right side out, the same every time, and has something to eat
+  ---
+  duration_ms: 24109.462524
+  type: 'test'
+  ...
+# Subtest: food keeps: the first form stands as it was through every season, and an old plant still does not
+ok 27 - food keeps: the first form stands as it was through every season, and an old plant still does not
+  ---
+  duration_ms: 2499.715088
+  type: 'test'
+  ...
+# Subtest: sawn through, nothing hangs in the air that did not before
+ok 28 - sawn through, nothing hangs in the air that did not before
+  ---
+  duration_ms: 39802.344287
+  type: 'test'
+  ...
+# Subtest: picked and cut, each shows its own inside
+ok 29 - picked and cut, each shows its own inside
+  ---
+  duration_ms: 3201.841121
+  type: 'test'
+  ...
+# Subtest: there are at least two dozen kinds, each with what a recipe needs
+ok 30 - there are at least two dozen kinds, each with what a recipe needs
+  ---
+  duration_ms: 6.460403
+  type: 'test'
+  ...
+# Subtest: no kind has a seam: the step over the edge is like the steps inside
+ok 31 - no kind has a seam: the step over the edge is like the steps inside
+  ---
+  duration_ms: 53.416655
+  type: 'test'
+  ...
+# Subtest: the seam test would notice a seam
+ok 32 - the seam test would notice a seam
+  ---
+  duration_ms: 2.063898
+  type: 'test'
+  ...
+# Subtest: maps have their sizes, use their range and hold no holes
+ok 33 - maps have their sizes, use their range and hold no holes
+  ---
+  duration_ms: 19.002067
+  type: 'test'
+  ...
+# Subtest: the same recipe bakes the same bytes, another seed another ground
+ok 34 - the same recipe bakes the same bytes, another seed another ground
+  ---
+  duration_ms: 789.295889
+  type: 'test'
+  ...
+# Subtest: a planet picks ground that suits it
+ok 35 - a planet picks ground that suits it
+  ---
+  duration_ms: 152.203481
+  type: 'test'
+  ...
+# Subtest: the download holds every map as a PNG, and the recipes
+ok 36 - the download holds every map as a PNG, and the recipes
+  ---
+  duration_ms: 94.425872
+  type: 'test'
+  ...
+# Subtest: every root point leads back to its own plant's foot
+ok 37 - every root point leads back to its own plant's foot
+  ---
+  duration_ms: 6.869783
+  type: 'test'
+  ...
+# Subtest: roots join neighbours of their kind, taper, follow the ground and go round or over rocks
+ok 38 - roots join neighbours of their kind, taper, follow the ground and go round or over rocks
+  ---
+  duration_ms: 9.831136
+  type: 'test'
+  ...
+# Subtest: light reaches near plants first, at its speed, and says so to who listens
+ok 39 - light reaches near plants first, at its speed, and says so to who listens
+  ---
+  duration_ms: 10.011925
+  type: 'test'
+  ...
+# Subtest: root meshes get lighter by level and are the same every time
+ok 40 - root meshes get lighter by level and are the same every time
+  ---
+  duration_ms: 437.030931
+  type: 'test'
+  ...
+# Subtest: plants mark the ground: soil and litter at the foot, threads on roots, wear on paths
+ok 41 - plants mark the ground: soil and litter at the foot, threads on roots, wear on paths
+  ---
+  duration_ms: 54.851294
+  type: 'test'
+  ...
+# Subtest: ground is laid by slope, wetness and patches, and its relief stands within its size
+ok 42 - ground is laid by slope, wetness and patches, and its relief stands within its size
+  ---
+  duration_ms: 125.71332
+  type: 'test'
+  ...
+# Subtest: loose things are light, whole, and lie on the ground they belong to
+ok 43 - loose things are light, whole, and lie on the ground they belong to
+  ---
+  duration_ms: 133.272137
+  type: 'test'
+  ...
+# Subtest: spills dye, wet and dry
+ok 44 - spills dye, wet and dry
+  ---
+  duration_ms: 8.804019
+  type: 'test'
+  ...
+# Subtest: loose things face outwards
+ok 45 - loose things face outwards
+  ---
+  duration_ms: 1.344118
+  type: 'test'
+  ...
+# Subtest: each engine gets the names, the channels and the way up it expects
+ok 46 - each engine gets the names, the channels and the way up it expects
+  ---
+  duration_ms: 54.749929
+  type: 'test'
+  ...
+# Subtest: impostor: a direction goes into the square of views and comes back
+ok 47 - impostor: a direction goes into the square of views and comes back
+  ---
+  duration_ms: 3.326655
+  type: 'test'
+  ...
+# Subtest: impostor: a picture stands upright and square to the way it was taken
+ok 48 - impostor: a picture stands upright and square to the way it was taken
+  ---
+  duration_ms: 1.907235
+  type: 'test'
+  ...
+# Subtest: impostor: the three nearest views surround the eye, add to one and change without a jump
+ok 49 - impostor: the three nearest views surround the eye, add to one and change without a jump
+  ---
+  duration_ms: 48.957917
+  type: 'test'
+  ...
+# Subtest: impostor: options are checked and priced
+ok 50 - impostor: options are checked and priced
+  ---
+  duration_ms: 1.155528
+  type: 'test'
+  ...
+# Subtest: impostor: the drum round a plant holds it, whichever way it is seen
+ok 51 - impostor: the drum round a plant holds it, whichever way it is seen
+  ---
+  duration_ms: 651.076746
+  type: 'test'
+  ...
+# Subtest: impostor: plants a card cannot show are refused with the reason
+ok 52 - impostor: plants a card cannot show are refused with the reason
+  ---
+  duration_ms: 252.763514
+  type: 'test'
+  ...
+# Subtest: createLOD: a card level fades in as the mesh hands over, and nothing changes without one
+ok 53 - createLOD: a card level fades in as the mesh hands over, and nothing changes without one
+  ---
+  duration_ms: 749.030972
+  type: 'test'
+  ...
+# Subtest: impostor: whatever its edges, a card is cut to the plant and never a solid square
+ok 54 - impostor: whatever its edges, a card is cut to the plant and never a solid square
+  ---
+  duration_ms: 4.814668
+  type: 'test'
+  ...
+# Subtest: a genome that names a leaf says so when the library is not loaded; one that does not is unchanged by loading it
+ok 55 - a genome that names a leaf says so when the library is not loaded; one that does not is unchanged by loading it
+  ---
+  duration_ms: 904.565953
+  type: 'test'
+  ...
+# Subtest: three hundred leaves, each its own name and its own mix of layers, over every outline
+ok 56 - three hundred leaves, each its own name and its own mix of layers, over every outline
+  ---
+  duration_ms: 9.776194
+  type: 'test'
+  ...
+# Subtest: every outline is laid out without folding over itself
+ok 57 - every outline is laid out without folding over itself
+  ---
+  duration_ms: 765.386132
+  type: 'test'
+  ...
+# Subtest: sound numbers at every level, and each level is lighter; the last is two triangles
+ok 58 - sound numbers at every level, and each level is lighter; the last is two triangles
+  ---
+  duration_ms: 3059.916814
+  type: 'test'
+  ...
+# Subtest: the two halves of a blade meet on the midrib: no open edge inside a plain leaf
+ok 59 - the two halves of a blade meet on the midrib: no open edge inside a plain leaf
+  ---
+  duration_ms: 212.145491
+  type: 'test'
+  ...
+# Subtest: any plant with leaves can wear any leaf, the same way every time, and nothing else on it changes
+ok 60 - any plant with leaves can wear any leaf, the same way every time, and nothing else on it changes
+  ---
+  duration_ms: 2411.647271
+  type: 'test'
+  ...
+# Subtest: leafOf answers for a plant: always the same, by where it lives, and not one leaf for all
+ok 61 - leafOf answers for a plant: always the same, by where it lives, and not one leaf for all
+  ---
+  duration_ms: 165.43251
+  type: 'test'
+  ...
+# Subtest: litter: real leaves that lie on each other, from names or from a plant, thicker with depth
+ok 62 - litter: real leaves that lie on each other, from names or from a plant, thicker with depth
+  ---
+  duration_ms: 726.726617
+  type: 'test'
+  ...
+# Subtest: baked litter repeats without a seam, in the shape team ground uses, and saves as PNG
+ok 63 - baked litter repeats without a seam, in the shape team ground uses, and saves as PNG
+  ---
+  duration_ms: 499.201998
+  type: 'test'
+  ...
+# Subtest: two-triangle leaves: every picture has a leaf in it and clear corners
+ok 64 - two-triangle leaves: every picture has a leaf in it and clear corners
+  ---
+  duration_ms: 69.477836
+  type: 'test'
+  ...
+# Subtest: leaves fold for the night and curl at a touch, about their own foot, only when the plant asks
+ok 65 - leaves fold for the night and curl at a touch, about their own foot, only when the plant asks
+  ---
+  duration_ms: 472.774087
+  type: 'test'
+  ...
+# Subtest: the same seed throws the same fruit; another seed does not
+ok 66 - the same seed throws the same fruit; another seed does not
+  ---
+  duration_ms: 4.502945
+  type: 'test'
+  ...
+# Subtest: waves are fair: known kinds, in order, bombs late and never in the calm mode, a boss when due
+ok 67 - waves are fair: known kinds, in order, bombs late and never in the calm mode, a boss when due
+  ---
+  duration_ms: 9.360237
+  type: 'test'
+  ...
+# Subtest: every kind in the cast is a real fruit with a liquid, a hint and a note
+ok 68 - every kind in the cast is a real fruit with a liquid, a hint and a note
+  ---
+  duration_ms: 0.433415
+  type: 'test'
+  ...
+# Subtest: what is inside decides what a cut is worth
+ok 69 - what is inside decides what a cut is worth
+  ---
+  duration_ms: 0.752449
+  type: 'test'
+  ...
+# Subtest: chains grow, pay more, and break
+ok 70 - chains grow, pay more, and break
+  ---
+  duration_ms: 0.384752
+  type: 'test'
+  ...
+# Subtest: three hankies: misses and bombs take them, a heart gives one back, the calm mode has none to lose
+ok 71 - three hankies: misses and bombs take them, a heart gives one back, the calm mode has none to lose
+  ---
+  duration_ms: 0.243823
+  type: 'test'
+  ...
+# Subtest: a cut goes where the finger went
+ok 72 - a cut goes where the finger went
+  ---
+  duration_ms: 0.562126
+  type: 'test'
+  ...
+# Subtest: halves share the points between them and open towards the eye
+ok 73 - halves share the points between them and open towards the eye
+  ---
+  duration_ms: 1.104983
+  type: 'test'
+  ...
+# Subtest: the block of colour is the same fruit the knife cuts
+ok 74 - the block of colour is the same fruit the knife cuts
+  ---
+  duration_ms: 1067.405573
+  type: 'test'
+  ...
+# Subtest: guests: anything any plant bears, the same crop for the same day, and heroes among them
+ok 75 - guests: anything any plant bears, the same crop for the same day, and heroes among them
+  ---
+  duration_ms: 840.572395
+  type: 'test'
+  ...
+# Subtest: a guest comes apart as the slow knife knows it
+ok 76 - a guest comes apart as the slow knife knows it
+  ---
+  duration_ms: 88.648159
+  type: 'test'
+  ...
+# \# a step: median 0.204 ms, 95% under 0.248 ms
+# Subtest: the core is free of three.js
+ok 77 - the core is free of three.js
+  ---
+  duration_ms: 1.460702
+  type: 'test'
+  ...
+# Subtest: every species does something, always the same, and a game can change it
+ok 78 - every species does something, always the same, and a game can change it
+  ---
+  duration_ms: 349.635555
+  type: 'test'
+  ...
+# Subtest: organs: found on most families, whole, with a place, a size and a worth
+ok 79 - organs: found on most families, whole, with a place, a size and a worth
+  ---
+  duration_ms: 13042.530624
+  type: 'test'
+  ...
+# Subtest: snap: it warns, strikes, and misses who steps back
+ok 80 - snap: it warns, strikes, and misses who steps back
+  ---
+  duration_ms: 6.801854
+  type: 'test'
+  ...
+# Subtest: hide: a walker frightens it, a quiet one gets nearer, and it comes back
+ok 81 - hide: a walker frightens it, a quiet one gets nearer, and it comes back
+  ---
+  duration_ms: 56.797259
+  type: 'test'
+  ...
+# Subtest: alarm: runs from neighbour to neighbour, once each, further ones later, and stops at a gap
+ok 82 - alarm: runs from neighbour to neighbour, once each, further ones later, and stops at a gap
+  ---
+  duration_ms: 34.830039
+  type: 'test'
+  ...
+# Subtest: spit, grab, heal, lure, follow, sleep, defend all happen
+ok 83 - spit, grab, heal, lure, follow, sleep, defend all happen
+  ---
+  duration_ms: 29.737948
+  type: 'test'
+  ...
+# Subtest: picking: comes off once, grows back in time, and gives what its number says
+ok 84 - picking: comes off once, grows back in time, and gives what its number says
+  ---
+  duration_ms: 82.832519
+  type: 'test'
+  ...
+# Subtest: chopping: some blows, it falls away from you, drops what hung on it, and stands again
+ok 85 - chopping: some blows, it falls away from you, drops what hung on it, and stands again
+  ---
+  duration_ms: 11.882479
+  type: 'test'
+  ...
+# Subtest: the same steps give the same story
+ok 86 - the same steps give the same story
+  ---
+  duration_ms: 336.34894
+  type: 'test'
+  ...
+# Subtest: save and restore: small, and the harvest carries on where it was
+ok 87 - save and restore: small, and the harvest carries on where it was
+  ---
+  duration_ms: 95.559574
+  type: 'test'
+  ...
+# Subtest: at rest the pose is all zeros: a plant nobody is near looks as it always did
+ok 88 - at rest the pose is all zeros: a plant nobody is near looks as it always did
+  ---
+  duration_ms: 25.366247
+  type: 'test'
+  ...
+# Subtest: looking for organs leaves the plant as it was
+ok 89 - looking for organs leaves the plant as it was
+  ---
+  duration_ms: 39.025928
+  type: 'test'
+  ...
+# Subtest: 5,000 plants and 8 players in well under a millisecond a step
+ok 90 - 5,000 plants and 8 players in well under a millisecond a step
+  ---
+  duration_ms: 300.629723
+  type: 'test'
+  ...
+# \# outline shared by two seeds of a kind, median: shelltotem 42%, kinxmiurafan 48%, sfmandalalichen 44%, zeppelincanopy 37%, cospenrose 49%, phyferrocrown 46%, phytuningfork 40%, gourdstar 35%, physoapcluster 39%, coscryogeyser 35%, helixshell 44%, surfrenchhorn 46%, starurchin 54%
+# Subtest: all thirteen have a second edition, and none of them lost its first
+ok 91 - all thirteen have a second edition, and none of them lost its first
+  ---
+  duration_ms: 9.909473
+  type: 'test'
+  ...
+# Subtest: sound numbers, under 180,000 triangles close by and 45,000 from afar, and they move
+ok 92 - sound numbers, under 180,000 triangles close by and 45,000 from afar, and they move
+  ---
+  duration_ms: 8518.020035
+  type: 'test'
+  ...
+# Subtest: the same genome grows the same plant, and edition 2 is the plant without an edition
+ok 93 - the same genome grows the same plant, and edition 2 is the plant without an edition
+  ---
+  duration_ms: 358.307739
+  type: 'test'
+  ...
+# Subtest: nothing floats, and sawn at 0.4 nothing is left hanging
+ok 94 - nothing floats, and sawn at 0.4 nothing is left hanging
+  ---
+  duration_ms: 7145.841635
+  type: 'test'
+  ...
+# Subtest: the ways of one plant can be told apart by outline alone
+ok 95 - the ways of one plant can be told apart by outline alone
+  ---
+  duration_ms: 3439.238162
+  type: 'test'
+  ...
+# Subtest: quick pictures are the same pictures
+ok 96 - quick pictures are the same pictures
+  ---
+  duration_ms: 1453.017966
+  type: 'test'
+  ...
+# Subtest: one family is measured whole: four seeds, four moments, sane numbers
+ok 97 - one family is measured whole: four seeds, four moments, sane numbers
+  ---
+  duration_ms: 2577.509756
+  type: 'test'
+  ...
+# Subtest: a picture is measured by its plant, not its background
+ok 98 - a picture is measured by its plant, not its background
+  ---
+  duration_ms: 2.454952
+  type: 'test'
+  ...
+# Subtest: crossings finds a sheet pushed through another
+ok 99 - crossings finds a sheet pushed through another
+  ---
+  duration_ms: 0.325674
+  type: 'test'
+  ...
+# Subtest: scores by eye: read strictly, weighed with the weakest side
+ok 100 - scores by eye: read strictly, weighed with the weakest side
+  ---
+  duration_ms: 0.918236
+  type: 'test'
+  ...
+# \# outline shared by two seeds of a kind, median: shsteeple 43%, shtentcone 53%, shconch 64%, shharp 71%, shcomb 44%, shfrond 59%, shpagoda 58%, shstair 53%, shsun 55%, shear 62%, shnest 59%, shfan 62%, shtidebowl 66%, shwing 48%, shthorn 53%, shnautilus 44%, shfernseam 55%, shcowrie 58%, shtusk 40%, shbraid 45%, shknot 34%, shglass 60%, shpenny 55%, shurchin 70%, shstack 62%
+# Subtest: the shells are registered as late, on their own shelf, tagged and told about
+ok 101 - the shells are registered as late, on their own shelf, tagged and told about
+  ---
+  duration_ms: 400.791481
+  type: 'test'
+  ...
+# Subtest: a spiral widens by the same factor every turn and slides along its axis (Raup)
+ok 102 - a spiral widens by the same factor every turn and slides along its axis (Raup)
+  ---
+  duration_ms: 4.53631
+  type: 'test'
+  ...
+# Subtest: colour is cut into the mesh: every triangle is one side of the line, and the cut leaves no gap
+ok 103 - colour is cut into the mesh: every triangle is one side of the line, and the cut leaves no gap
+  ---
+  duration_ms: 5.807551
+  type: 'test'
+  ...
+# Subtest: every pattern has both colours, repeats for a seed and differs between seeds
+ok 104 - every pattern has both colours, repeats for a seed and differs between seeds
+  ---
+  duration_ms: 175.940098
+  type: 'test'
+  ...
+# Subtest: eight neighbouring seeds of every kind can be told apart by outline alone
+ok 105 - eight neighbouring seeds of every kind can be told apart by outline alone
+  ---
+  duration_ms: 11351.703102
+  type: 'test'
+  ...
+# Subtest: they differ in size and in what they are made of, and both can be asked for
+ok 106 - they differ in size and in what they are made of, and both can be asked for
+  ---
+  duration_ms: 20838.14535
+  type: 'test'
+  ...
+# Subtest: sound, facing outwards, in budget, standing on the ground, and the same size at every detail
+ok 107 - sound, facing outwards, in budget, standing on the ground, and the same size at every detail
+  ---
+  duration_ms: 57182.57131
+  type: 'test'
+  ...
+# Subtest: the same shell every time, every dial does something, it carries light, and it moves no more than the movement of its own
+ok 108 - the same shell every time, every dial does something, it carries light, and it moves no more than the movement of its own
+  ---
+  duration_ms: 10089.433948
+  type: 'test'
+  ...
+# Subtest: sawn, bred and blended like any plant
+ok 109 - sawn, bred and blended like any plant
+  ---
+  duration_ms: 6998.115856
+  type: 'test'
+  ...
+# Subtest: light shells for a beach: under 400 triangles, every kind, lying on the ground
+ok 110 - light shells for a beach: under 400 triangles, every kind, lying on the ground
+  ---
+  duration_ms: 52.921601
+  type: 'test'
+  ...
+# Subtest: the tide leaves a line: inside its strip, in drifts, on the slope, the same for a seed
+ok 111 - the tide leaves a line: inside its strip, in drifts, on the slope, the same for a seed
+  ---
+  duration_ms: 1.946775
+  type: 'test'
+  ...
+# Subtest: every panel has a place, a short plain title, a line about it and a builder
+ok 112 - every panel has a place, a short plain title, a line about it and a builder
+  ---
+  duration_ms: 1.201237
+  type: 'test'
+  ...
+# Subtest: a panel is one small object, and a wrong one says what is wrong
+ok 113 - a panel is one small object, and a wrong one says what is wrong
+  ---
+  duration_ms: 0.563668
+  type: 'test'
+  ...
+# Subtest: every dial of every family has a panel to be in
+ok 114 - every dial of every family has a panel to be in
+  ---
+  duration_ms: 127.250036
+  type: 'test'
+  ...
+# Subtest: panels are only fetched when opened, and each builder is there
+ok 115 - panels are only fetched when opened, and each builder is there
+  ---
+  duration_ms: 5.341097
+  type: 'test'
+  ...
+# Subtest: the page has every element the code asks for by name
+ok 116 - the page has every element the code asks for by name
+  ---
+  duration_ms: 0.281259
+  type: 'test'
+  ...
+# Subtest: no text under 14 px and no unbalanced rule in the styles
+ok 117 - no text under 14 px and no unbalanced rule in the styles
+  ---
+  duration_ms: 3.527599
+  type: 'test'
+  ...
+# Subtest: the search finds planets, skies, settings and things to do in plain words
+ok 118 - the search finds planets, skies, settings and things to do in plain words
+  ---
+  duration_ms: 129.99733
+  type: 'test'
+  ...
+# Subtest: no panel sets a name nobody declared
+ok 119 - no panel sets a name nobody declared
+  ---
+  duration_ms: 0.737747
+  type: 'test'
+  ...
+# Subtest: a keyboard does not turn the phone on its side: the page and its styles agree on what a phone on its side is
+ok 120 - a keyboard does not turn the phone on its side: the page and its styles agree on what a phone on its side is
+  ---
+  duration_ms: 0.772609
+  type: 'test'
+  ...
+# Subtest: publishing keeps what pages opened earlier still ask for: the last builds, and no more
+ok 121 - publishing keeps what pages opened earlier still ask for: the last builds, and no more
+  ---
+  duration_ms: 1812.626567
+  type: 'test'
+  ...
+# \# outline shared by two seeds, median: shell 75%, slab 76%, goblet 53%, frost 68%, geode 75%, coral 66%, leaf 40%, lily 66%, bento 57%, thorn 32%, basket 64%, lotus 70%, bark 60%, cap 73%, boat 58%, breather 70%, cauldron 72%, hand 58%, fountain 60%, walker 56%, hammock 64%, horn 56%, tiers 45%, glaze 73%, moonjar 67%, bubbles 69%, eggshell 60%, orbit 42%
+# Subtest: at least 20 kinds, each a plain record a chooser can read
+ok 122 - at least 20 kinds, each a plain record a chooser can read
+  ---
+  duration_ms: 3.267298
+  type: 'test'
+  ...
+# Subtest: a vessel is plain JSON, the same seed gives the same one, and it can be asked for by what it must do
+ok 123 - a vessel is plain JSON, the same seed gives the same one, and it can be asked for by what it must do
+  ---
+  duration_ms: 201.850907
+  type: 'test'
+  ...
+# Subtest: sound numbers, light, on the table and nothing under it, in one piece
+ok 124 - sound numbers, light, on the table and nothing under it, in one piece
+  ---
+  duration_ms: 2984.815876
+  type: 'test'
+  ...
+# Subtest: the facts are those of the mesh: where a thing rests, there is something to rest on
+ok 125 - the facts are those of the mesh: where a thing rests, there is something to rest on
+  ---
+  duration_ms: 1571.907284
+  type: 'test'
+  ...
+# Subtest: vesselFacts needs no mesh and says the same
+ok 126 - vesselFacts needs no mesh and says the same
+  ---
+  duration_ms: 24.349123
+  type: 'test'
+  ...
+# Subtest: tools: ten kinds, along x, with a grip and a tip
+ok 127 - tools: ten kinds, along x, with a grip and a tip
+  ---
+  duration_ms: 150.277295
+  type: 'test'
+  ...
+# Subtest: eight seeds of a kind do not share one outline
+ok 128 - eight seeds of a kind do not share one outline
+  ---
+  duration_ms: 2791.44559
+  type: 'test'
+  ...
+1..128
+# tests 128
+# suites 0
+# pass 128
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 187105.306797

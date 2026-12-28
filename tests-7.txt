@@ -1,0 +1,858 @@
+TAP version 13
+# Subtest: the network is one connected plant and every vertex has a patch
+ok 1 - the network is one connected plant and every vertex has a patch
+  ---
+  duration_ms: 2053.04216
+  type: 'test'
+  ...
+# Subtest: fire starts where it is touched, climbs, takes the leaves first and burns out
+ok 2 - fire starts where it is touched, climbs, takes the leaves first and burns out
+  ---
+  duration_ms: 641.386987
+  type: 'test'
+  ...
+# Subtest: the same steps give the same plant, whatever the frame rate, and a saved one goes on
+ok 3 - the same steps give the same plant, whatever the frame rate, and a saved one goes on
+  ---
+  duration_ms: 307.484273
+  type: 'test'
+  ...
+# Subtest: rain holds a fire back, wind carries it
+ok 4 - rain holds a fire back, wind carries it
+  ---
+  duration_ms: 156.271944
+  type: 'test'
+  ...
+# Subtest: ice creeps from the ground, stiffens, thaws when it is warm and shatters only where it is frozen through
+ok 5 - ice creeps from the ground, stiffens, thaws when it is warm and shatters only where it is frozen through
+  ---
+  duration_ms: 253.297495
+  type: 'test'
+  ...
+# Subtest: sickness runs along the sap and can be cured, but leaves a scar
+ok 6 - sickness runs along the sap and can be cured, but leaves a scar
+  ---
+  duration_ms: 468.584064
+  type: 'test'
+  ...
+# Subtest: every family says how it takes each affliction, in a sentence
+ok 7 - every family says how it takes each affliction, in a sentence
+  ---
+  duration_ms: 66.909815
+  type: 'test'
+  ...
+# Subtest: baked, it is ordinary mesh data and the plant it came from is untouched
+ok 8 - baked, it is ordinary mesh data and the plant it came from is untouched
+  ---
+  duration_ms: 7510.15614
+  type: 'test'
+  ...
+# Subtest: growths stand on the plant and none reaches through the ground
+ok 9 - growths stand on the plant and none reaches through the ground
+  ---
+  duration_ms: 538.262011
+  type: 'test'
+  ...
+# Subtest: it jumps to a neighbour that is close, not to one far away, and events from others start it
+ok 10 - it jumps to a neighbour that is close, not to one far away, and events from others start it
+  ---
+  duration_ms: 910.922451
+  type: 'test'
+  ...
+# Subtest: a card plant keeps to its triangles and stands where the plant stands
+ok 11 - a card plant keeps to its triangles and stands where the plant stands
+  ---
+  duration_ms: 6865.653405
+  type: 'test'
+  ...
+# Subtest: the same plant gives the same cards, and the plant itself is not touched
+ok 12 - the same plant gives the same cards, and the plant itself is not touched
+  ---
+  duration_ms: 752.668235
+  type: 'test'
+  ...
+# Subtest: cards look like the plant from every side
+ok 13 - cards look like the plant from every side
+  ---
+  duration_ms: 2757.156656
+  type: 'test'
+  ...
+# Subtest: the atlas: full copies down to one pixel, colour under the holes, stems without holes
+ok 14 - the atlas: full copies down to one pixel, colour under the holes, stems without holes
+  ---
+  duration_ms: 737.051951
+  type: 'test'
+  ...
+# Subtest: cards move with the plant: the same wind near every corner, and none is torn
+ok 15 - cards move with the plant: the same wind near every corner, and none is torn
+  ---
+  duration_ms: 1527.177537
+  type: 'test'
+  ...
+# Subtest: a sprout of a card plant is small, a grown one is itself
+ok 16 - a sprout of a card plant is small, a grown one is itself
+  ---
+  duration_ms: 401.585868
+  type: 'test'
+  ...
+# Subtest: one card may hold a whole branch
+ok 17 - one card may hold a whole branch
+  ---
+  duration_ms: 658.179658
+  type: 'test'
+  ...
+# Subtest: what cannot stand as cards says why, and bad options are refused
+ok 18 - what cannot stand as cards says why, and bad options are refused
+  ---
+  duration_ms: 17.280259
+  type: 'test'
+  ...
+# Subtest: GLB: one alpha-tested material with its pictures inside
+ok 19 - GLB: one alpha-tested material with its pictures inside
+  ---
+  duration_ms: 1420.69447
+  type: 'test'
+  ...
+# Subtest: GLB: cards on bones and as a loop, and in the LOD bundle
+ok 20 - GLB: cards on bones and as a loop, and in the LOD bundle
+  ---
+  duration_ms: 1511.369109
+  type: 'test'
+  ...
+# Subtest: createLOD: cards stand between the meshes and the flat picture
+ok 21 - createLOD: cards stand between the meshes and the flat picture
+  ---
+  duration_ms: 415.167585
+  type: 'test'
+  ...
+# Subtest: all dials2 genes are registered in group skin with safe defaults
+ok 22 - all dials2 genes are registered in group skin with safe defaults
+  ---
+  duration_ms: 3.827671
+  type: 'test'
+  ...
+# Subtest: turing Gray-Scott produces distinct, high-contrast patterns across (turingForm, turingScale) cheaply
+ok 23 - turing Gray-Scott produces distinct, high-contrast patterns across (turingForm, turingScale) cheaply
+  ---
+  duration_ms: 275.115528
+  type: 'test'
+  ...
+# Subtest: turing skin paints ink and glow cleanly on any covering without altering geometry
+ok 24 - turing skin paints ink and glow cleanly on any covering without altering geometry
+  ---
+  duration_ms: 4510.760661
+  type: 'test'
+  ...
+# Subtest: x-ray skin progresses cleanly from opaque through wax and smoked glass to ghost skin
+ok 25 - x-ray skin progresses cleanly from opaque through wax and smoked glass to ghost skin
+  ---
+  duration_ms: 15617.644786
+  type: 'test'
+  ...
+# Subtest: x-ray WebGPU shader guards pow and division against zero and builds cleanly when three is present
+ok 26 - x-ray WebGPU shader guards pow and division against zero and builds cleanly when three is present
+  ---
+  duration_ms: 596.418257
+  type: 'test'
+  ...
+# Subtest: phyllotaxis angle controls branch and spiral divergence accurately
+ok 27 - phyllotaxis angle controls branch and spiral divergence accurately
+  ---
+  duration_ms: 6.565831
+  type: 'test'
+  ...
+# Subtest: phyllotaxis angle transforms silhouettes across forms, covers, organs, growths and roots without floating or slipping
+not ok 28 - phyllotaxis angle transforms silhouettes across forms, covers, organs, growths and roots without floating or slipping # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 5121.173854
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:156:1'
+  failureType: 'testCodeFailure'
+  error: 'netwood/def seed 101 phyllo=90: floating pieces 0 -> 2'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:178:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: all three dials2 features compose cleanly together
+not ok 29 - all three dials2 features compose cleanly together # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 5411.183512
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:188:1'
+  failureType: 'testCodeFailure'
+  error: 'netwood/def/def: floating pieces 0 -> 1'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/dials2.test.mjs:204:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: pure family registry stays pure while virtual engine families resolve
+ok 30 - pure family registry stays pure while virtual engine families resolve
+  ---
+  duration_ms: 0.703452
+  type: 'test'
+  ...
+# Subtest: every pure family exposes a normalised 6-slot recipe
+ok 31 - every pure family exposes a normalised 6-slot recipe
+  ---
+  duration_ms: 323.406536
+  type: 'test'
+  ...
+# Subtest: chimera compiler splices 300 random pairs cleanly with no errors, floating or budget overruns
+ok 32 - chimera compiler splices 300 random pairs cleanly with no errors, floating or budget overruns
+  ---
+  duration_ms: 66935.708955
+  type: 'test'
+  ...
+# Subtest: chimeras stay under 120k triangles at full detail, are deterministic and survive JSON
+ok 33 - chimeras stay under 120k triangles at full detail, are deterministic and survive JSON
+  ---
+  duration_ms: 4442.440809
+  type: 'test'
+  ...
+# Subtest: body-plan grammar covers all productions, grows clean and survives JSON
+ok 34 - body-plan grammar covers all productions, grows clean and survives JSON
+  ---
+  duration_ms: 12864.690291
+  type: 'test'
+  ...
+# Subtest: name algebra has 40+ morphemes and every named species builds what it says
+ok 35 - name algebra has 40+ morphemes and every named species builds what it says
+  ---
+  duration_ms: 1433.117463
+  type: 'test'
+  ...
+# Subtest: vary and evolve work cleanly on chimeras, grammar plants and named species
+ok 36 - vary and evolve work cleanly on chimeras, grammar plants and named species
+  ---
+  duration_ms: 2007.483993
+  type: 'test'
+  ...
+# Subtest: the core is free of three.js
+ok 37 - the core is free of three.js
+  ---
+  duration_ms: 1.62587
+  type: 'test'
+  ...
+# Subtest: sixteen liquids, all numbers in range, and what they do when they meet
+ok 38 - sixteen liquids, all numbers in range, and what they do when they meet
+  ---
+  duration_ms: 0.908056
+  type: 'test'
+  ...
+# Subtest: thicker liquids run slower, in the numbers and down a real plant
+ok 39 - thicker liquids run slower, in the numbers and down a real plant
+  ---
+  duration_ms: 254.088986
+  type: 'test'
+  ...
+# Subtest: the same wound bleeds the same drops, and nothing is made or lost
+ok 40 - the same wound bleeds the same drops, and nothing is made or lost
+  ---
+  duration_ms: 806.101944
+  type: 'test'
+  ...
+# Subtest: a wound slows, closes and heals; puddles can be asked about and burnt
+ok 41 - a wound slows, closes and heals; puddles can be asked about and burnt
+  ---
+  duration_ms: 137.049301
+  type: 'test'
+  ...
+# Subtest: every family bleeds something that suits it, always the same
+ok 42 - every family bleeds something that suits it, always the same
+  ---
+  duration_ms: 521.181179
+  type: 'test'
+  ...
+# Subtest: cuts other teams leave become wounds
+ok 43 - cuts other teams leave become wounds
+  ---
+  duration_ms: 0.56019
+  type: 'test'
+  ...
+# Subtest: a sawn trunk bleeds from its widest ends
+ok 44 - a sawn trunk bleeds from its widest ends
+  ---
+  duration_ms: 1141.025388
+  type: 'test'
+  ...
+# Subtest: three.js: draws every liquid with sound numbers, and touches nothing until something bleeds
+ok 45 - three.js: draws every liquid with sound numbers, and touches nothing until something bleeds
+  ---
+  duration_ms: 2628.141708
+  type: 'test'
+  ...
+# Subtest: one seed, one gorge: the falls in sight, the way clear, colours that differ
+ok 46 - one seed, one gorge: the falls in sight, the way clear, colours that differ
+  ---
+  duration_ms: 100.861005
+  type: 'test'
+  ...
+# Subtest: light: brighter under the gap than in a corner, and a lamp lights its neighbourhood
+ok 47 - light: brighter under the gap than in a corner, and a lamp lights its neighbourhood
+  ---
+  duration_ms: 515.664618
+  type: 'test'
+  ...
+# Subtest: gusts: still when off, the same for neighbours, a swell under water
+ok 48 - gusts: still when off, the same for neighbours, a swell under water
+  ---
+  duration_ms: 2.12375
+  type: 'test'
+  ...
+# Subtest: growGorge: finite, rooted on rock, inside the light, and all of it can be handed over
+ok 49 - growGorge: finite, rooted on rock, inside the light, and all of it can be handed over
+  ---
+  duration_ms: 17956.756271
+  type: 'test'
+  ...
+# Subtest: every big kind exists, and no place has fewer than it needs
+ok 50 - every big kind exists, and no place has fewer than it needs
+  ---
+  duration_ms: 163.992705
+  type: 'test'
+  ...
+# Subtest: every shader builds, with at most 16 values from vertex to fragment
+ok 51 - every shader builds, with at most 16 values from vertex to fragment
+  ---
+  duration_ms: 14884.757999
+  type: 'test'
+  ...
+# Subtest: modules for any scene: moss on a mesh, gusts in plants only when asked for
+ok 52 - modules for any scene: moss on a mesh, gusts in plants only when asked for
+  ---
+  duration_ms: 845.805852
+  type: 'test'
+  ...
+# Subtest: fold: fewer triangles over the same points, points that must stay do
+ok 53 - fold: fewer triangles over the same points, points that must stay do
+  ---
+  duration_ms: 18.199252
+  type: 'test'
+  ...
+# Subtest: a phone's gorge and reef stay within their triangles all along the path, and lose no kind of plant
+ok 54 - a phone's gorge and reef stay within their triangles all along the path, and lose no kind of plant
+  ---
+  duration_ms: 27150.891775
+  type: 'test'
+  ...
+# Subtest: from 200 points anywhere in the open, nothing that shows is left out, and much that hides is
+ok 55 - from 200 points anywhere in the open, nothing that shows is left out, and much that hides is
+  ---
+  duration_ms: 4732.197227
+  type: 'test'
+  ...
+# Subtest: the flight: clear of the rock in 20 seeds, 60 to 90 seconds, no jump in place or direction, and round again
+ok 56 - the flight: clear of the rock in 20 seeds, 60 to 90 seconds, no jump in place or direction, and round again
+  ---
+  duration_ms: 2692.241149
+  type: 'test'
+  ...
+# Subtest: the dive: once a round, in by one pool and out by the other, clear of the rock in 20 seeds; and from anywhere down and up again
+ok 57 - the dive: once a round, in by one pool and out by the other, clear of the rock in 20 seeds; and from anywhere down and up again
+  ---
+  duration_ms: 2657.540135
+  type: 'test'
+  ...
+# Subtest: the reef below: grown from the same seed, under the river, open to it at its pools, and its shaders build
+ok 58 - the reef below: grown from the same seed, under the river, open to it at its pools, and its shaders build
+  ---
+  duration_ms: 8538.722721
+  type: 'test'
+  ...
+# Subtest: the stick: never into rock, over to the flight and back without a jump
+ok 59 - the stick: never into rock, over to the flight and back without a jump
+  ---
+  duration_ms: 526.688935
+  type: 'test'
+  ...
+# Subtest: a place comes in parts, first what one can stand in, and the parts make the whole
+ok 60 - a place comes in parts, first what one can stand in, and the parts make the whole
+  ---
+  duration_ms: 27641.727589
+  type: 'test'
+  ...
+# Subtest: the plants a place will want are known before it is grown
+ok 61 - the plants a place will want are known before it is grown
+  ---
+  duration_ms: 12278.474014
+  type: 'test'
+  ...
+# Subtest: who flies in a gorge knows the same place as who grew it, with or without a look asked for
+ok 62 - who flies in a gorge knows the same place as who grew it, with or without a look asked for
+  ---
+  duration_ms: 16861.083425
+  type: 'test'
+  ...
+# Subtest: gravitywell hole anchor and stalk tip move together over a beat (within 0.5% of height)
+ok 63 - gravitywell hole anchor and stalk tip move together over a beat (within 0.5% of height)
+  ---
+  duration_ms: 2291.288286
+  type: 'test'
+  ...
+# Subtest: hole radius scales with head during beat, throb, season, age and touch
+ok 64 - hole radius scales with head during beat, throb, season, age and touch
+  ---
+  duration_ms: 33.413554
+  type: 'test'
+  ...
+# Subtest: hole posing matches src/motion.js across touch, water surge, live touch and rootless wandering
+ok 65 - hole posing matches src/motion.js across touch, water surge, live touch and rootless wandering
+  ---
+  duration_ms: 216.257018
+  type: 'test'
+  ...
+# Subtest: createField copies each follow their own instance matrix, wind phase and local touch
+ok 66 - createField copies each follow their own instance matrix, wind phase and local touch
+  ---
+  duration_ms: 12.305645
+  type: 'test'
+  ...
+# Subtest: all singularity families, stock singularity tips and sprouted pods stay anchored over a beat
+ok 67 - all singularity families, stock singularity tips and sprouted pods stay anchored over a beat
+  ---
+  duration_ms: 1519.871497
+  type: 'test'
+  ...
+# Subtest: src/three/lens.js drives holes on the CPU from src/motion.js and world/clock
+ok 68 - src/three/lens.js drives holes on the CPU from src/motion.js and world/clock
+  ---
+  duration_ms: 0.655006
+  type: 'test'
+  ...
+# Subtest: the solid: a point goes to its spoke and back, bent or not
+ok 69 - the solid: a point goes to its spoke and back, bent or not
+  ---
+  duration_ms: 38.951895
+  type: 'test'
+  ...
+# Subtest: one knife stroke: both sides share every point and colour of the cut, and their skins close up again
+ok 70 - one knife stroke: both sides share every point and colour of the cut, and their skins close up again
+  ---
+  duration_ms: 1293.134768
+  type: 'test'
+  ...
+# Subtest: chambers are real: walls lie on the hollow, below the cut, face into it, and only where a cut opened them
+ok 71 - chambers are real: walls lie on the hollow, below the cut, face into it, and only where a cut opened them
+  ---
+  duration_ms: 887.918006
+  type: 'test'
+  ...
+# Subtest: every seed goes to exactly one side of a cut
+ok 72 - every seed goes to exactly one side of a cut
+  ---
+  duration_ms: 139.018869
+  type: 'test'
+  ...
+# Subtest: 24 kinds, on their own shelf, tagged, late, each with a story, its own skins and insides
+ok 73 - 24 kinds, on their own shelf, tagged, late, each with a story, its own skins and insides
+  ---
+  duration_ms: 0.529458
+  type: 'test'
+  ...
+# Subtest: sound geometry for every kind and every way to serve it
+ok 74 - sound geometry for every kind and every way to serve it
+  ---
+  duration_ms: 10121.460915
+  type: 'test'
+  ...
+# Subtest: any skin with any flesh
+ok 75 - any skin with any flesh
+  ---
+  duration_ms: 3378.923359
+  type: 'test'
+  ...
+# Subtest: hero detail stays under 200,000 triangles, and the same fruit grows twice
+ok 76 - hero detail stays under 200,000 triangles, and the same fruit grows twice
+  ---
+  duration_ms: 4964.774769
+  type: 'test'
+  ...
+# Subtest: every dial changes the fruit
+ok 77 - every dial changes the fruit
+  ---
+  duration_ms: 3907.171939
+  type: 'test'
+  ...
+# Subtest: it swells from the ground, glows, keeps its size through the year, and its arms move
+ok 78 - it swells from the ground, glows, keeps its size through the year, and its arms move
+  ---
+  duration_ms: 231.385853
+  type: 'test'
+  ...
+# Subtest: sliceFruit: pieces for any planes, in place, with what a splash needs
+ok 79 - sliceFruit: pieces for any planes, in place, with what a splash needs
+  ---
+  duration_ms: 433.348349
+  type: 'test'
+  ...
+# Subtest: hybrids and the life stages take a larder parent
+ok 80 - hybrids and the life stages take a larder parent
+  ---
+  duration_ms: 1510.771262
+  type: 'test'
+  ...
+# Subtest: bare seeds and worlds still give the plants they gave before
+ok 81 - bare seeds and worlds still give the plants they gave before
+  ---
+  duration_ms: 128.357362
+  type: 'test'
+  ...
+# Subtest: a branch rides the trunk it leaves, so a trunk that swells about its foot carries it
+ok 82 - a branch rides the trunk it leaves, so a trunk that swells about its foot carries it
+  ---
+  duration_ms: 21.221153
+  type: 'test'
+  ...
+# Subtest: a stalk rooted in the ground does not beat while the head on it does, and the beat comes back
+ok 83 - a stalk rooted in the ground does not beat while the head on it does, and the beat comes back
+  ---
+  duration_ms: 6.341
+  type: 'test'
+  ...
+# Subtest: head() on the brush decides outright
+ok 84 - head() on the brush decides outright
+  ---
+  duration_ms: 8.426323
+  type: 'test'
+  ...
+# Subtest: the families the brief names no longer come apart
+ok 85 - the families the brief names no longer come apart
+  ---
+  duration_ms: 3521.339218
+  type: 'test'
+  ...
+# Subtest: the shader reads what the core now writes
+ok 86 - the shader reads what the core now writes
+  ---
+  duration_ms: 0.725594
+  type: 'test'
+  ...
+# Subtest: a four-dimensional head turns through the fourth dimension and comes back
+ok 87 - a four-dimensional head turns through the fourth dimension and comes back
+  ---
+  duration_ms: 6204.766243
+  type: 'test'
+  ...
+# Subtest: half a turn takes the inner cube of a tesseract outside
+ok 88 - half a turn takes the inner cube of a tesseract outside
+  ---
+  duration_ms: 27.334409
+  type: 'test'
+  ...
+# Subtest: a swellstar ball shrinks to a point and swells back as it turns out of our space
+ok 89 - a swellstar ball shrinks to a point and swells back as it turns out of our space
+  ---
+  duration_ms: 249.887755
+  type: 'test'
+  ...
+# Subtest: four-dimensional heads stay on their stalks while they turn, breathe, beat and sway
+ok 90 - four-dimensional heads stay on their stalks while they turn, breathe, beat and sway
+  ---
+  duration_ms: 3814.508121
+  type: 'test'
+  ...
+# Subtest: only the four-dimensional families carry the hyper gene
+ok 91 - only the four-dimensional families carry the hyper gene
+  ---
+  duration_ms: 22.278338
+  type: 'test'
+  ...
+# Subtest: a touch with no reach, no recovery or a body of no size leaves every point a number
+ok 92 - a touch with no reach, no recovery or a body of no size leaves every point a number
+  ---
+  duration_ms: 572.356669
+  type: 'test'
+  ...
+# Subtest: the shader keeps its powers, roots and divisions off zero
+ok 93 - the shader keeps its powers, roots and divisions off zero
+  ---
+  duration_ms: 0.605261
+  type: 'test'
+  ...
+# Subtest: buildRig produces valid normalized bone hierarchies for both limbed and non-limbed families
+ok 94 - buildRig produces valid normalized bone hierarchies for both limbed and non-limbed families
+  ---
+  duration_ms: 1555.174889
+  type: 'test'
+  ...
+# Subtest: unwrapUVs and bakePBR generate valid non-NaN UVs and PNG textures
+ok 95 - unwrapUVs and bakePBR generate valid non-NaN UVs and PNG textures
+  ---
+  duration_ms: 364.819063
+  type: 'test'
+  ...
+# Subtest: buildColliders extracts valid trunk and branch capsules
+ok 96 - buildColliders extracts valid trunk and branch capsules
+  ---
+  duration_ms: 272.263713
+  type: 'test'
+  ...
+# Subtest: exportGLB and exportGLTF support skeletal rigs, UV-baked PBR textures and colliders in Node
+ok 97 - exportGLB and exportGLTF support skeletal rigs, UV-baked PBR textures and colliders in Node
+  ---
+  duration_ms: 1273.590355
+  type: 'test'
+  ...
+# Subtest: exportFBX, exportOBJ, exportPLY, exportSTL, exportLODBundle and exportEngineKit all produce valid outputs
+ok 98 - exportFBX, exportOBJ, exportPLY, exportSTL, exportLODBundle and exportEngineKit all produce valid outputs
+  ---
+  duration_ms: 1671.475992
+  type: 'test'
+  ...
+# Subtest: Three.js runtime createPlantRig, createSkinnedInstances (wind + push) and createRigOverlay work cleanly
+ok 99 - Three.js runtime createPlantRig, createSkinnedInstances (wind + push) and createRigOverlay work cleanly
+  ---
+  duration_ms: 242.245835
+  type: 'test'
+  ...
+# Subtest: local bridge server responds to inspect and export calls and blocks remote origins
+ok 100 - local bridge server responds to inspect and export calls and blocks remote origins
+  ---
+  duration_ms: 445.316127
+  type: 'test'
+  ...
+# Subtest: every one of the fourteen has a second edition, and no family has gone
+ok 101 - every one of the fourteen has a second edition, and no family has gone
+  ---
+  duration_ms: 1.261421
+  type: 'test'
+  ...
+# Subtest: with `edition: 1` the old plant grows, byte for byte
+ok 102 - with `edition: 1` the old plant grows, byte for byte
+  ---
+  duration_ms: 606.871559
+  type: 'test'
+  ...
+# Subtest: one line turns them all over, either way, and both drawings can always be asked for
+ok 103 - one line turns them all over, either way, and both drawings can always be asked for
+  ---
+  duration_ms: 508.552329
+  type: 'test'
+  ...
+# Subtest: a second edition is a plain genome: links, seed codes, children and dials
+ok 104 - a second edition is a plain genome: links, seed codes, children and dials
+  ---
+  duration_ms: 8.787869
+  type: 'test'
+  ...
+# Subtest: sound, whole, light enough, alive, and in one piece when sawn
+ok 105 - sound, whole, light enough, alive, and in one piece when sawn
+  ---
+  duration_ms: 54868.091751
+  type: 'test'
+  ...
+# Subtest: at full detail none is over 200,000 triangles
+ok 106 - at full detail none is over 200,000 triangles
+  ---
+  duration_ms: 3886.225229
+  type: 'test'
+  ...
+# Subtest: seeds differ in outline, not only in colour
+ok 107 - seeds differ in outline, not only in colour
+  ---
+  duration_ms: 3662.01193
+  type: 'test'
+  ...
+# Subtest: the plant it was first drawn on grows under its old name again, byte for byte, and a genome saved in between grows this one
+ok 108 - the plant it was first drawn on grows under its old name again, byte for byte, and a genome saved in between grows this one
+  ---
+  duration_ms: 6864.218812
+  type: 'test'
+  ...
+# Subtest: sound at every size, under 200,000 triangles close by and 45,000 from afar
+ok 109 - sound at every size, under 200,000 triangles close by and 45,000 from afar
+  ---
+  duration_ms: 20159.737435
+  type: 'test'
+  ...
+# Subtest: nothing floats, nor does anything hang in the air once sawn
+ok 110 - nothing floats, nor does anything hang in the air once sawn
+  ---
+  duration_ms: 19190.244815
+  type: 'test'
+  ...
+# Subtest: they move
+ok 111 - they move
+  ---
+  duration_ms: 2146.307562
+  type: 'test'
+  ...
+# Subtest: no face looks inwards, no part jumps while it sprouts, and what spins or floats holds together
+ok 112 - no face looks inwards, no part jumps while it sprouts, and what spins or floats holds together
+  ---
+  duration_ms: 27374.131366
+  type: 'test'
+  ...
+# Subtest: those that fold go and come home, and nothing they are made of parts on the way
+ok 113 - those that fold go and come home, and nothing they are made of parts on the way
+  ---
+  duration_ms: 6520.493489
+  type: 'test'
+  ...
+# Subtest: neighbouring seeds differ in outline
+ok 114 - neighbouring seeds differ in outline
+  ---
+  duration_ms: 1902.953379
+  type: 'test'
+  ...
+# Subtest: a genome of it is plain and grows the same twice
+ok 115 - a genome of it is plain and grows the same twice
+  ---
+  duration_ms: 378.751047
+  type: 'test'
+  ...
+# Subtest: cards may stand for it, fire reaches all of it, and dead or fallen it is still one plant
+ok 116 - cards may stand for it, fire reaches all of it, and dead or fallen it is still one plant
+  ---
+  duration_ms: 22353.0086
+  type: 'test'
+  ...
+# Subtest: the flesh ones give a player something to pick, and a drop comes off with its heart
+ok 117 - the flesh ones give a player something to pick, and a drop comes off with its heart
+  ---
+  duration_ms: 1789.669578
+  type: 'test'
+  ...
+# Subtest: every family sets a seed: light form sound, on the ground, under 400 triangles
+ok 118 - every family sets a seed: light form sound, on the ground, under 400 triangles
+  ---
+  duration_ms: 2774.700945
+  type: 'test'
+  ...
+# Subtest: the full form is sound in every body, and a sample of families
+ok 119 - the full form is sound in every body, and a sample of families
+  ---
+  duration_ms: 3649.607821
+  type: 'test'
+  ...
+# Subtest: the same genome gives the same seed, and asking for one leaves the plant as it was
+ok 120 - the same genome gives the same seed, and asking for one leaves the plant as it was
+  ---
+  duration_ms: 1142.443824
+  type: 'test'
+  ...
+# Subtest: a code brings the genome back exactly, and a wrong letter is caught
+ok 121 - a code brings the genome back exactly, and a wrong letter is caught
+  ---
+  duration_ms: 562.462877
+  type: 'test'
+  ...
+# Subtest: germination: sound at every stage, folded away at 0, root below ground at 1
+ok 122 - germination: sound at every stage, folded away at 0, root below ground at 1
+  ---
+  duration_ms: 2617.967432
+  type: 'test'
+  ...
+# Subtest: handover: the plant starts exactly as tall as the sprout, in its place, and ends in its own size
+ok 123 - handover: the plant starts exactly as tall as the sprout, in its place, and ends in its own size
+  ---
+  duration_ms: 8768.986655
+  type: 'test'
+  ...
+# Subtest: in three.js: a seed, a scatter and a whole germination, with no GPU needed to build them
+ok 124 - in three.js: a seed, a scatter and a whole germination, with no GPU needed to build them
+  ---
+  duration_ms: 1788.780496
+  type: 'test'
+  ...
+# Subtest: no point jumps between neighbouring frames, and the last frame is the plant
+ok 125 - no point jumps between neighbouring frames, and the last frame is the plant
+  ---
+  duration_ms: 40394.748822
+  type: 'test'
+  ...
+# Subtest: germinate(): seed, seedling and plant as mesh data that is sound, on one another and still
+ok 126 - germinate(): seed, seedling and plant as mesh data that is sound, on one another and still
+  ---
+  duration_ms: 912.282381
+  type: 'test'
+  ...
+# Subtest: in three.js: one plant from the first shoot on, no fade, no change of material, and the grown one is as createPlant() makes it
+ok 127 - in three.js: one plant from the first shoot on, no fade, no change of material, and the grown one is as createPlant() makes it
+  ---
+  duration_ms: 1650.514564
+  type: 'test'
+  ...
+# Subtest: a name, its botanical name and an alias find the same twin, every time
+ok 128 - a name, its botanical name and an alias find the same twin, every time
+  ---
+  duration_ms: 69.034703
+  type: 'test'
+  ...
+# Subtest: household names go where a gardener would point
+ok 129 - household names go where a gardener would point
+  ---
+  duration_ms: 49.65172
+  type: 'test'
+  ...
+# Subtest: it is honest about what it does not know
+ok 130 - it is honest about what it does not know
+  ---
+  duration_ms: 32.806058
+  type: 'test'
+  ...
+# Subtest: two species of one genus are cousins, not copies
+ok 131 - two species of one genus are cousins, not copies
+  ---
+  duration_ms: 60.83423
+  type: 'test'
+  ...
+# Subtest: every rule names a family we have, and every plant in the table gets a twin
+ok 132 - every rule names a family we have, and every plant in the table gets a twin
+  ---
+  duration_ms: 598.233631
+  type: 'test'
+  ...
+# Subtest: the search box finds plants by either name
+ok 133 - the search box finds plants by either name
+  ---
+  duration_ms: 52.921781
+  type: 'test'
+  ...
+# Subtest: twenty new families: late, tagged, and clean at game detail
+ok 134 - twenty new families: late, tagged, and clean at game detail
+  ---
+  duration_ms: 3146.620327
+  type: 'test'
+  ...
+# Subtest: the source of the table is named in it and in THIRD_PARTY.md
+ok 135 - the source of the table is named in it and in THIRD_PARTY.md
+  ---
+  duration_ms: 1.575824
+  type: 'test'
+  ...
+# Subtest: describe() finds the twin of an Earth plant it is told of
+ok 136 - describe() finds the twin of an Earth plant it is told of
+  ---
+  duration_ms: 292.149861
+  type: 'test'
+  ...
+1..136
+# tests 136
+# suites 0
+# pass 134
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 2
+# duration_ms 215923.259206

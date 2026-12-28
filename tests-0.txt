@@ -1,0 +1,707 @@
+TAP version 13
+# Subtest: a limit nobody reaches changes nothing
+ok 1 - a limit nobody reaches changes nothing
+  ---
+  duration_ms: 62.919686
+  type: 'test'
+  ...
+# Subtest: heavy plants come in under the limit, the same way twice, as sound mesh data
+ok 2 - heavy plants come in under the limit, the same way twice, as sound mesh data
+  ---
+  duration_ms: 23830.447052
+  type: 'test'
+  ...
+# Subtest: it reads the same at game size, and surfaces open no new holes
+ok 3 - it reads the same at game size, and surfaces open no new holes
+  ---
+  duration_ms: 7899.970957
+  type: 'test'
+  ...
+# Subtest: it moves like the full plant
+ok 4 - it moves like the full plant
+  ---
+  duration_ms: 1428.756681
+  type: 'test'
+  ...
+# Subtest: sixty-odd phrases find the plant they describe
+ok 5 - sixty-odd phrases find the plant they describe
+  ---
+  duration_ms: 1431.535996
+  type: 'test'
+  ...
+# Subtest: the same words give the same plants, another seed gives others, and links keep them
+ok 6 - the same words give the same plants, another seed gives others, and links keep them
+  ---
+  duration_ms: 94.446223
+  type: 'test'
+  ...
+# Subtest: scores fall, and a page of answers is not one kind over and over
+ok 7 - scores fall, and a page of answers is not one kind over and over
+  ---
+  duration_ms: 35.978428
+  type: 'test'
+  ...
+# Subtest: it says what it did not understand, and does nothing for words it knows nothing of
+ok 8 - it says what it did not understand, and does nothing for words it knows nothing of
+  ---
+  duration_ms: 31.716591
+  type: 'test'
+  ...
+# Subtest: it admits what a kind cannot be
+ok 9 - it admits what a kind cannot be
+  ---
+  duration_ms: 11.805997
+  type: 'test'
+  ...
+# Subtest: not, very, a bit and but change what a word does
+ok 10 - not, very, a bit and but change what a word does
+  ---
+  duration_ms: 28.197725
+  type: 'test'
+  ...
+# Subtest: two plants named together are crossed, body first
+ok 11 - two plants named together are crossed, body first
+  ---
+  duration_ms: 38.466655
+  type: 'test'
+  ...
+# Subtest: made-up names, seasons, night and a choice of families
+ok 12 - made-up names, seasons, night and a choice of families
+  ---
+  duration_ms: 69.143913
+  type: 'test'
+  ...
+# Subtest: every plant asked for by a dial-heavy phrase still grows whole
+ok 13 - every plant asked for by a dial-heavy phrase still grows whole
+  ---
+  duration_ms: 2057.775866
+  type: 'test'
+  ...
+# Subtest: every word of the dictionary reads back
+ok 14 - every word of the dictionary reads back
+  ---
+  duration_ms: 8.811433
+  type: 'test'
+  ...
+# Subtest: a kit holds every file its page names, and the page is sound
+ok 15 - a kit holds every file its page names, and the page is sound
+  ---
+  duration_ms: 1.810179
+  type: 'test'
+  ...
+# Subtest: every level carries the sway numbers where the page says, beside the ones it had
+ok 16 - every level carries the sway numbers where the page says, beside the ones it had
+  ---
+  duration_ms: 9.702475
+  type: 'test'
+  ...
+# Subtest: only kits carry them: a plain GLB is as it was
+ok 17 - only kits carry them: a plain GLB is as it was
+  ---
+  duration_ms: 113.307675
+  type: 'test'
+  ...
+# Subtest: a tree collides with its trunk, not with its crown
+ok 18 - a tree collides with its trunk, not with its crown
+  ---
+  duration_ms: 312.379943
+  type: 'test'
+  ...
+# Subtest: a damaged page is refused, with the reason
+ok 19 - a damaged page is refused, with the reason
+  ---
+  duration_ms: 1.03799
+  type: 'test'
+  ...
+# Subtest: the command line says plainly what is wrong with it
+ok 20 - the command line says plainly what is wrong with it
+  ---
+  duration_ms: 967.504343
+  type: 'test'
+  ...
+# Subtest: every plugin is whole, reads this version of the kit, and has a guide in five steps
+ok 21 - every plugin is whole, reads this version of the kit, and has a guide in five steps
+  ---
+  duration_ms: 1.98104
+  type: 'test'
+  ...
+# Subtest: the manifests are what each engine asks for
+ok 22 - the manifests are what each engine asks for
+  ---
+  duration_ms: 0.86995
+  type: 'test'
+  ...
+# Subtest: Unity and Unreal share one text of the wind
+ok 23 - Unity and Unreal share one text of the wind
+  ---
+  duration_ms: 0.604714
+  type: 'test'
+  ...
+# Subtest: the Python is Python, and the Unreal reader reads a kit
+ok 24 - the Python is Python, and the Unreal reader reads a kit
+  ---
+  duration_ms: 120.138524
+  type: 'test'
+  ...
+# Subtest: spruces and lattice-barked birches have no broken points at any detail, and take a rig
+ok 25 - spruces and lattice-barked birches have no broken points at any detail, and take a rig
+  ---
+  duration_ms: 9636.500876
+  type: 'test'
+  ...
+# Subtest: 24 families, late, tagged, described, each with its matter
+ok 26 - 24 families, late, tagged, described, each with its matter
+  ---
+  duration_ms: 1.162917
+  type: 'test'
+  ...
+# Subtest: bare seeds, worlds and genomes stay as they were
+ok 27 - bare seeds, worlds and genomes stay as they were
+  ---
+  duration_ms: 86.777877
+  type: 'test'
+  ...
+# Subtest: plants that wear none of it are byte for byte what they were
+ok 28 - plants that wear none of it are byte for byte what they were
+  ---
+  duration_ms: 6758.009587
+  type: 'test'
+  ...
+# Subtest: soft genes are inherited, varied and mixed
+ok 29 - soft genes are inherited, varied and mixed
+  ---
+  duration_ms: 7.846472
+  type: 'test'
+  ...
+# Subtest: every matter changes any plant: sound, in budget, its own way, and it goes all over at 1
+ok 30 - every matter changes any plant: sound, in budget, its own way, and it goes all over at 1
+  ---
+  duration_ms: 193144.03905
+  type: 'test'
+  ...
+# Subtest: families: sound geometry, weight, one size at every detail
+ok 31 - families: sound geometry, weight, one size at every detail
+  ---
+  duration_ms: 14958.241348
+  type: 'test'
+  ...
+# Subtest: the same plant every time, and every dial of a family does something
+ok 32 - the same plant every time, and every dial of a family does something
+  ---
+  duration_ms: 6104.063514
+  type: 'test'
+  ...
+# Subtest: drips: told to everyone, stretching slowly, let go together with the drop
+ok 33 - drips: told to everyone, stretching slowly, let go together with the drop
+  ---
+  duration_ms: 187.850713
+  type: 'test'
+  ...
+# Subtest: jelly wobbles when touched, rings down, and holds still at its foot
+ok 34 - jelly wobbles when touched, rings down, and holds still at its foot
+  ---
+  duration_ms: 224.895355
+  type: 'test'
+  ...
+# Subtest: light: no two matters look alike, and bare skin is left alone
+ok 35 - light: no two matters look alike, and bare skin is left alone
+  ---
+  duration_ms: 1.150477
+  type: 'test'
+  ...
+# Subtest: every family bears something, and knows what it is
+ok 36 - every family bears something, and knows what it is
+  ---
+  duration_ms: 332.393786
+  type: 'test'
+  ...
+# Subtest: plants stay as they were unless bearing is asked for
+ok 37 - plants stay as they were unless bearing is asked for
+  ---
+  duration_ms: 975.312857
+  type: 'test'
+  ...
+# Subtest: bearing hangs the very fruit you can cut
+ok 38 - bearing hangs the very fruit you can cut
+  ---
+  duration_ms: 984.777663
+  type: 'test'
+  ...
+# Subtest: a picked organ is where it hung, as large as it was
+ok 39 - a picked organ is where it hung, as large as it was
+  ---
+  duration_ms: 395.828114
+  type: 'test'
+  ...
+# Subtest: fruit, vegetable, nut, seed and spore case all cut, and both halves match
+ok 40 - fruit, vegetable, nut, seed and spore case all cut, and both halves match
+  ---
+  duration_ms: 2555.979703
+  type: 'test'
+  ...
+# Subtest: a fruit holds the seeds of its own plant, as many as asked, and they come out
+ok 41 - a fruit holds the seeds of its own plant, as many as asked, and they come out
+  ---
+  duration_ms: 386.354829
+  type: 'test'
+  ...
+# Subtest: given and drawn fruit
+ok 42 - given and drawn fruit
+  ---
+  duration_ms: 336.759415
+  type: 'test'
+  ...
+# Subtest: a stroke on the screen becomes a plane of the fruit
+ok 43 - a stroke on the screen becomes a plane of the fruit
+  ---
+  duration_ms: 4.658961
+  type: 'test'
+  ...
+# Subtest: two slabs are the loaf, and each is closed
+ok 44 - two slabs are the loaf, and each is closed
+  ---
+  duration_ms: 207.442315
+  type: 'test'
+  ...
+# Subtest: shards make up their slab again
+ok 45 - shards make up their slab again
+  ---
+  duration_ms: 15.353693
+  type: 'test'
+  ...
+# Subtest: the skin dents before it gives, and a light hand never cuts it
+ok 46 - the skin dents before it gives, and a light hand never cuts it
+  ---
+  duration_ms: 1.253553
+  type: 'test'
+  ...
+# Subtest: tar is slower than butter, brittle things slip, floors are counted
+ok 47 - tar is slower than butter, brittle things slip, floors are counted
+  ---
+  duration_ms: 2.46965
+  type: 'test'
+  ...
+# Subtest: the same hand gives the same cut
+ok 48 - the same hand gives the same cut
+  ---
+  duration_ms: 1.937986
+  type: 'test'
+  ...
+# Subtest: a jelly shivers and comes to rest
+ok 49 - a jelly shivers and comes to rest
+  ---
+  duration_ms: 2.481678
+  type: 'test'
+  ...
+# Subtest: a slice bends about the edge and keeps its length
+ok 50 - a slice bends about the edge and keeps its length
+  ---
+  duration_ms: 0.36096
+  type: 'test'
+  ...
+# Subtest: every matter is whole: a paint, five colours, an answer, a sound
+ok 51 - every matter is whole: a paint, five colours, an answer, a sound
+  ---
+  duration_ms: 0.444114
+  type: 'test'
+  ...
+# Subtest: paints exist for all of them
+ok 52 - paints exist for all of them
+  ---
+  duration_ms: 62.399141
+  type: 'test'
+  ...
+# Subtest: a thing gets its matter by rule, and always the same one
+ok 53 - a thing gets its matter by rule, and always the same one
+  ---
+  duration_ms: 0.701769
+  type: 'test'
+  ...
+# Subtest: every texture of the pantry leads to a matter
+ok 54 - every texture of the pantry leads to a matter
+  ---
+  duration_ms: 609.806856
+  type: 'test'
+  ...
+# Subtest: a pantry item keeps its name and its colours under the knife
+ok 55 - a pantry item keeps its name and its colours under the knife
+  ---
+  duration_ms: 1.633892
+  type: 'test'
+  ...
+# Subtest: foods and feels are whole, and every texture has its way
+ok 56 - foods and feels are whole, and every texture has its way
+  ---
+  duration_ms: 14.565184
+  type: 'test'
+  ...
+# Subtest: a real thing is cut into slices that are the thing
+ok 57 - a real thing is cut into slices that are the thing
+  ---
+  duration_ms: 1364.139545
+  type: 'test'
+  ...
+# Subtest: a quick hand weighs more
+ok 58 - a quick hand weighs more
+  ---
+  duration_ms: 4.110989
+  type: 'test'
+  ...
+# Subtest: the edge waits over a slice that is not ready
+ok 59 - the edge waits over a slice that is not ready
+  ---
+  duration_ms: 2.636493
+  type: 'test'
+  ...
+# Subtest: caviar and aspic stay under 60,000 triangles on the board, whole and in slices
+ok 60 - caviar and aspic stay under 60,000 triangles on the board, whole and in slices
+  ---
+  duration_ms: 5395.862686
+  type: 'test'
+  ...
+# Subtest: the slices go to the kitchen as they were cut
+ok 61 - the slices go to the kitchen as they were cut
+  ---
+  duration_ms: 200.093645
+  type: 'test'
+  ...
+# Subtest: a hand may put the cut where it likes, and the slices follow it
+ok 62 - a hand may put the cut where it likes, and the slices follow it
+  ---
+  duration_ms: 65.241192
+  type: 'test'
+  ...
+# Subtest: a plain plant is untouched by the matter pass
+ok 63 - a plain plant is untouched by the matter pass
+  ---
+  duration_ms: 1.53855
+  type: 'test'
+  ...
+# Subtest: every dial grows clean, under 15% more triangles at full detail and nearly none at 0.2
+ok 64 - every dial grows clean, under 15% more triangles at full detail and nearly none at 0.2
+  ---
+  duration_ms: 6147.398619
+  type: 'test'
+  ...
+# Subtest: matter rides with what it grows on: moves with it, never comes loose, and comes back to rest
+ok 65 - matter rides with what it grows on: moves with it, never comes loose, and comes back to rest
+  ---
+  duration_ms: 8417.79287
+  type: 'test'
+  ...
+# Subtest: each planet makes its plants of its own matter
+ok 66 - each planet makes its plants of its own matter
+  ---
+  duration_ms: 125.474985
+  type: 'test'
+  ...
+# Subtest: random species draw matter as they draw touch: a few of them, mostly mildly
+ok 67 - random species draw matter as they draw touch: a few of them, mostly mildly
+  ---
+  duration_ms: 84.195868
+  type: 'test'
+  ...
+# Subtest: matter rides on plants that fold
+ok 68 - matter rides on plants that fold
+  ---
+  duration_ms: 8160.971495
+  type: 'test'
+  ...
+# Subtest: every family is in the pantry, each item plain data with all its facts
+ok 69 - every family is in the pantry, each item plain data with all its facts
+  ---
+  duration_ms: 1288.581596
+  type: 'test'
+  ...
+# Subtest: an item knows its plant, and a plant its items
+ok 70 - an item knows its plant, and a plant its items
+  ---
+  duration_ms: 6.287316
+  type: 'test'
+  ...
+# Subtest: filters filter, and chance is repeatable
+ok 71 - filters filter, and chance is repeatable
+  ---
+  duration_ms: 116.115007
+  type: 'test'
+  ...
+# Subtest: fruit, seed, leaf, flower and sap all grow and all cut
+ok 72 - fruit, seed, leaf, flower and sap all grow and all cut
+  ---
+  duration_ms: 1510.265702
+  type: 'test'
+  ...
+# Subtest: looking a few at a time finds the same things
+ok 73 - looking a few at a time finds the same things
+  ---
+  duration_ms: 8.125612
+  type: 'test'
+  ...
+# Subtest: a dish and what goes into it: the same both ways
+ok 74 - a dish and what goes into it: the same both ways
+  ---
+  duration_ms: 6988.63546
+  type: 'test'
+  ...
+# Subtest: a leaf comes from every plant that offers one: many corners share one piece, and a plant that is all leaf gives itself
+ok 75 - a leaf comes from every plant that offers one: many corners share one piece, and a plant that is all leaf gives itself
+  ---
+  duration_ms: 2443.645077
+  type: 'test'
+  ...
+# Subtest: all thirty have a second edition, and none of them lost its first
+ok 76 - all thirty have a second edition, and none of them lost its first
+  ---
+  duration_ms: 24.256777
+  type: 'test'
+  ...
+# Subtest: sound numbers, under 200,000 triangles close by and 45,000 from afar, and they move
+ok 77 - sound numbers, under 200,000 triangles close by and 45,000 from afar, and they move
+  ---
+  duration_ms: 12994.791209
+  type: 'test'
+  ...
+# Subtest: the same genome grows the same plant, and edition 2 is the plant without an edition
+ok 78 - the same genome grows the same plant, and edition 2 is the plant without an edition
+  ---
+  duration_ms: 2007.393493
+  type: 'test'
+  ...
+# Subtest: nothing floats, and sawn at 0.4 nothing is left hanging
+ok 79 - nothing floats, and sawn at 0.4 nothing is left hanging
+  ---
+  duration_ms: 11926.492766
+  type: 'test'
+  ...
+# Subtest: the plant it was first drawn on grows under its old name again, byte for byte, and a genome saved in between grows this one
+ok 80 - the plant it was first drawn on grows under its old name again, byte for byte, and a genome saved in between grows this one
+  ---
+  duration_ms: 5553.707134
+  type: 'test'
+  ...
+# Subtest: sound at every size, under 200,000 triangles close by and 45,000 from afar
+ok 81 - sound at every size, under 200,000 triangles close by and 45,000 from afar
+  ---
+  duration_ms: 12848.526741
+  type: 'test'
+  ...
+# Subtest: nothing floats, nor does anything hang in the air once sawn
+ok 82 - nothing floats, nor does anything hang in the air once sawn
+  ---
+  duration_ms: 146424.490441
+  type: 'test'
+  ...
+# Subtest: they move
+ok 83 - they move
+  ---
+  duration_ms: 818.605773
+  type: 'test'
+  ...
+# Subtest: no face looks inwards, no part jumps while it sprouts, and what spins or floats holds together
+ok 84 - no face looks inwards, no part jumps while it sprouts, and what spins or floats holds together
+  ---
+  duration_ms: 10707.640715
+  type: 'test'
+  ...
+# Subtest: those that fold go and come home, and nothing they are made of parts on the way
+ok 85 - those that fold go and come home, and nothing they are made of parts on the way
+  ---
+  duration_ms: 2541.924063
+  type: 'test'
+  ...
+# Subtest: neighbouring seeds differ in outline
+ok 86 - neighbouring seeds differ in outline
+  ---
+  duration_ms: 733.464625
+  type: 'test'
+  ...
+# Subtest: a genome of it is plain and grows the same twice
+ok 87 - a genome of it is plain and grows the same twice
+  ---
+  duration_ms: 127.5118
+  type: 'test'
+  ...
+# Subtest: a seed code sent while the new drawing stood in place of the old one opens as that drawing
+ok 88 - a seed code sent while the new drawing stood in place of the old one opens as that drawing
+  ---
+  duration_ms: 40.261951
+  type: 'test'
+  ...
+# Subtest: 60 random plants at all four seasons (Flush, Bloom, Spore, Dormant): nothing floats and every position is finite
+not ok 89 - 60 random plants at all four seasons (Flush, Bloom, Spore, Dormant): nothing floats and every position is finite # TODO known gap in the age work: about 60 young or seasonal plants still float or tear (scan: ~/astro/i8-scan.mjs); runs and reports, does not block the merge
+  ---
+  duration_ms: 11309.969599
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/seasons.test.mjs:58:1'
+  failureType: 'testCodeFailure'
+  error: 'linkwreath seed=1271 season=0 floats 1 pieces (base 0)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/seasons.test.mjs:71:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: seasons drive leaves, flowers, fruit, spores, palette colour turns and night-bloomers
+ok 90 - seasons drive leaves, flowers, fruit, spores, palette colour turns and night-bloomers
+  ---
+  duration_ms: 820.982525
+  type: 'test'
+  ...
+# ▲ [WARNING] Ignoring this import because "src/families/fruits.js" was marked as having no side effects by plugin "page" [ignored-bare-import]
+#     src/parts/fruits.js:6:7:
+#       6 │ import '../families/fruits.js'
+#         ╵        ~~~~~~~~~~~~~~~~~~~~~~~
+# Subtest: descriptions come after the first plant, and nothing the page does before then reads one
+ok 91 - descriptions come after the first plant, and nothing the page does before then reads one
+  ---
+  duration_ms: 7202.767182
+  type: 'test'
+  ...
+# Subtest: the kitchen cooks the same dish from its pieces
+ok 92 - the kitchen cooks the same dish from its pieces
+  ---
+  duration_ms: 4406.674422
+  type: 'test'
+  ...
+# Subtest: hybrids, body plans and grafts, with nothing loaded before them
+ok 93 - hybrids, body plans and grafts, with nothing loaded before them
+  ---
+  duration_ms: 5805.445474
+  type: 'test'
+  ...
+# Subtest: a family from every file, and more, in no particular order
+ok 94 - a family from every file, and more, in no particular order
+  ---
+  duration_ms: 28720.542369
+  type: 'test'
+  ...
+# 191 families
+# Subtest: leaves from the library: fetched when a plant first wears one, and then the same plant
+ok 95 - leaves from the library: fetched when a plant first wears one, and then the same plant
+  ---
+  duration_ms: 1112.552611
+  type: 'test'
+  ...
+# Subtest: kin trees, epibionts, plants in plants, fruit of every kind, shaped stems and leaf order
+ok 96 - kin trees, epibionts, plants in plants, fruit of every kind, shaped stems and leaf order
+  ---
+  duration_ms: 12570.71663
+  type: 'test'
+  ...
+# Subtest: second editions come from their own files, and the page has their dials
+ok 97 - second editions come from their own files, and the page has their dials
+  ---
+  duration_ms: 1002.46856
+  type: 'test'
+  ...
+# Subtest: two files that give one name to different things: the same one wins
+ok 98 - two files that give one name to different things: the same one wins
+  ---
+  duration_ms: 1981.556393
+  type: 'test'
+  ...
+# Subtest: the page draws the same species without the code that grows them
+ok 99 - the page draws the same species without the code that grows them
+  ---
+  duration_ms: 1054.771775
+  type: 'test'
+  ...
+# Subtest: an export on the page grows its own levels once it asks
+ok 100 - an export on the page grows its own levels once it asks
+  ---
+  duration_ms: 243.211093
+  type: 'test'
+  ...
+# Subtest: a file that does not arrive is an error that says so, and asking again works
+ok 101 - a file that does not arrive is an error that says so, and asking again works
+  ---
+  duration_ms: 4956.541289
+  type: 'test'
+  ...
+# Subtest: a look through the whole pantry in the worker finds what it finds with everything loaded
+ok 102 - a look through the whole pantry in the worker finds what it finds with everything loaded
+  ---
+  duration_ms: 30.73134
+  type: 'test'
+  ...
+# Subtest: a dish is cooked the same with its plants fetched one after another
+ok 103 - a dish is cooked the same with its plants fetched one after another
+  ---
+  duration_ms: 1721.475488
+  type: 'test'
+  ...
+# Subtest: a plant drawn on another opens first, before anything of the other is here, and so does edition 2 of the old one
+ok 104 - a plant drawn on another opens first, before anything of the other is here, and so does edition 2 of the old one
+  ---
+  duration_ms: 11989.951684
+  type: 'test'
+  ...
+# Subtest: touch genes: one group, defaults that keep the old flinch, random species mostly mild
+ok 105 - touch genes: one group, defaults that keep the old flinch, random species mostly mild
+  ---
+  duration_ms: 81.721003
+  type: 'test'
+  ...
+# Subtest: the flinch snaps, holds and recovers on time
+ok 106 - the flinch snaps, holds and recovers on time
+  ---
+  duration_ms: 0.37033
+  type: 'test'
+  ...
+# Subtest: a touch makes a plant flinch and it comes back; no touch changes nothing
+ok 107 - a touch makes a plant flinch and it comes back; no touch changes nothing
+  ---
+  duration_ms: 1023.780688
+  type: 'test'
+  ...
+# Subtest: every way of flinching moves the plant
+ok 108 - every way of flinching moves the plant
+  ---
+  duration_ms: 459.306015
+  type: 'test'
+  ...
+# Subtest: a ripple reaches far parts later
+ok 109 - a ripple reaches far parts later
+  ---
+  duration_ms: 573.021825
+  type: 'test'
+  ...
+# Subtest: memory: touched again and again it flinches less
+ok 110 - memory: touched again and again it flinches less
+  ---
+  duration_ms: 71.362885
+  type: 'test'
+  ...
+# Subtest: footsteps startle only plants that sense far
+ok 111 - footsteps startle only plants that sense far
+  ---
+  duration_ms: 170.519685
+  type: 'test'
+  ...
+# Subtest: parts stay on their bodies while flinching, no worse than the old shrink
+ok 112 - parts stay on their bodies while flinching, no worse than the old shrink
+  ---
+  duration_ms: 6607.752649
+  type: 'test'
+  ...
+# Subtest: the shader reads every touch gene
+ok 113 - the shader reads every touch gene
+  ---
+  duration_ms: 6.941513
+  type: 'test'
+  ...
+1..113
+# tests 113
+# suites 0
+# pass 112
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 1
+# duration_ms 233472.567142

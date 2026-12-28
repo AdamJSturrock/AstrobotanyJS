@@ -1,0 +1,6 @@
+4
+v22.24.0
+thumbs: 
+test/alchemy.test.mjs test/colliders-forest.test.mjs test/docs.test.mjs test/expansion.test.mjs test/food.test.mjs test/ground.test.mjs test/impostor.test.mjs test/leaves.test.mjs test/ninja.test.mjs test/play.test.mjs test/remake-e.test.mjs test/review.test.mjs test/shells.test.mjs test/studio.test.mjs test/vessels.test.mjs
+tests exit 0
+exit 0

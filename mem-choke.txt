@@ -1,0 +1,22 @@
+run 1
+  first picture                      live   26.6 MB (buffers 8.2, pictures 18.4), most so far 26.6, most handed over in one frame 11.4, script 73.8
+  the gorge whole                    live   32.6 MB (buffers 9.9, pictures 22.7), most so far 32.6, most handed over in one frame 5.1, script 77.6
+  the reef: no                       live   39.5 MB (buffers 12.8, pictures 26.8), most so far 39.7, most handed over in one frame 5.2, script 123.0
+  eight seconds on                   live   39.5 MB (buffers 12.8, pictures 26.8), most so far 39.7, most handed over in one frame 5.2, script 115.4
+  ok   card taken away or refusing 3 times; the page drew 90 frames in the last seconds and says: 'Touch to take over.', Dive on
+   RangeError: createBuffer failed, size (49020) is too large for the implementation when mappedAtCreation == true
+    at D.createBuffer (<anonymous>:6:204)
+    at WebGPUAttributeUtils.createAttribute (h
+   The reef below could not be made, a lighter one is tried: createBuffer failed, size (519924) is too large for the implementation when mappedAtCreation == true
+   The reef below could not be made, nor a lighter one: createBuffer failed, size (1152612) is too large for the implementation when mappedAtCreation == true
+run 2
+  first picture                      live   15.1 MB (buffers 7.7, pictures 7.4), most so far 15.1, most handed over in one frame 11.4, script 79.5
+  the gorge whole                    live   31.8 MB (buffers 9.2, pictures 22.7), most so far 31.8, most handed over in one frame 8.7, script 103.9
+  the reef: no                       live   39.5 MB (buffers 12.7, pictures 26.8), most so far 39.7, most handed over in one frame 5.2, script 139.0
+  eight seconds on                   live   39.5 MB (buffers 12.7, pictures 26.8), most so far 39.7, most handed over in one frame 5.2, script 115.2
+  ok   card taken away or refusing 3 times; the page drew 98 frames in the last seconds and says: 'Touch to take over.', Dive on
+   RangeError: createBuffer failed, size (49020) is too large for the implementation when mappedAtCreation == true
+    at D.createBuffer (<anonymous>:6:204)
+    at WebGPUAttributeUtils.createAttribute (h
+   The reef below could not be made, a lighter one is tried: createBuffer failed, size (519924) is too large for the implementation when mappedAtCreation == true
+   The reef below could not be made, nor a lighter one: createBuffer failed, size (1152612) is too large for the implementation when mappedAtCreation == true

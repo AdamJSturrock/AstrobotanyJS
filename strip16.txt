@@ -1,0 +1,6 @@
+first picture after 5498 ms, all of it after 32 s
+dive [13.20181807791388, 47.00647345923881]
+ 18.2 s at [0.2, -3.2, -6]: 672100 triangles drawn, 69 draws of 58 meshes, chosen 662363, cards 1, meshes 182
+ 22.2 s at [-0.3, -6.3, -6.9]: 497108 triangles drawn, 59 draws of 49 meshes, chosen 499306, cards 0, meshes 146
+ 26.2 s at [1.6, -7.2, -7.2]: 515402 triangles drawn, 63 draws of 52 meshes, chosen 505601, cards 0, meshes 147
+ 30.2 s at [3.4, -7.2, -8.2]: 508164 triangles drawn, 59 draws of 48 meshes, chosen 501107, cards 0, meshes 139

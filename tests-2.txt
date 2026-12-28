@@ -1,0 +1,914 @@
+TAP version 13
+# Subtest: 120 random plants across all families: nothing floats, finite positions, and roots shorter at 0.35 than at 1
+not ok 1 - 120 random plants across all families: nothing floats, finite positions, and roots shorter at 0.35 than at 1 # TODO known gap in the age work: about 60 young or seasonal plants still float or tear (scan: ~/astro/i8-scan.mjs); runs and reports, does not block the merge
+  ---
+  duration_ms: 14571.030146
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:69:1'
+  failureType: 'testCodeFailure'
+  error: 'shelfreef seed=788 age=0.35 floats 10 pieces (base 0, lowest 73.9%)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:87:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: every root type (web, sprawl, stilts, buttress, loops, deep, flares) grows outward with age and never sways
+ok 2 - every root type (web, sprawl, stilts, buttress, loops, deep, flares) grows outward with age and never sways
+  ---
+  duration_ms: 3107.72365
+  type: 'test'
+  ...
+# Subtest: growth order: stems lead, heads/leaves/fruit follow what they sit on, tubers swell late
+ok 3 - growth order: stems lead, heads/leaves/fruit follow what they sit on, tubers swell late
+  ---
+  duration_ms: 873.758914
+  type: 'test'
+  ...
+# Subtest: life stages (sprout, lush, fruiting, dead, relic, fallen) stay clean, grounded and distinct
+ok 4 - life stages (sprout, lush, fruiting, dead, relic, fallen) stay clean, grounded and distinct
+  ---
+  duration_ms: 14780.375012
+  type: 'test'
+  ...
+# Subtest: animated leaf fall (Fireleaf maple and fall dial): grounded at rest, zero slips, actively falls in motion
+not ok 5 - animated leaf fall (Fireleaf maple and fall dial): grounded at rest, zero slips, actively falls in motion # TODO known gap in the age work: about 60 young or seasonal plants still float or tear (scan: ~/astro/i8-scan.mjs); runs and reports, does not block the merge
+  ---
+  duration_ms: 1998.693401
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:172:1'
+  failureType: 'testCodeFailure'
+  error: 'maple growing: 6.7%'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/age.test.mjs:177:87)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: shader reads birth, organ roles and animated leaf fall without new vertex attributes
+ok 6 - shader reads birth, organ roles and animated leaf fall without new vertex attributes
+  ---
+  duration_ms: 0.919472
+  type: 'test'
+  ...
+# Subtest: hovering plants that fold hold together once dead
+ok 7 - hovering plants that fold hold together once dead
+  ---
+  duration_ms: 1460.653802
+  type: 'test'
+  ...
+# Subtest: the surface answers like a slow search over every triangle, and knows inside from outside
+ok 8 - the surface answers like a slow search over every triangle, and knows inside from outside
+  ---
+  duration_ms: 82.168286
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a flat wall and stays out of it
+ok 9 - every climber holds on to a flat wall and stays out of it
+  ---
+  duration_ms: 2315.553059
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a inside corner and stays out of it
+ok 10 - every climber holds on to a inside corner and stays out of it
+  ---
+  duration_ms: 939.098302
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a outside corner and stays out of it
+ok 11 - every climber holds on to a outside corner and stays out of it
+  ---
+  duration_ms: 1322.188312
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a cylinder and stays out of it
+ok 12 - every climber holds on to a cylinder and stays out of it
+  ---
+  duration_ms: 1147.603166
+  type: 'test'
+  ...
+# Subtest: every climber holds on to a sphere and stays out of it
+ok 13 - every climber holds on to a sphere and stays out of it
+  ---
+  duration_ms: 839.926919
+  type: 'test'
+  ...
+# Subtest: it climbs one of our own trees
+ok 14 - it climbs one of our own trees
+  ---
+  duration_ms: 691.300313
+  type: 'test'
+  ...
+# Subtest: it crosses a small gap, comes out from under a ledge, and hangs where the wall ends
+ok 15 - it crosses a small gap, comes out from under a ledge, and hangs where the wall ends
+  ---
+  duration_ms: 735.346278
+  type: 'test'
+  ...
+# Subtest: same seed, same vine; another seed, another; four details, one shape
+ok 16 - same seed, same vine; another seed, another; four details, one shape
+  ---
+  duration_ms: 5900.247411
+  type: 'test'
+  ...
+# Subtest: any genome climbs, and a foot with nothing to hold gives nothing
+ok 17 - any genome climbs, and a foot with nothing to hold gives nothing
+  ---
+  duration_ms: 1667.721018
+  type: 'test'
+  ...
+# Subtest: held stems stand still in the wind and under a hand, free ends and leaves move, and it grows up the wall
+ok 18 - held stems stand still in the wind and under a hand, free ends and leaves move, and it grows up the wall
+  ---
+  duration_ms: 341.975847
+  type: 'test'
+  ...
+# Subtest: light has somewhere to run: every point of a stem knows its distance from the foot
+ok 19 - light has somewhere to run: every point of a stem knows its distance from the foot
+  ---
+  duration_ms: 58.937787
+  type: 'test'
+  ...
+# Subtest: it exports as a GLB, takes a rig, and grows in a worker
+ok 20 - it exports as a GLB, takes a rig, and grows in a worker
+  ---
+  duration_ms: 1331.756844
+  type: 'test'
+  ...
+# Subtest: climbOn plants on meshes, groups, copies and our own trees
+ok 21 - climbOn plants on meshes, groups, copies and our own trees
+  ---
+  duration_ms: 825.404713
+  type: 'test'
+  ...
+# Subtest: the regular solids of 4D have the corners, edges, faces and cells they must
+ok 22 - the regular solids of 4D have the corners, edges, faces and cells they must
+  ---
+  duration_ms: 77.515474
+  type: 'test'
+  ...
+# Subtest: turning keeps every distance, in any plane of any space; shadows and slices are what they should be
+ok 23 - turning keeps every distance, in any plane of any space; shadows and slices are what they should be
+  ---
+  duration_ms: 33.676643
+  type: 'test'
+  ...
+# Subtest: E8, Hopf, Clifford, Penrose, Ammann
+ok 24 - E8, Hopf, Clifford, Penrose, Ammann
+  ---
+  duration_ms: 70.606803
+  type: 'test'
+  ...
+# Subtest: the surfaces satisfy their equations
+ok 25 - the surfaces satisfy their equations
+  ---
+  duration_ms: 69.897843
+  type: 'test'
+  ...
+# Subtest: a branch forks into four directions at one angle to each other
+ok 26 - a branch forks into four directions at one angle to each other
+  ---
+  duration_ms: 11.924249
+  type: 'test'
+  ...
+# Subtest: without the switch a plant is the plant it always was, and carries nothing
+ok 27 - without the switch a plant is the plant it always was, and carries nothing
+  ---
+  duration_ms: 2794.321399
+  type: 'test'
+  ...
+# Subtest: any plant turns through the fourth dimension and comes back, whole, rooted and inside its bounds
+ok 28 - any plant turns through the fourth dimension and comes back, whole, rooted and inside its bounds
+  ---
+  duration_ms: 7621.816519
+  type: 'test'
+  ...
+# Subtest: what touches stays touching: no part leaves the part it grows on as the plant turns
+ok 29 - what touches stays touching: no part leaves the part it grows on as the plant turns
+  ---
+  duration_ms: 782.004282
+  type: 'test'
+  ...
+# Subtest: field and warp: the slope is the true slope, and the picture is the true projection
+ok 30 - field and warp: the slope is the true slope, and the picture is the true projection
+  ---
+  duration_ms: 0.856094
+  type: 'test'
+  ...
+# Subtest: a slice shows only what lies in our space, closed and lit, and nothing off its ends
+ok 31 - a slice shows only what lies in our space, closed and lit, and nothing off its ends
+  ---
+  duration_ms: 516.563019
+  type: 'test'
+  ...
+# Subtest: the families: late, written up, whole at every moment, on the ground, alike each time
+ok 32 - the families: late, written up, whole at every moment, on the ground, alike each time
+  ---
+  duration_ms: 18896.423823
+  type: 'test'
+  ...
+# Subtest: three.js: only a switched-on plant carries the attributes and the shader; the switch goes on, moves and comes off
+ok 33 - three.js: only a switched-on plant carries the attributes and the shader; the switch goes on, moves and comes off
+  ---
+  duration_ms: 2681.076764
+  type: 'test'
+  ...
+# Subtest: the shader does the same sum as the CPU: its own nodes, run on numbers
+ok 34 - the shader does the same sum as the CPU: its own nodes, run on numbers
+  ---
+  duration_ms: 401.840081
+  type: 'test'
+  ...
+# Subtest: measure scores any grown plant on all novelty traits
+ok 35 - measure scores any grown plant on all novelty traits
+  ---
+  duration_ms: 1599.015614
+  type: 'test'
+  ...
+# Subtest: quality rejects empty meshes and accepts healthy plants
+ok 36 - quality rejects empty meshes and accepts healthy plants
+  ---
+  duration_ms: 397.701771
+  type: 'test'
+  ...
+# Subtest: NoveltyArchive populates niches, survives JSON, and drives novelSpecies()
+ok 37 - NoveltyArchive populates niches, survives JSON, and drives novelSpecies()
+  ---
+  duration_ms: 5409.73743
+  type: 'test'
+  ...
+# Subtest: pressuresOf and fitnessOf reflect gravity, star light, wind, heat, cold and gas worlds
+ok 38 - pressuresOf and fitnessOf reflect gravity, star light, wind, heat, cold and gas worlds
+  ---
+  duration_ms: 25.697847
+  type: 'test'
+  ...
+# Subtest: worldFlora evolves deterministic, diverse, clean flora adapted to each planet
+ok 39 - worldFlora evolves deterministic, diverse, clean flora adapted to each planet
+  ---
+  duration_ms: 12203.568316
+  type: 'test'
+  ...
+# Subtest: evolved flora measurably adapts to gravity, star light, heat and wind
+ok 40 - evolved flora measurably adapts to gravity, star light, heat and wind
+  ---
+  duration_ms: 1488.841031
+  type: 'test'
+  ...
+# Subtest: evolvePlanet supports mesh-measured phenotype fitness and genomeDistance works
+ok 41 - evolvePlanet supports mesh-measured phenotype fitness and genomeDistance works
+  ---
+  duration_ms: 1194.989217
+  type: 'test'
+  ...
+# Subtest: folding is sorting: twice is once, lengths stay, and mirrors change nothing
+ok 42 - folding is sorting: twice is once, lengths stay, and mirrors change nothing
+  ---
+  duration_ms: 3.989136
+  type: 'test'
+  ...
+# Subtest: known bodies come out whole
+ok 43 - known bodies come out whole
+  ---
+  duration_ms: 7.344714
+  type: 'test'
+  ...
+# Subtest: the furthest corner is furthest, walks arrive, and a turn is a symmetry
+ok 44 - the furthest corner is furthest, walks arrive, and a turn is a symmetry
+  ---
+  duration_ms: 267.211474
+  type: 'test'
+  ...
+# Subtest: foldShape: every number of dimensions, true edges, full sets, one piece, always the same
+ok 45 - foldShape: every number of dimensions, true edges, full sets, one piece, always the same
+  ---
+  duration_ms: 1720.526098
+  type: 'test'
+  ...
+# Subtest: foldLoops: walks that go round once and stay clear of each other, along true edges
+ok 46 - foldLoops: walks that go round once and stay clear of each other, along true edges
+  ---
+  duration_ms: 1377.291661
+  type: 'test'
+  ...
+# Subtest: the plants: sound meshes, the same twice, another form for another seed
+ok 47 - the plants: sound meshes, the same twice, another form for another seed
+  ---
+  duration_ms: 6025.987874
+  type: 'test'
+  ...
+# Subtest: steady 60: nothing changes, and a page that began lower climbs to the best
+ok 48 - steady 60: nothing changes, and a page that began lower climbs to the best
+  ---
+  duration_ms: 93.343179
+  type: 'test'
+  ...
+# Subtest: steady 25 whatever is drawn: down to the lowest, one after another, and it stays there
+ok 49 - steady 25 whatever is drawn: down to the lowest, one after another, and it stays there
+  ---
+  duration_ms: 50.073131
+  type: 'test'
+  ...
+# Subtest: spikes, a tab switch and a shader being made change nothing
+ok 50 - spikes, a tab switch and a shader being made change nothing
+  ---
+  duration_ms: 31.149316
+  type: 'test'
+  ...
+# Subtest: a slow start is not held against it
+ok 51 - a slow start is not held against it
+  ---
+  duration_ms: 11.726451
+  type: 'test'
+  ...
+# Subtest: a very slow page drops several steps at once
+ok 52 - a very slow page drops several steps at once
+  ---
+  duration_ms: 1.253282
+  type: 'test'
+  ...
+# Subtest: one frame a second is judged too
+ok 53 - one frame a second is judged too
+  ---
+  duration_ms: 0.372593
+  type: 'test'
+  ...
+# Subtest: a phone that gets warm: down when it slows, no to and fro after
+ok 54 - a phone that gets warm: down when it slows, no to and fro after
+  ---
+  duration_ms: 248.796125
+  type: 'test'
+  ...
+# Subtest: a step up that failed is not tried again for a long time, and longer each time
+ok 55 - a step up that failed is not tried again for a long time, and longer each time
+  ---
+  duration_ms: 151.920458
+  type: 'test'
+  ...
+# Subtest: a screen held at thirty is not blamed on the picture
+ok 56 - a screen held at thirty is not blamed on the picture
+  ---
+  duration_ms: 12.724268
+  type: 'test'
+  ...
+# Subtest: hold keeps a step; lost begins again at the lowest and is slow to climb
+ok 57 - hold keeps a step; lost begins again at the lowest and is slow to climb
+  ---
+  duration_ms: 23.555895
+  type: 'test'
+  ...
+# Subtest: steps of a game's own, and nonsense refused
+ok 58 - steps of a game's own, and nonsense refused
+  ---
+  duration_ms: 1.439539
+  type: 'test'
+  ...
+# Subtest: the line says what is worth sending
+ok 59 - the line says what is worth sending
+  ---
+  duration_ms: 1.02078
+  type: 'test'
+  ...
+# Subtest: a lost card: rebuilt once each time, watched again, and given up after the third
+ok 60 - a lost card: rebuilt once each time, watched again, and given up after the third
+  ---
+  duration_ms: 802.890391
+  type: 'test'
+  ...
+# Subtest: a phone with room climbs above the plain steps, to its screen and no further, and comes down when it is too much
+ok 61 - a phone with room climbs above the plain steps, to its screen and no further, and comes down when it is too much
+  ---
+  duration_ms: 115.028134
+  type: 'test'
+  ...
+# Subtest: shaders are made ready one thing at a time, and the picture always finds the screen again
+ok 62 - shaders are made ready one thing at a time, and the picture always finds the screen again
+  ---
+  duration_ms: 18.073675
+  type: 'test'
+  ...
+# THREE.MeshPhysicalMaterial: The "iridescenceThicknessRange" property has been replaced by "iridescenceThicknessMinimum" and "iridescenceThicknessMaximum".
+# Subtest: 24 looks, each an idea of its own
+ok 63 - 24 looks, each an idea of its own
+  ---
+  duration_ms: 64.846944
+  type: 'test'
+  ...
+# Subtest: what they are drawn on is sound, and follows the plant
+ok 64 - what they are drawn on is sound, and follows the plant
+  ---
+  duration_ms: 847.445428
+  type: 'test'
+  ...
+# Subtest: bursts are rare and short, and still for reduced motion
+ok 65 - bursts are rare and short, and still for reduced motion
+  ---
+  duration_ms: 49.778933
+  type: 'test'
+  ...
+# Subtest: a colour turns the whole set, and stays readable
+ok 66 - a colour turns the whole set, and stays readable
+  ---
+  duration_ms: 7.365769
+  type: 'test'
+  ...
+# Subtest: every plant has a look that suits it
+ok 67 - every plant has a look that suits it
+  ---
+  duration_ms: 88.761145
+  type: 'test'
+  ...
+# Subtest: baked for files: sound meshes, honest notes
+ok 68 - baked for files: sound meshes, honest notes
+  ---
+  duration_ms: 831.639192
+  type: 'test'
+  ...
+# Subtest: on and off again: exactly what was there
+ok 69 - on and off again: exactly what was there
+  ---
+  duration_ms: 5642.807581
+  type: 'test'
+  ...
+# Subtest: litter in three.js: real leaves near the camera, light ones beyond, two triangles far off, and it follows the camera
+ok 70 - litter in three.js: real leaves near the camera, light ones beyond, two triangles far off, and it follows the camera
+  ---
+  duration_ms: 995.973758
+  type: 'test'
+  ...
+# Subtest: every litter mesh stays within what any graphics card reads: 16 attributes, 8 buffers, no instance matrices
+ok 71 - every litter mesh stays within what any graphics card reads: 16 attributes, 8 buffers, no instance matrices
+  ---
+  duration_ms: 558.853341
+  type: 'test'
+  ...
+# Subtest: each belongs to a family, in numbers the law knows, and no two are the same
+ok 72 - each belongs to a family, in numbers the law knows, and no two are the same
+  ---
+  duration_ms: 7.577356
+  type: 'test'
+  ...
+# Subtest: at rest a plant is where it was, to the bit, and a plant without a movement never hears of it
+ok 73 - at rest a plant is where it was, to the bit, and a plant without a movement never hears of it
+  ---
+  duration_ms: 4613.214641
+  type: 'test'
+  ...
+# Subtest: it starts gently, keeps the foot on the ground, and two seeds keep their own time
+ok 74 - it starts gently, keeps the foot on the ground, and two seeds keep their own time
+  ---
+  duration_ms: 1.067527
+  type: 'test'
+  ...
+# Subtest: all of it can be seen in calm air, none of it is wild, and what touches stays together
+ok 75 - all of it can be seen in calm air, none of it is wild, and what touches stays together
+  ---
+  duration_ms: 32735.352807
+  type: 'test'
+  ...
+# Subtest: nothing slides apart that did not before
+ok 76 - nothing slides apart that did not before
+  ---
+  duration_ms: 96808.573491
+  type: 'test'
+  ...
+# Subtest: a black hole goes along with the plant that holds it: exactly as far as the ring round it
+ok 77 - a black hole goes along with the plant that holds it: exactly as far as the ring round it
+  ---
+  duration_ms: 36.557318
+  type: 'test'
+  ...
+# Subtest: the skin is lit where it has turned to: the normal follows the slope of the law
+ok 78 - the skin is lit where it has turned to: the normal follows the slope of the law
+  ---
+  duration_ms: 98.724765
+  type: 'test'
+  ...
+# Subtest: stones keep still, and their light has somewhere to go
+ok 79 - stones keep still, and their light has somewhere to go
+  ---
+  duration_ms: 0.744265
+  type: 'test'
+  ...
+# Subtest: the first eleven planets, their species and planets from a seed are what they always were
+ok 80 - the first eleven planets, their species and planets from a seed are what they always were
+  ---
+  duration_ms: 841.023116
+  type: 'test'
+  ...
+# Subtest: plants drawn again live where they lived: the same planets, tables, species, seeds and colours in either edition
+ok 81 - plants drawn again live where they lived: the same planets, tables, species, seeds and colours in either edition
+  ---
+  duration_ms: 3634.398913
+  type: 'test'
+  ...
+# Subtest: every new planet is a whole world: numbers, colours, inhabitants that exist
+ok 82 - every new planet is a whole world: numbers, colours, inhabitants that exist
+  ---
+  duration_ms: 1163.324995
+  type: 'test'
+  ...
+# Subtest: no two new planets share their colours
+ok 83 - no two new planets share their colours
+  ---
+  duration_ms: 18.196583
+  type: 'test'
+  ...
+# Subtest: every planet has 4 to 7 places, each complete and made of families and stones that exist
+ok 84 - every planet has 4 to 7 places, each complete and made of families and stones that exist
+  ---
+  duration_ms: 121.256985
+  type: 'test'
+  ...
+# Subtest: every place can be found by walking, and borders are soft
+ok 85 - every place can be found by walking, and borders are soft
+  ---
+  duration_ms: 342.025758
+  type: 'test'
+  ...
+# Subtest: plants of a place: the same from the same seed, from its own cast, and they grow
+ok 86 - plants of a place: the same from the same seed, from its own cast, and they grow
+  ---
+  duration_ms: 2648.163052
+  type: 'test'
+  ...
+# Subtest: each planet says why, in plain words, and stands in one group
+ok 87 - each planet says why, in plain words, and stands in one group
+  ---
+  duration_ms: 7.626444
+  type: 'test'
+  ...
+# Subtest: planets without a name still have places and reasons
+ok 88 - planets without a name still have places and reasons
+  ---
+  duration_ms: 230.208867
+  type: 'test'
+  ...
+# Subtest: all thirteen have a second edition, and the first is byte for byte what it was
+ok 89 - all thirteen have a second edition, and the first is byte for byte what it was
+  ---
+  duration_ms: 911.09833
+  type: 'test'
+  ...
+# Subtest: sound at every size, under 200,000 triangles close by and 45,000 from afar
+ok 90 - sound at every size, under 200,000 triangles close by and 45,000 from afar
+  ---
+  duration_ms: 19286.252244
+  type: 'test'
+  ...
+# Subtest: nothing floats, nor does anything hang in the air once sawn
+ok 91 - nothing floats, nor does anything hang in the air once sawn
+  ---
+  duration_ms: 114151.305078
+  type: 'test'
+  ...
+# Subtest: they move; the pendulums swing, to both sides, and the torn bands slide and come home
+ok 92 - they move; the pendulums swing, to both sides, and the torn bands slide and come home
+  ---
+  duration_ms: 2166.262945
+  type: 'test'
+  ...
+# Subtest: neighbouring seeds differ in outline
+ok 93 - neighbouring seeds differ in outline
+  ---
+  duration_ms: 939.617777
+  type: 'test'
+  ...
+# Subtest: a second edition is a plain genome and grows the same twice
+ok 94 - a second edition is a plain genome and grows the same twice
+  ---
+  duration_ms: 176.282684
+  type: 'test'
+  ...
+# Subtest: the plant it was first drawn on grows under its old name again, byte for byte, and a genome saved in between grows this one
+ok 95 - the plant it was first drawn on grows under its old name again, byte for byte, and a genome saved in between grows this one
+  ---
+  duration_ms: 11662.43156
+  type: 'test'
+  ...
+# Subtest: sound at every size, under 200,000 triangles close by and 45,000 from afar
+ok 96 - sound at every size, under 200,000 triangles close by and 45,000 from afar
+  ---
+  duration_ms: 36450.220823
+  type: 'test'
+  ...
+# Subtest: nothing floats, nor does anything hang in the air once sawn
+ok 97 - nothing floats, nor does anything hang in the air once sawn
+  ---
+  duration_ms: 13490.758015
+  type: 'test'
+  ...
+# Subtest: they move
+ok 98 - they move
+  ---
+  duration_ms: 2349.644721
+  type: 'test'
+  ...
+# Subtest: no face looks inwards, no part jumps while it sprouts, and what spins or floats holds together
+ok 99 - no face looks inwards, no part jumps while it sprouts, and what spins or floats holds together
+  ---
+  duration_ms: 29158.196445
+  type: 'test'
+  ...
+# Subtest: those that fold go and come home, and nothing they are made of parts on the way
+ok 100 - those that fold go and come home, and nothing they are made of parts on the way
+  ---
+  duration_ms: 10511.044732
+  type: 'test'
+  ...
+# Subtest: neighbouring seeds differ in outline
+ok 101 - neighbouring seeds differ in outline
+  ---
+  duration_ms: 4720.158512
+  type: 'test'
+  ...
+# Subtest: a genome of it is plain and grows the same twice
+ok 102 - a genome of it is plain and grows the same twice
+  ---
+  duration_ms: 1243.689168
+  type: 'test'
+  ...
+# Subtest: cards may stand for it, fire reaches all of it, and dead or fallen it is still one plant
+ok 103 - cards may stand for it, fire reaches all of it, and dead or fallen it is still one plant
+  ---
+  duration_ms: 36318.460038
+  type: 'test'
+  ...
+# Subtest: the flesh ones give a player something to pick
+ok 104 - the flesh ones give a player something to pick
+  ---
+  duration_ms: 5081.829532
+  type: 'test'
+  ...
+# Subtest: a thin film is black at nothing thick and shifts colour with the angle; each thickness has its own
+ok 105 - a thin film is black at nothing thick and shifts colour with the angle; each thickness has its own
+  ---
+  duration_ms: 1.545958
+  type: 'test'
+  ...
+# Subtest: molten light flickers and crawls down in bands, and keeps coming back to its mean
+ok 106 - molten light flickers and crawls down in bands, and keeps coming back to its mean
+  ---
+  duration_ms: 3.456684
+  type: 'test'
+  ...
+# Subtest: frost grains glint only when lined up, and more at a slant than face on
+ok 107 - frost grains glint only when lined up, and more at a slant than face on
+  ---
+  duration_ms: 188.450385
+  type: 'test'
+  ...
+# Subtest: copies of a field beat out of step, and each comes back on its own beat
+ok 108 - copies of a field beat out of step, and each comes back on its own beat
+  ---
+  duration_ms: 679.587176
+  type: 'test'
+  ...
+# Subtest: molten and frost come from the genome; glass alone gets the bright rim
+ok 109 - molten and frost come from the genome; glass alone gets the bright rim
+  ---
+  duration_ms: 0.389896
+  type: 'test'
+  ...
+# Subtest: the shader builds for plants and fields, reads vary only where a field carries it, and reads the detail once
+ok 110 - the shader builds for plants and fields, reads vary only where a field carries it, and reads the detail once
+  ---
+  duration_ms: 2273.988799
+  type: 'test'
+  ...
+# Subtest: 200 stacked genomes across all families and hybrids stay finite, joined, within 1.5x budget, and under 2s
+not ok 111 - 200 stacked genomes across all families and hybrids stay finite, joined, within 1.5x budget, and under 2s # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 256164.547124
+  type: 'test'
+  location: '/home/runner/work/AstrobotanyJS/AstrobotanyJS/test/stacking.test.mjs:218:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    12 stacking failure(s):
+    #0 [basic:carrionstar] seed=4000 detail=0.35 groups=[armour,lifeStage,matter]: 1 floating piece(s) (0.3% of verts, lowest=0.482H)
+    
+    1 !== 0
+    
+    #14 [basic:elingots] seed=4518 detail=0.35 groups=[angularity,nesting,skins,fruit,singularity]: 19 floating piece(s) (4.3% of verts, lowest=0.100H)
+    
+    19 !== 0
+    
+    #19 [basic:spongecube] seed=4703 detail=0.35 groups=[colonies,singularity,nesting,armour]: 6 floating piece(s) (0.2% of verts, lowest=0.401H)
+    
+    6 !== 0
+    
+    #27 [basic:dmcone] seed=4999 detail=0.35 groups=[skins,angularity,lifeStage]: 16 floating piece(s) (8.6% of verts, lowest=0.176H)
+    
+    16 !== 0
+    
+    #29 [basic:frostgel] seed=5073 detail=0.35 groups=[colonies,fruit,singularity,skins,nesting]: 12 floating piece(s) (1.7% of verts, lowest=0.103H)
+    
+    12 !== 0
+    
+    #39 [basic:dmmandala] seed=5443 detail=0.35 groups=[colonies,singularity,matter]: 1 floating piece(s) (0.2% of verts, lowest=0.182H)
+    
+    1 !== 0
+    
+    #41 [basic:dmrose] seed=5517 detail=0.35 groups=[matter,touch,fruit,angularity,skins]: 2 floating piece(s) (4.7% of verts, lowest=0.097H)
+    
+    2 !== 0
+    
+    #79 [basic:cosziggurat] seed=6923 detail=0.35 groups=[colonies,singularity,touch,armour]: 1 floating piece(s) (0.0% of verts, lowest=0.901H)
+    
+    1 !== 0
+    
+    #82 [basic:elsample] seed=7034 detail=0.35 groups=[fruit,singularity,angularity,matter]: 1 floating piece(s) (100.0% of verts, lowest=0.102H)
+    
+    1 !== 0
+    
+    #84 [basic:aspicmould] seed=7108 detail=0.35 groups=[angularity,colonies,lifeStage]: 22 floating piece(s) (24.2% of verts, lowest=0.052H)
+    
+    22 !== 0
+    
+    #89 [basic:weatherjar] seed=7293 detail=0.35 groups=[colonies,lifeStage,skins,armour,angularity]: 14 floating piece(s) (7.8% of verts, lowest=0.391H)
+    
+    14 !== 0
+    
+    #92 [basic:snapdragon] seed=7404 detail=0.35 groups=[fruit,matter,angularity,touch,lifeStage]: 29 floating piece(s) (74.0% of verts, lowest=0.245H)
+    
+    29 !== 0
+    
+    + actual - expected
+    
+    + [
+    +   '#0 [basic:carrionstar] seed=4000 detail=0.35 groups=[armour,lifeStage,matter]: 1 floating piece(s) (0.3% of verts, lowest=0.482H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n',
+    +   '#14 [basic:elingots] seed=4518 detail=0.35 groups=[angularity,nesting,skins,fruit,singularity]: 19 floating piece(s) (4.3% of verts, lowest=0.100H)\n' +
+    +     '\n' +
+    +     '19 !== 0\n',
+    +   '#19 [basic:spongecube] seed=4703 detail=0.35 groups=[colonies,singularity,nesting,armour]: 6 floating piece(s) (0.2% of verts, lowest=0.401H)\n' +
+    +     '\n' +
+    +     '6 !== 0\n',
+    +   '#27 [basic:dmcone] seed=4999 detail=0.35 groups=[skins,angularity,lifeStage]: 16 floating piece(s) (8.6% of verts, lowest=0.176H)\n' +
+    +     '\n' +
+    +     '16 !== 0\n',
+    +   '#29 [basic:frostgel] seed=5073 detail=0.35 groups=[colonies,fruit,singularity,skins,nesting]: 12 floating piece(s) (1.7% of verts, lowest=0.103H)\n' +
+    +     '\n' +
+    +     '12 !== 0\n',
+    +   '#39 [basic:dmmandala] seed=5443 detail=0.35 groups=[colonies,singularity,matter]: 1 floating piece(s) (0.2% of verts, lowest=0.182H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n',
+    +   '#41 [basic:dmrose] seed=5517 detail=0.35 groups=[matter,touch,fruit,angularity,skins]: 2 floating piece(s) (4.7% of verts, lowest=0.097H)\n' +
+    +     '\n' +
+    +     '2 !== 0\n',
+    +   '#79 [basic:cosziggurat] seed=6923 detail=0.35 groups=[colonies,singularity,touch,armour]: 1 floating piece(s) (0.0% of verts, lowest=0.901H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n',
+    +   '#82 [basic:elsample] seed=7034 detail=0.35 groups=[fruit,singularity,angularity,matter]: 1 floating piece(s) (100.0% of verts, lowest=0.102H)\n' +
+    +     '\n' +
+    +     '1 !== 0\n',
+    +   '#84 [basic:aspicmould] seed=7108 detail=0.35 groups=[angularity,colonies,lifeStage]: 22 floating piece(s) (24.2% of verts, lowest=0.052H)\n' +
+    +     '\n' +
+    +     '22 !== 0\n',
+    +   '#89 [basic:weatherjar] seed=7293 detail=0.35 groups=[colonies,lifeStage,skins,armour,angularity]: 14 floating piece(s) (7.8% of verts, lowest=0.391H)\n' +
+    +     '\n' +
+    +     '14 !== 0\n',
+    +   '#92 [basic:snapdragon] seed=7404 detail=0.35 groups=[fruit,matter,angularity,touch,lifeStage]: 29 floating piece(s) (74.0% of verts, lowest=0.245H)\n' +
+    +     '\n' +
+    +     '29 !== 0\n'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: |-
+      #0 [basic:carrionstar] seed=4000 detail=0.35 groups=[armour,lifeStage,matter]: 1 floating piece(s) (0.3% of verts, lowest=0.482H)
+      
+      1 !== 0
+      
+    1: |-
+      #14 [basic:elingots] seed=4518 detail=0.35 groups=[angularity,nesting,skins,fruit,singularity]: 19 floating piece(s) (4.3% of verts, lowest=0.100H)
+      
+      19 !== 0
+      
+    2: |-
+      #19 [basic:spongecube] seed=4703 detail=0.35 groups=[colonies,singularity,nesting,armour]: 6 floating piece(s) (0.2% of verts, lowest=0.401H)
+      
+      6 !== 0
+      
+    3: |-
+      #27 [basic:dmcone] seed=4999 detail=0.35 groups=[skins,angularity,lifeStage]: 16 floating piece(s) (8.6% of verts, lowest=0.176H)
+      
+      16 !== 0
+      
+    4: |-
+      #29 [basic:frostgel] seed=5073 detail=0.35 groups=[colonies,fruit,singularity,skins,nesting]: 12 floating piece(s) (1.7% of verts, lowest=0.103H)
+      
+      12 !== 0
+      
+    5: |-
+      #39 [basic:dmmandala] seed=5443 detail=0.35 groups=[colonies,singularity,matter]: 1 floating piece(s) (0.2% of verts, lowest=0.182H)
+      
+      1 !== 0
+      
+    6: |-
+      #41 [basic:dmrose] seed=5517 detail=0.35 groups=[matter,touch,fruit,angularity,skins]: 2 floating piece(s) (4.7% of verts, lowest=0.097H)
+      
+      2 !== 0
+      
+    7: |-
+      #79 [basic:cosziggurat] seed=6923 detail=0.35 groups=[colonies,singularity,touch,armour]: 1 floating piece(s) (0.0% of verts, lowest=0.901H)
+      
+      1 !== 0
+      
+    8: |-
+      #82 [basic:elsample] seed=7034 detail=0.35 groups=[fruit,singularity,angularity,matter]: 1 floating piece(s) (100.0% of verts, lowest=0.102H)
+      
+      1 !== 0
+      
+    9: |-
+      #84 [basic:aspicmould] seed=7108 detail=0.35 groups=[angularity,colonies,lifeStage]: 22 floating piece(s) (24.2% of verts, lowest=0.052H)
+      
+      22 !== 0
+      
+    10: |-
+      #89 [basic:weatherjar] seed=7293 detail=0.35 groups=[colonies,lifeStage,skins,armour,angularity]: 14 floating piece(s) (7.8% of verts, lowest=0.391H)
+      
+      14 !== 0
+      
+    11: |-
+      #92 [basic:snapdragon] seed=7404 detail=0.35 groups=[fruit,matter,angularity,touch,lifeStage]: 29 floating piece(s) (74.0% of verts, lowest=0.245H)
+      
+      29 !== 0
+      
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/AstrobotanyJS/AstrobotanyJS/test/stacking.test.mjs:237:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: full-detail stacked basic and hybrid genomes stay finite, joined, within 1.5x hero budget, and under 2s
+ok 112 - full-detail stacked basic and hybrid genomes stay finite, joined, within 1.5x hero budget, and under 2s # TODO known gap in the team branches: dial combinations still leave floating pieces; runs and reports, does not block the merge
+  ---
+  duration_ms: 43066.516601
+  type: 'test'
+  ...
+# Subtest: Beer-Lambert absorption curve drops red first, then green, with distance and depth
+ok 113 - Beer-Lambert absorption curve drops red first, then green, with distance and depth
+  ---
+  duration_ms: 2.222087
+  type: 'test'
+  ...
+# Subtest: depth tint shifts smoothly from shallow turquoise through open cerulean to deep blue
+ok 114 - depth tint shifts smoothly from shallow turquoise through open cerulean to deep blue
+  ---
+  duration_ms: 0.862035
+  type: 'test'
+  ...
+# Subtest: radiative transfer preserves near colours, cools reds first, and merges into directional backdrop
+ok 115 - radiative transfer preserves near colours, cools reds first, and merges into directional backdrop
+  ---
+  duration_ms: 0.468452
+  type: 'test'
+  ...
+# Subtest: Snell window matches water-to-air critical angle and refracts sunlight towards zenith
+ok 116 - Snell window matches water-to-air critical angle and refracts sunlight towards zenith
+  ---
+  duration_ms: 0.385658
+  type: 'test'
+  ...
+# Subtest: no underwater animation flashes faster than once a second and ripple map tiles cleanly
+ok 117 - no underwater animation flashes faster than once a second and ripple map tiles cleanly
+  ---
+  duration_ms: 47.428859
+  type: 'test'
+  ...
+# Subtest: underwater shaders compile to WGSL and add zero vertex outputs to plant materials
+ok 118 - underwater shaders compile to WGSL and add zero vertex outputs to plant materials
+  ---
+  duration_ms: 2836.126108
+  type: 'test'
+  ...
+1..118
+# tests 118
+# suites 0
+# pass 114
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 4
+# duration_ms 485980.029705

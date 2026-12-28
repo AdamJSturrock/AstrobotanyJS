@@ -1,0 +1,30 @@
+run 1
+  first picture                      live   15.1 MB (buffers 7.7, pictures 7.4), most so far 15.1, most handed over in one frame 11.4, script 70.1
+  the gorge whole                    live   31.8 MB (buffers 9.2, pictures 22.7), most so far 31.8, most handed over in one frame 8.7, script 100.9
+  the reef: no                       live    0.1 MB (buffers 0.0, pictures 0.1), most so far 42.5, most handed over in one frame 16.8, script 117.6
+  eight seconds on                   live   29.4 MB (buffers 8.4, pictures 21.0), most so far 42.5, most handed over in one frame 16.8, script 125.1
+  and then, the reef: no             live   29.4 MB (buffers 8.4, pictures 21.0), most so far 42.5, most handed over in one frame 0.0, script 125.1
+  ok   card taken away or refusing 2 times; the page drew 86 frames in the last seconds and says: 'Started again with a lighter picture, after the graphics card stopped.', Dive on
+   The graphics card was lost (WebGPU: out of memory, as this tool pretends).
+   THREE.WebGPUBackend: copyFramebufferToTexture: Source and destination formats do not match. rgba16float rgba8unorm
+   The reef below could not be made, nor a lighter one: Failed to execute 'getMappedRange' on 'GPUBuffer': getMappedRange failed
+run 2
+  first picture                      live   15.1 MB (buffers 7.7, pictures 7.4), most so far 15.1, most handed over in one frame 11.4, script 64.1
+  the gorge whole                    live   31.8 MB (buffers 9.2, pictures 22.7), most so far 31.8, most handed over in one frame 8.7, script 89.6
+  the reef: no                       live    0.2 MB (buffers 0.1, pictures 0.1), most so far 42.5, most handed over in one frame 16.8, script 95.3
+  eight seconds on                   live   29.4 MB (buffers 8.4, pictures 21.0), most so far 42.5, most handed over in one frame 16.8, script 123.1
+  and then, the reef: no             live   29.4 MB (buffers 8.4, pictures 21.0), most so far 42.5, most handed over in one frame 0.0, script 123.1
+  ok   card taken away or refusing 2 times; the page drew 86 frames in the last seconds and says: 'Started again with a lighter picture, after the graphics card stopped.', Dive on
+   The graphics card was lost (WebGPU: out of memory, as this tool pretends).
+   THREE.WebGPUBackend: copyFramebufferToTexture: Source and destination formats do not match. rgba16float rgba8unorm
+   The reef below could not be made, nor a lighter one: Failed to execute 'getMappedRange' on 'GPUBuffer': getMappedRange failed
+run 3
+  first picture                      live   15.1 MB (buffers 7.7, pictures 7.4), most so far 15.1, most handed over in one frame 11.4, script 67.8
+  the gorge whole                    live   31.8 MB (buffers 9.2, pictures 22.7), most so far 31.8, most handed over in one frame 8.7, script 85.7
+  the reef: no                       live    0.2 MB (buffers 0.1, pictures 0.1), most so far 42.5, most handed over in one frame 16.8, script 96.4
+  eight seconds on                   live   29.4 MB (buffers 8.4, pictures 21.0), most so far 42.5, most handed over in one frame 16.8, script 122.8
+  and then, the reef: no             live   29.4 MB (buffers 8.4, pictures 21.0), most so far 42.5, most handed over in one frame 0.0, script 122.8
+  ok   card taken away or refusing 2 times; the page drew 86 frames in the last seconds and says: 'Started again with a lighter picture, after the graphics card stopped.', Dive on
+   The graphics card was lost (WebGPU: out of memory, as this tool pretends).
+   THREE.WebGPUBackend: copyFramebufferToTexture: Source and destination formats do not match. rgba16float rgba8unorm
+   The reef below could not be made, nor a lighter one: Failed to execute 'getMappedRange' on 'GPUBuffer': getMappedRange failed

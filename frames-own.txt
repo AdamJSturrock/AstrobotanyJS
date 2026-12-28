@@ -1,0 +1,2 @@
+ok   run 1: 723 pictures on the screen for 723 frames in 75 s, the reef ready after 15 s, 1 times through the surface, 0 stretches where a frame did not reach it [] 
+ok   run 2: 733 pictures on the screen for 733 frames in 75 s, the reef ready after 15 s, 1 times through the surface, 0 stretches where a frame did not reach it [] 

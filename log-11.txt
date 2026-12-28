@@ -1,0 +1,5 @@
+4
+v24.24.0
+test/attributes.test.mjs test/deliver.test.mjs test/elements.test.mjs test/field.test.mjs test/geology.test.mjs test/grow.test.mjs test/kitchen.test.mjs test/magic.test.mjs test/pace.test.mjs test/remake-a.test.mjs test/remake-g.test.mjs test/saw.test.mjs test/spice.test.mjs test/thumbs.test.mjs test/world.test.mjs
+tests exit 0
+exit 0
