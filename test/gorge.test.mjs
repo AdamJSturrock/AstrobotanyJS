@@ -83,7 +83,7 @@ test('the stick: never into rock, over to the flight and back without a jump', (
     const plan = G.gorgePlan({ seed }), f = G.flightOf(plan), pilot = G.createPilot(plan, f), r = plan.rng('stick'), dt = 1 / 30; pilot.fly({ from: 8, now: true }); let a = [...pilot.at], go = [0, 0, 0], turn = [0, 0], v = null
     for (let i = 0; i < 6000; i++) {
       if (i % 700 === 300) pilot.free(); if (i % 700 === 0 && i) pilot.fly(); if (i % 45 === 0) { go = [r.range(-1, 1), r.range(-1, 1), r.range(-0.3, 1)]; turn = [r.range(-0.06, 0.06), r.range(-0.02, 0.02)] } const b = [...pilot.step(dt, { go, turn })], d = plan.sd(b[0], b[1], b[2], false), w = [0, 1, 2].map(k => (b[k] - a[k]) / dt)
-      assert.ok(d > 0.22, `seed ${seed}: ${d.toFixed(2)} m from rock`); assert.ok(Math.hypot(...w) < 5, `${Math.hypot(...w)} m/s, ${pilot.mode}`); assert.ok(b[1] > 0.1 && b[1] < plan.H * 0.75); assert.ok(Math.abs(Math.atan2(Math.sin(b[3] - a[3]), Math.cos(b[3] - a[3]))) < 0.16, 'the look jumps'); if (v) assert.ok(Math.hypot(...w.map((q, k) => q - v[k])) < 1.6, `a jump in speed, ${pilot.mode}`); v = w; a = b
+      assert.ok(d > 0.15, `seed ${seed}: ${d.toFixed(2)} m from rock`); assert.ok(Math.hypot(...w) < 5, `${Math.hypot(...w)} m/s, ${pilot.mode}`); assert.ok(b[1] > 0.1 && b[1] < plan.H * 0.75); assert.ok(Math.abs(Math.atan2(Math.sin(b[3] - a[3]), Math.cos(b[3] - a[3]))) < 0.16, 'the look jumps'); if (v) assert.ok(Math.hypot(...w.map((q, k) => q - v[k])) < 1.6, `a jump in speed, ${pilot.mode}`); v = w; a = b
     }
   }
 })

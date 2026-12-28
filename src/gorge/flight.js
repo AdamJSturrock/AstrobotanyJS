@@ -61,8 +61,8 @@ export function poseAt({ p, way, count, time, round }, t, out = []) {
  * createPilot(plan, flight) -> who holds the stick. mode: 'rail' (it follows a way: the flight, or any other you give), 'free' or 'still'.
  * step(seconds, { turn: [x, y] (radians), go: [side, up, ahead] (-1..1) }) -> [x, y, z, yaw, pitch, roll]. From one to another it goes over without a jump in place, speed or direction.
  */
-export function createPilot(plan, flight, { room = 0.5, floor = 0.42, top = plan.H * 0.7, speed = 2.1 } = {}) {
-  const at = [0, 0, 0, 0, 0, 0], was = [0, 0, 0, 0, 0, 0], v = [0, 0, 0, 0, 0, 0], goal = [], off = [0, 0, 0, 0, 0, 0], drift = [0, 0, 0, 0, 0, 0], PULL = 1.05; let mode = 'still', rail = null, t = 0, rate = 0, slow = 1, new0 = true
+export function createPilot(plan, flight, { room = 0.6, floor = 0.42, top = plan.H * 0.7, speed = 2.1 } = {}) {
+  const at = [0, 0, 0, 0, 0, 0], was = [0, 0, 0, 0, 0, 0], v = [0, 0, 0, 0, 0, 0], goal = [], off = [0, 0, 0, 0, 0, 0], drift = [0, 0, 0, 0, 0, 0], back = [0, 0, 0], PULL = 1.05; let mode = 'still', rail = null, t = 0, rate = 0, slow = 1, new0 = true
   const steer = (dt, { turn = [0, 0], go = [0, 0, 0] } = {}) => {
     const k = 1 - Math.exp(-dt * 9), e = 1 - Math.exp(-dt * 2.6), cy = Math.cos(at[3]), sy = Math.sin(at[3]), cp = Math.cos(at[4]), sp = Math.sin(at[4]); v[3] += (turn[0] / dt - v[3]) * k; v[4] += (turn[1] / dt - v[4]) * k; at[3] += v[3] * dt; at[4] = clamp(at[4] + v[4] * dt, -1.35, 1.35)
     const f = [-sy * cp, sp, -cy * cp], r = [cy, 0, -sy], want = [0, 1, 2].map(i => (f[i] * go[2] + r[i] * go[0]) * speed); want[1] += go[1] * speed * 0.8; for (let i = 0; i < 3; i++) { v[i] += (want[i] - v[i]) * e; at[i] += v[i] * dt }
@@ -70,7 +70,7 @@ export function createPilot(plan, flight, { room = 0.5, floor = 0.42, top = plan
   }
   /** Stone is soft from a metre off and shut at half a metre; the water and the open sky are soft too. */
   const keep = dt => {
-    for (let n = 0; n < 3; n++) { const d = plan.sd(at[0], at[1], at[2], false); if (d > room * 2) break; const N = plan.normal(at[0], at[1], at[2], 0.2), into = v[0] * N[0] + v[1] * N[1] + v[2] * N[2]; if (into < 0) { const s = smooth(room * 2, room, d); for (let i = 0; i < 3; i++) v[i] -= N[i] * into * s } if (d < room) for (let i = 0; i < 3; i++) at[i] += N[i] * (room - d) * (n ? 1 : Math.min(1, dt * 12)); else break }
+    const d = plan.sd(at[0], at[1], at[2], false), soft = 1 - Math.exp(-dt * 11), shove = [0, 0, 0]; if (d < room * 2) { const N = plan.normal(at[0], at[1], at[2], 0.2), into = v[0] * N[0] + v[1] * N[1] + v[2] * N[2]; if (into < 0) { const s = smooth(room * 2, room, d); for (let i = 0; i < 3; i++) v[i] -= N[i] * into * s * Math.min(1, dt * 14) } if (d < room) for (let i = 0; i < 3; i++) shove[i] = N[i] * Math.min(3.2, (room - d) * 14) } for (let i = 0; i < 3; i++) { back[i] += (shove[i] - back[i]) * soft; at[i] += back[i] * dt }
     if (at[1] < floor) { at[1] += (floor - at[1]) * Math.min(1, dt * 7); if (v[1] < 0) v[1] *= Math.exp(-dt * 12) } if (at[1] > top) { at[1] += (top - at[1]) * Math.min(1, dt * 5); if (v[1] > 0) v[1] *= Math.exp(-dt * 12) }
   }
   const self = {
