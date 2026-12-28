@@ -41,3 +41,7 @@ test('a dish saved as a GLB loads back whole, its plate with it', { skip: !THREE
   g.scene.traverse(o => { if (o.userData.step) nodes.push(o); if (o.isMesh) { n += o.geometry.index.count / 3; mats.add(o.material); assert.ok(o.geometry.attributes.color && o.geometry.attributes.normal) } }); assert.equal(n, d.triangles); assert.equal(nodes.length, d.parts.length)
   assert.ok(nodes.some(o => o.userData.name === 'Bark board' || /Bark_board|Bark board/.test(o.name)), 'the plate is in it'); assert.ok([...mats].some(m => m.emissive?.getHex()), 'something shines'); assert.ok(box.min.y > -0.012 && box.max.y > 0.1 && box.max.y < 0.4, 'it stands on the ground, in metres'); assert.ok(mats.size < 40, `${mats.size} materials`)
 })
+test('a dish made with a plant of your own has no link, and says so', async () => {
+  const { itemsOf } = await import('../src/index.js'), { dishJob } = await import('../src/kitchen/cook.js'), own = itemsOf({ family: 'bloodmango', seed: 7, hue: 60 }).find(i => i.organ === 'fruit'); assert.ok(own.plant)
+  const r = resolveDish({ seed: 5, form: 'heart', from: [own] }); assert.ok(Object.values(r.slots).some(q => q.plant)); assert.throws(() => dishCode(r), /plants of your own/); const d = dishJob({ cook: r, detail: 0.15 }); assert.equal(d.code, null); assert.ok(d.items[own.id].own && d.items[own.id].name); for (const p of d.parts) if (p.item) assert.ok(d.items[p.item], `${p.item} has no name`)
+})

@@ -147,6 +147,10 @@ The 183 plainest plants have been drawn again, and the new drawing is what grows
 
 ## Life
 
+<p align="center"><img src="media/moves.jpg" alt="Three plants at six moments: a glass coil winds, planet rings tip, lichen shelves lift in turn"></p>
+
+103 families that stood still have a movement of their own, even with no wind: a swallow climbs a vine, a coil winds and lets go, rings lift one after another.
+
 <p align="center"><img src="media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>
 
 Trunks breathe, crowns beat like jellyfish, arms trail in the current, and light runs up the stems and out through the roots. The graphics card does all of it, so there is nothing to update each frame.
@@ -365,7 +369,7 @@ Below the water it is a reef: living crusts on the rock, polyps and turf thickes
 
 <p align="center"><img src="media/kitchen.jpg" alt="Alien meals: noodles coiled in a bowl, eggs that look back, jelly, a moon in a sugar cage, pancakes, dumplings"></p>
 
-Every number is a meal: 24 kinds, from noodles to sushi, burgers and cake, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it, choose a course and a cuisine, share a link that never changes, or save the dish with its plate as a GLB. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
+Every number is a meal: 30 kinds, from noodles and sushi to a comb of seven rooms and a boat over ice, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it, choose a course and a cuisine, share a link that never changes, or save the dish with its plate as a GLB. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
 
 ## Pantry
 
