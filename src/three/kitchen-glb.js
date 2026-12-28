@@ -1,11 +1,11 @@
 // A dish as a GLB, its plate with it: one named node a part, standing on the ground in metres, colours in the vertices. Where a part glows its
 // faces get a material that shines, and what is clear stays clear. Loaded when someone saves a dish, for it brings the exporter.
 //   const { blob, triangles, name } = await dishGLB(growDish(12))
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { dishParts } from '../kitchen/parts.js'
 
-globalThis.FileReader ??= class { readAsArrayBuffer(b) { b.arrayBuffer().then(r => { this.result = r; this.onloadend?.() }) } } // node has none, and the exporter asks for one
+globalThis.FileReader ??= class { readAsArrayBuffer(b) { this.read(b, r => r) } readAsDataURL(b) { this.read(b, r => `data:${b.type || 'application/octet-stream'};base64,${Buffer.from(r).toString('base64')}`) } read(b, f) { b.arrayBuffer().then(r => { this.result = f(r); this.onload?.({ target: this }); this.onloadend?.({ target: this }) }) } } // as in export.js: node has none, and the exporter asks for one
 const LIT = 0.33 // from this much glow on, a face shines by itself
 /** The faces of one part, sorted by what they are made of: { kind, glow, index }. */
 function sorts(p) {
@@ -27,7 +27,7 @@ export async function dishGLB(d) {
   if (!d?.parts) throw new Error('dishGLB() takes a grown dish: dishGLB(growDish(12))')
   const root = new Group(), kept = new Map(), mat = (kind, lit, gloss, sum) => {
     const glow = lit ? sum.slice(0, 3).map(v => Math.round(Math.sqrt(v / sum[3]) * 6) / 6) : null, r = gloss > 0.8 ? 0.18 : gloss > 0.5 ? 0.42 : 0.75, key = [kind, r, glow].join(); if (kept.has(key)) return kept.get(key)
-    const m = kind === 'glass' ? new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, clearcoat: 1 }) : new MeshStandardMaterial({ vertexColors: true, roughness: r, side: kind === 'thin' ? DoubleSide : undefined }); if (m.side === undefined) m.side = 0
+    const m = kind === 'glass' ? new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, clearcoat: 1 }) : new MeshStandardMaterial({ vertexColors: true, roughness: r, side: kind === 'thin' ? DoubleSide : FrontSide })
     m.name = `${kind}${lit ? ' lit' : ''} ${kept.size + 1}`; if (glow) { m.emissive = new Color(...glow.map(v => v * v)); m.emissiveIntensity = 0.7 } kept.set(key, m); return m
   }
   root.name = d.dish.name; root.userData = { dish: d.dish.name, menu: d.dish.menu[1], form: d.dish.form, seed: d.dish.seed, made: 'AstrobotanyJS' }; let triangles = 0
