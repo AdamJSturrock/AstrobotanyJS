@@ -12,7 +12,7 @@ import { noise } from '../core/noise.js'
 import { SURFACES } from '../surface/recipes.js'
 import { tileOf } from '../surface/tile.js'
 import { bakeGround } from '../ground/bake.js'
-import { groundOf } from '../ground/index.js'
+import { GROUNDS } from '../ground/kinds.js' // not ground/index.js: that knows planets, and they every plant
 import { fallSheet } from './fall.js'
 import { lessOf } from './less.js'
 
@@ -34,7 +34,7 @@ export function* gorgeInSteps(options = {}, say = () => {}) {
 /** The skins of the stone, as pictures that repeat: broken rock, and under water two living crusts and the coral rubble of the floor. { size, layers: RGBA8, one after another (slopes, height, light: see src/surface/tile.js), names, ground? }. */
 export function growSkins(plan, size = 256) {
   const wet = plan.medium === 'water', r = plan.rng('skins'), first = ids => ids.find(id => SURFACES[id]), crusts = ['papillae', 'labyrinth', 'reticulate', 'druse', 'crust'].filter(id => SURFACES[id]).map(id => [r.next(), id]).sort((a, b) => a[0] - b[0]).map(k => k[1]), names = [first(wet ? ['barnacled', 'brokenstone', 'crust'] : ['brokenstone', 'crust']), ...(wet ? crusts.slice(0, 2) : [])], layers = new Uint8Array(size * size * 4 * names.length); names.forEach((id, i) => layers.set(tileOf(id, size).data, i * size * size * 4)); const out = { size, layers, names }
-  if (wet) { const C = plan.colours, g = bakeGround(groundOf({ seed: plan.seed }, { seed: plan.seed, kind: 'coralrubble', wet: 0, frost: 0, dust: 0, colours: Object.fromEntries(Object.entries({ rock: C.rock, rockPale: blend(C.sand, C.rock2, 0.3), bone: blend(C.sand, [1, 1, 1], 0.35), coral: blend(C.leaf, C.moss, 0.5), pig: C.leaf2, glow: C.glow }).map(([k, v]) => [k, toHex(v)])) }), { size: size * 2 }), n = g.size, map = new Uint8Array(n * n * 4), bump = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const j = i * 4; map.set([g.colour[j], g.colour[j + 1], g.colour[j + 2], g.height[i]], j); bump.set([g.normal[j], g.normal[j + 1], g.occlusion[i], Math.max(g.glow[j], g.glow[j + 1], g.glow[j + 2])], j) } out.ground = { size: n, metres: g.metres, map, bump } }
+  if (wet) { const C = plan.colours, K = GROUNDS.coralrubble, ink = { rock: C.rock, rockDark: blend(C.rock, [0, 0, 0], 0.4), rockPale: blend(C.sand, C.rock2, 0.3), bone: blend(C.sand, [1, 1, 1], 0.35), coral: blend(C.leaf, C.moss, 0.5), pig: C.leaf2, pig2: C.leaf, leaf: C.leaf, leafDark: C.moss2, leafPale: blend(C.leaf, C.haze, 0.5), iceDeep: blend(C.deep, C.haze, 0.25), ice: C.haze, gem: C.glow2, bark: C.rock2, glow: C.glow, glow2: C.glow2 }, g = bakeGround({ kind: 'coralrubble', name: K.name, seed: plan.seed, size: K.size, relief: K.relief, pulse: K.pulse, soft: K.soft, wind: K.wind, film: K.film, fire: 0, frost: 0, dust: 0, wet: 0, colours: Object.fromEntries(Object.entries(ink).map(([k, v]) => [k, toHex(v)])) }, { size: size * 2 }), n = g.size, map = new Uint8Array(n * n * 4), bump = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const j = i * 4; map.set([g.colour[j], g.colour[j + 1], g.colour[j + 2], g.height[i]], j); bump.set([g.normal[j], g.normal[j + 1], g.occlusion[i], Math.max(g.glow[j], g.glow[j + 1], g.glow[j + 2])], j) } out.ground = { size: n, metres: g.metres, map, bump } }
   return out
 }
 /** What covers the stone: moss in air; under water open polyps in shoals, with turf between them, on walls and ceilings too. [{ kind, sites, tuft, colours: [shade, light], lit }], lit: which share of the tufts stays dark. */
