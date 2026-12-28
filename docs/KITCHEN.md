@@ -10,7 +10,7 @@ Dishes made of what the plants here bear. A seed picks the dish, the ingredients
 
 ```js
 import 'astrobotanyjs'
-import { DISHES, growDish, resolveDish } from 'astrobotanyjs/kitchen/index'
+import { dishCode, DISHES, growDish, resolveDish } from 'astrobotanyjs/kitchen/index'
 
 const recipe = resolveDish({ seed: 12, form: 'noodles' }) // plain JSON: name, menu, vessel, slots, scheme
 const mesh = growDish(recipe, { detail: 0.6 })            // mesh data like grow()'s, with mesh.parts
@@ -34,9 +34,33 @@ renderer.setAnimationLoop(t => { liveDish(dish, t / 1000); renderer.render(scene
 | `seed` | The same seed gives the same dish. |
 | `form` | Which dish: a key of `DISHES`, such as `noodles`, `heart` or `boat`. |
 | `course` | `starter`, `main`, `side`, `dessert` and so on, when you do not name a form. |
+| `cuisine` | Whose kitchen it is: a key of `CUISINES` (`tide`, `ember`, `meadow`, `forest`, `night`, `far`). What grows there goes in. |
 | `from` | Item ids that must go in, such as `['bloodmango/fruit/7']`. Each goes where it suits. |
 | `vessel` | The id of a vessel to serve it on. |
 | `scheme` | 0 to 7: the planned colours, `SCHEMES[n]`. |
+
+## A link that keeps a dish
+
+A seed picks from the plants there are, so the same seed can give other ingredients when plants are added. `dishCode(mesh.dish)` writes down what was chosen: every ingredient, the vessel, its shape and the light. `resolveDish(code)` gives the dish back.
+
+```js
+const code = dishCode(mesh.dish) // '1~stack~40~4~bark.2.bone~~bun.sawgrass.147~slab.fanwood.27~...'
+location.href = `kitchen/?d=${code}` // the page opens it; its Share button makes this link
+```
+
+## A file for Blender or an engine
+
+```js
+import { dishGLB } from 'astrobotanyjs/three/kitchen-glb'
+
+const { blob, triangles, name } = await dishGLB(mesh)
+```
+
+One GLB in metres with the plate, a named node for every part, and colours in the vertices. It stands still: movement, steam and the depth of the broth stay on the page. At the page's detail a file is about 1 to 8 MB.
+
+## On a phone
+
+Grow at `detail: 0.4`. Under 0.5, small pieces lose the points a phone cannot show: 40,000 to 270,000 triangles a dish. `dishLight` hangs one lamp unless you ask for more, with a soft shadow made in the shader. `lights.lazy()` draws shadows only when you call `lights.refresh()`; the page does that every third frame. `lights.stand(reach, away)` fits table and room to a wide dish.
 
 ## What comes back
 
@@ -48,7 +72,7 @@ renderer.setAnimationLoop(t => { liveDish(dish, t / 1000); renderer.render(scene
 
 A part with `move` turns, floats or opens on a hinge; `liveDish(dish, seconds)` plays it.
 
-`dishLight` takes `{ lamps: 1 to 5 }`: more lamps make softer shadows and cost more. Use 1 on a weak phone. Items marked `safe: 'never'` are not cooked.
+`dishLight` takes `{ lamps: 1 to 5 }`: more lamps make softer shadows, and each draws the dish once more. Items marked `safe: 'never'` are not cooked.
 
 ## Limits
 

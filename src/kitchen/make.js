@@ -1,7 +1,7 @@
 // The cook's hands: puts bits down so that they rest, pours sauces that find the hollows, and makes by hand what no plant gives ready
 // made: plates, rice, noodles, wrappers, spun sugar, steam. Written with the kit of the spice families. Everything goes into one mesh.
 import { abs, add, aim, bell, blend, clamp, cord, cos, cross, curve, exp, fbm, flat, floor, frame, GOLDEN, lathe, leaf, len, mad, max, min, mix, mul, noise, norm, nub, PI, ROLE, round, sheet, sin, smooth, splay, sub, surface, TAU, tune, UP, W, wisp } from '../parts/spice-kit.js'
-import { bitOf, boundsOf, cut, fillet, hues, S } from './bits.js'
+import { bitOf, boundsOf, coarse, cut, fillet, hues, S } from './bits.js'
 import { toned } from './scheme.js'
 import { growVessel, resolveVessel, vesselFacts } from './vessels.js'
 import { hex, toHex } from '../core/color.js'
@@ -11,7 +11,7 @@ export const FACE = norm([sin(0.5), 0.75, cos(0.5)]) // where a guest sits: pict
 export class Hands {
   constructor(ctx, m, recipe) { this.ctx = ctx; this.m = m; this.r = ctx.rng; this.recipe = recipe; this.tray = new Tray(); this.parts = []; this.fine = ctx.detail; m.head(false) }
   /** A cut of what lies in a slot, its hues led to the part it plays in the dish. */
-  cut(slot, how, o) { const b = cut(this.items[slot], how, o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
+  cut(slot, how, o) { const phone = this.fine < 0.5, q = cut(this.items[slot], how, phone ? { ...o, detail: (o.detail ?? 0.16) * (0.4 + this.fine) } : o), many = (q.solid.length + q.thin.length + q.glass.length) / 3, b = phone && many > 3000 ? coarse(q, (o.size ?? 0.03) > 0.055 ? 52 : 34) : q, to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** A fillet of what lies in a slot, in the dish's colours. */
   fillet(slot, o) { const b = fillet(this.items[slot], o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** What f makes is one part of the dish: { id, name, item, step }. */
@@ -46,7 +46,7 @@ export class Hands {
   vessel(ask) {
     const p = this.plan, t = (c, L, k = 1) => toHex(tune(hex(c), L, k)), palette = { base: t(p.clay, -0.1), stem: p.clay, top: t(p.clay, 0.03, 0.9), disc: t(p.clay, 0.1, 1), throat: t(p.back, 0, 1), rim: t(p.main, -0.1, 0.9), tip: p.accent, thread: t(p.accent, 0.05, 0.8), glow: p.light, glow2: p.accent }
     // Of four shapes of its kind the one with the most room (a long plank only if there is nothing else), made so large that the food fills it: want is how far the food reaches.
-    const { want = 0.088, most = false, ...o } = ask, base = { seed: this.recipe.seed, palette, hue: 0, ...o }, all = o.way ? [o.way] : [0, 3, 5, 6].map(k => 1 + (this.recipe.seed + k) % 8), best = all.map(way => { const v = resolveVessel({ ...base, way }), q = vesselFacts(v); const far = q.R && !most ? Array.from({ length: 16 }, (_, i) => { let k = 0.02; while (k < v.size && q.heightAt(cos(i / 8 * PI) * k, sin(i / 8 * PI) * k) > q.floor - 0.015) k += 0.004; return k }) : [1]; return { way, size: v.size, R: q.R, n: q.slots.length, round: floor(min(...far) / max(...far) * 4) } }).sort((a, b) => (most ? b.n - a.n : b.round - a.round) || b.R / b.size - a.R / a.size)[0]
+    const own = this.recipe.vessel, { want = 0.088, most = false, ...o } = own.way && own.id === ask.kind ? { ...ask, way: own.way } : ask, base = { seed: this.recipe.seed, palette, hue: 0, ...o }, all = o.way ? [o.way] : [0, 3, 5, 6].map(k => 1 + (this.recipe.seed + k) % 8), best = all.map(way => { const v = resolveVessel({ ...base, way }), q = vesselFacts(v); const far = q.R && !most ? Array.from({ length: 16 }, (_, i) => { let k = 0.02; while (k < v.size && q.heightAt(cos(i / 8 * PI) * k, sin(i / 8 * PI) * k) > q.floor - 0.015) k += 0.004; return k }) : [1]; return { way, size: v.size, R: q.R, n: q.slots.length, round: floor(min(...far) / max(...far) * 4) } }).sort((a, b) => (most ? b.n - a.n : b.round - a.round) || b.R / b.size - a.R / a.size)[0]
     const spec = resolveVessel({ ...base, way: best.way, size: best.R ? best.size * clamp(want / best.R, 0.72, 1.3) : best.size }), f = vesselFacts(spec), d = this.vesselData = growVessel(spec, { detail: min(0.7, this.fine) }); d.genome.genes.stage = 0.4; /* grown: 0 would be a sprout */ this.put(bitOf(d, { strays: true }), { y: 0, rock: false }); for (let j = 0; j < this.tray.n; j++) for (let i = 0; i < this.tray.n; i++) { const y = f.heightAt((i + 0.5) * this.tray.c - this.tray.R, (j + 0.5) * this.tray.c - this.tray.R); this.tray.h[j * this.tray.n + i] = Number.isFinite(y) ? y : 0 } this.bare(); d.spec = spec
     /** How far liquid at height y reaches from the middle, the least over every way. */
     const at = y => { let best = 1; for (let a = 0; a < 24; a++) { let q = 0.004; while (q < 0.2 && f.heightAt(Math.cos(a / 24 * TAU) * q, Math.sin(a / 24 * TAU) * q) < y) q += 0.0015; best = min(best, q) } return best }
