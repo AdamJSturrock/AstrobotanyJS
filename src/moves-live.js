@@ -20,6 +20,11 @@ export const LIVE = {
   surhourglass: [0.08, { swell: 0.12, up: 0.95, rate: 0.13 }, { twist: 0.087, rate: 0.05 }], // The glass draws a breath at the top as the bottom lets one go.
   abychrysalis: [0.08, { swell: 0.07, up: 1.1, round: 1, rate: 0.19, sharp: 0.75 }, { twist: 0.07, up: 0.5, rate: 0.09 }], // Something in there turns over.
   kinxmobius: [0.1, { lift: 0.022, swell: 0.05, round: 2, rate: 0.17 }, { twist: 0.06, rate: 0.07 }], // The band rolls through itself: a wave with no beginning goes round it, once for each side.
+  bmdillumbel: [0.2, { lift: 0.022, round: 1, out: 0.5, rate: 0.18 }, { lean: 0.026, up: 0.3, rate: 0.12 }], // The umbels tilt like dishes, each after its own bee.
+  bmsporemint: [0.1, { twist: 0.13, up: 1.9, rate: 0.13 }, { lean: 0.018, up: 0.4, rate: 0.16 }], // Its whorls turn against one another, storey by storey.
+  bmcapmoss: [0.15, { lean: 0.02, up: 0.6, out: 3, rate: 0.9 }, { swell: 0.054, rate: 0.12 }], // The lamps on their wires quiver whenever a drop falls somewhere.
+  bmcupfungus: [0.1, { lean: 0.0051, up: 5, out: 6, rate: 1.5 }, { swell: 0.07, up: 0.4, rate: 0.15 }], // The dew in the cups trembles, and the cups hold still for it.
+  padcactus: [0.12, { swell: 0.073, up: 1.5, rate: 0.22, sharp: 0.5 }, { lean: 0.039, up: 0.3, rate: 0.08 }], // Water goes up it, pad by pad.
   bmironjaw: [0.14, { swell: 0.07, lift: 0.014, round: 2, rate: 0.18, sharp: 0.5 }, { lean: 0.023, up: 0.5, rate: 0.13 }], // The jaws gape by a finger and close again, one after another.
 
   // ---- Bloom
@@ -69,7 +74,8 @@ export const LIVE = {
   argusspud: [0.1, { swell: 0.06, round: 3, up: 1.2, rate: 0.33, sharp: 0.7 }, { swell: 0.024, rate: 0.12 }], // Its eyes blink one after another round the whole of it.
 
   // ---- Meadow
-  glassgrass: [0.08, { twist: 0.12, lift: 0.014, up: 0.4, rate: 0.13 }, { lift: 0.018, up: 1.6, rate: 0.21 }], // The glass winds itself up like a spring and lets go, and the lamps on it ride up and down.
+  glassgrass: [0.1, { lean: 0.032, out: 1.1, up: 0.3, rate: 0.19 }, { lean: 0.006, up: 3, rate: 0.7 }], // The blades lean together and apart, in rows, like something combed.
+  stormpipe: [0.08, { twist: 0.12, lift: 0.014, up: 0.4, rate: 0.13 }, { lift: 0.018, up: 1.6, rate: 0.21 }], // The glass winds itself up like a spring and lets go, and the lamps on it ride up and down.
   vegcabbage: [0.08, { swell: 0.055, lift: 0.014, round: 2, rate: 0.12 }, { swell: 0.03, up: 0.8, rate: 0.17 }], // It opens a leaf at a time to see what the weather is doing.
   vegcauliflower: [0.12, { lift: 0.037, out: 1.2, rate: 0.12 }, { swell: 0.069, up: 0.5, rate: 0.15 }], // The curds rise like dough, in the middle first.
   vegpumpkin: [0.1, { swell: 0.054, lift: 0.05, out: 1.1, rate: 0.13 }, { lean: 0.029, out: 0.9, rate: 0.19 }], // The pumpkins fill, the great leaves tip to make room.

@@ -124,6 +124,7 @@ export function harvestOf(d, { most = 32, min: least = 0.02 } = {}) {
     if (list.length > 1 && list.length < 900) for (const b of list) {
       const { centre, r: radius, at } = b; if (radius < size * max(least, 0.03) || radius > size * 0.3 || b.lo[1] < H * 0.04 && !CROP.test(genome.family)) continue; if (d.folds && list.some(o => round2(o) && inside(b, o))) continue
       const own = [], q = new Float64Array(9); for (let i = 0; i < n; i++) if (groupOf[i] < 0 && piece(i) === b.s) { own.push(i); const x = P[i * 3] - centre[0], y = P[i * 3 + 1] - centre[1], z = P[i * 3 + 2] - centre[2]; q[0] += x; q[1] += y; q[2] += z; q[3] += x * x; q[4] += y * y; q[5] += z * z; q[6] += x * y; q[7] += y * z; q[8] += x * z }
+      if (!own.length) continue // it went with something it sits in
       const m = own.length, [thick, round] = bulk(q[3] / m - (q[0] / m) ** 2, q[4] / m - (q[1] / m) ** 2, q[5] / m - (q[2] / m) ** 2, q[6] / m - q[0] * q[1] / m / m, q[7] / m - q[1] * q[2] / m / m, q[8] / m - q[0] * q[2] / m / m), plump = thick > 0.45 && round > 0.16; if (b.lo[1] < H * 0.04 && !plump) continue
       // Something else rooted in it? Then it is a limb, and what it carries would be left hanging. A plump one is only that if what it carries is of some size.
       if (held.some(h => d.folds && h.b && plump && inside(h.b, b) ? false : plump ? h.r > radius * 0.45 && hypot(...h.p.map((v, c) => (v - centre[c]) / b.half[c])) < 0.95 && away(h.p, at) > radius * 0.25 : away(h.p, centre) < radius * 0.8 && away(h.p, at) > radius * 0.15)) continue

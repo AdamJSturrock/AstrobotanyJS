@@ -5,6 +5,6 @@ import { cropOf, wishes } from './crop.js'
 import { serveHands } from './serve.js'
 const job = async o => (await cutWhenLoaded(o)).d, seeds = new Map()
 serveHands({
-  name: q => q.item.id, volume: (q, size) => job({ item: q.item, volume: size }), slice: (q, cuts, detail) => job({ item: q.item, cuts, detail }), dweller: (q, dweller, n, detail) => job({ item: q.item, dweller, n, detail }),
+  name: q => q.item.id, volume: (q, size) => job({ item: q.item, volume: size }), slice: (q, cuts, detail) => job({ item: q.item, cuts, detail, most: cuts.length ? 9000 : 15000 }), dweller: (q, dweller, n, detail) => job({ item: q.item, dweller, n, detail }),
   seed: q => job({ item: { ...q.item, organ: 'seed', id: `${q.item.family}/seed/${q.item.seed}` }, detail: 0.08 }), more: { crop: async q => ({ crop: cropOf(await job({ items: wishes(q.seed, q.n) }), q.n) }) },
 })

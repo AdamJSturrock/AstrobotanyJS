@@ -1,6 +1,6 @@
 // Plants that had an Earth outline, grown again as flesh: a hide in plates over a hollow, tongues of cold fire, a bladder with many mouths, a husk torn open.
 import { FR, GOLDEN, PI, SIDE, TAU, abs, add, arc, blend, carry, chance, clamp, core, cos, cross, dist, dot, even, exp, feeler, habit, hose, hypot, inks, lay, lerp, mad, max, mix, mul, norm, round, sin, smooth, sqrt, sub } from './remake-i-kit.js'
-import { bud, cells, dew, flesh, heave, lips, lot, meat, noise, scar, smax, vessel } from './remake-i-flesh.js'
+import { bud, cells, dew, fleshAtFirst as flesh, heave, lips, lot, meat, noise, scar, smax, vessel } from './remake-i-flesh.js'
 
 /** Points on the skin of B, k of them, met from outside at heights y0..y1 (shares of H) on every side of the middle line mid(y). */
 const spread = (ctx, B, k, y0, y1, key = 0, mid = () => [0, 0]) => { const H = ctx.height, o = []; for (let i = 0; i < k * 3 && o.length < k; i++) { const a = i * GOLDEN + chance(i, key) * 1.2, y = mix(y0, y1, chance(i, key + 1)) * H, [x, z] = mid(y / H), q = B.hit([x * H + cos(a) * H * 0.8, y, z * H + sin(a) * H * 0.8], [x * H, y, z * H]); if (q && q.p[1] > H * 0.02) o.push(q) } return o }

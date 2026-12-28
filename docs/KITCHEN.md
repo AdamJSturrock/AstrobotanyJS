@@ -36,6 +36,7 @@ renderer.setAnimationLoop(t => { liveDish(dish, t / 1000); renderer.render(scene
 | `course` | `starter`, `main`, `side`, `dessert` and so on, when you do not name a form. |
 | `cuisine` | Whose kitchen it is: a key of `CUISINES` (`tide`, `ember`, `meadow`, `forest`, `night`, `far`). What grows there goes in. |
 | `from` | Item ids that must go in, such as `['bloodmango/fruit/7']`. Each goes where it suits. |
+| `cut` | Slices of the first of them, as [the slow knife](KNIFE.md) tells it: `'y.9876.8182.6488'`. They are on the plate just as they were cut. |
 | `vessel` | The id of a vessel to serve it on. |
 | `scheme` | 0 to 7: the planned colours, `SCHEMES[n]`. |
 

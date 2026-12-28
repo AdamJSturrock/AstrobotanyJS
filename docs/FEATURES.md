@@ -139,17 +139,15 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-2.jpg" alt="Abstract plants before and after: arcs that really strike, comets, foam, folded paper"></p>
 
-<p align="center"><img src="media/second-editions-3.jpg" alt="Grasses, a poppy and a rose before, and after: nested rings, glowing knots, a crystal cell on a stalk, a spiral of blades"></p>
+<p align="center"><img src="media/neighbours.jpg" alt="Pairs of plants: each older one, a palm, a cactus, a poppy, a rose, beside the stranger plant that was first drawn on it"></p>
 
-<p align="center"><img src="media/second-editions-4.jpg" alt="A pineapple, a cactus and a sugar cane before, and after: a loop of scales round a clear egg, a spotted knot, a dripping canopy, glowing pods"></p>
-
-The 195 plainest plants have been drawn again, and the new drawing is what grows. 39 of them really fold, carried through the fourth dimension and home again. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+The 147 plainest plants have been drawn again, and the new drawing is what grows; add `edition: 1` to a genome to have the old one back. Another 72 new drawings were plants in their own right, and are families of their own now, beside the ones they were first drawn on: Lacebells, Marrowlaces, Sunloops, Skyhulls. Most of them really fold, carried through the fourth dimension and home again. Details: [API](API.md#second-editions).
 
 ## Life
 
 <p align="center"><img src="media/moves.jpg" alt="Three plants at six moments: a glass coil winds, planet rings tip, lichen shelves lift in turn"></p>
 
-143 families that stood still have a movement of their own, even with no wind: a swallow climbs a vine, a coil winds and lets go, rings lift one after another.
+149 families that stood still have a movement of their own, even with no wind: a swallow climbs a vine, a coil winds and lets go, rings lift one after another.
 
 <p align="center"><img src="media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>
 
@@ -299,7 +297,7 @@ Cut a plant and it bleeds what its species would: sap that sets into gems, honey
 
 <p align="center"><img src="media/pith-and-fury.jpg" alt="Alien fruit cut in the air, their insides showing"></p>
 
-A one-finger arcade game. Old Sternuta sneezes alien fruit, you cut it exactly where you swiped, and what lives inside gets out. [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/).
+A one-finger arcade game. Old Sternuta sneezes alien fruit, you cut it exactly where you swiped, and what lives inside gets out. Guests from every plant come apart as [the slow knife](KNIFE.md) knows them: honey draws threads, meringue snaps, jelly shivers. [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/).
 
 ## Burn, freeze, infect
 

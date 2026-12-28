@@ -124,7 +124,7 @@ test('random species draw matter as they draw touch: a few of them, mostly mildl
 })
 
 test('matter rides on plants that fold', () => {
-  for (const [family, seed] of [['starbloom', 3], ['gillcap', 5], ['foldfern', 4], ['spiretower', 6], ['briarrose', 3], ['padcactus', 5], ['arilwood', 4]]) {
+  for (const [family, seed] of [['roomstar', 3], ['gillslice', 5], ['creasesheet', 4], ['reedwaist', 6], ['strungthorn', 3], ['kissingdisc', 5], ['cornerwalk', 4]]) {
     const base = plain(family, seed, 0.6, {}, 2), m = plain(family, seed, 0.6, ALL, 2), n0 = base.count, P = m.position, I = base.index, H = m.height; assert.ok(m.folds, family); assert.ok(m.count > n0, `${family} grew no matter`)
     const genes = { ...m.genome.genes, breath: 0, beat: 0, throb: 0, wave: 0, restless: 0, hover: 0, roam: 0, roll: 0, spin: 0 }, half = Math.PI / 2 / (0.55 * genes.hyper), Q = pose({ ...m, genome: { ...m.genome, genes } }, { time: half, env: { water: 0, strength: 0, dir: 0.4, speed: 1 } })
     // The pieces, by their triangles; each held against the spots of the old surface that it touches, before and after.
