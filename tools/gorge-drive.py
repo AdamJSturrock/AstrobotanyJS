@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Uses the gorge's page as a visitor on a phone would: waits until it flies by itself, takes over with a finger, flies ahead, looks round, walks. WebGL2.
+"""Uses the gorge's page as a visitor on a phone would: waits until it flies by itself, takes over with a finger, flies ahead, looks round, walks, dives and comes up. WebGL2.
     node tools/serve.mjs 5612 &
     python3 tools/gorge-drive.py out/drive "quality=low&seed=4" """
 import os, sys, time
@@ -14,6 +14,8 @@ with sync_playwright() as p:
     pg.touchscreen.tap(200, 380); pg.wait_for_timeout(1500); want('a finger takes over', mode() == 'free'); shot('free')
     pg.mouse.move(200, 380); a = at(); pg.mouse.down(); pg.wait_for_timeout(6000); pg.mouse.up(); d = at(); want('held, it flies ahead', sum(abs(x - y) for x, y in zip(a[:3], d[:3])) > 0.4)
     a = at(); pg.mouse.move(100, 380); pg.mouse.down(); [pg.mouse.move(100 + i * 20, 380) or pg.wait_for_timeout(60) for i in range(9)]; pg.mouse.up(); pg.wait_for_timeout(2500); want('dragged, it looks round', abs(at()[3] - a[3]) > 0.3)
-    pg.click('#walk'); pg.wait_for_timeout(9000); want('walking again', mode() == 'walk'); shot('walk'); pg.click('#fly'); pg.wait_for_timeout(5000); want('and the button flies', mode() == 'fly'); print(pg.evaluate('window.gorge?.place.stats()')); b.close()
+    pg.click('#walk'); pg.wait_for_timeout(9000); want('walking again', mode() == 'walk'); shot('walk'); pg.click('#fly'); pg.wait_for_timeout(5000); want('and the button flies', mode() == 'fly'); 
+    pg.wait_for_function('window.deep === true', timeout=400000); print('the reef below stands after', pg.evaluate('Math.round(performance.now())'), 'ms', flush=True); pg.click('#sound'); pg.click('#dive'); pg.wait_for_function('window.pilot.at[1] < -1.5', timeout=200000); want('Dive goes under', True); pg.wait_for_timeout(2500); shot('under'); want('the button says Come up', pg.inner_text('#dive') == 'Come up'); pg.wait_for_function("document.body.dataset.mode === 'free'", timeout=200000); want('the stick is free down there', True); shot('free-under')
+    pg.click('#dive'); pg.wait_for_function('window.pilot.at[1] > 0.5', timeout=200000); want('and up again', True); pg.wait_for_timeout(1500); shot('up'); print(pg.evaluate('window.gorge?.place.stats()')); b.close()
 for s in dict.fromkeys(bad): print('  ', s)
 sys.exit(1 if bad else 0)
