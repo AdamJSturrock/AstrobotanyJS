@@ -153,6 +153,7 @@ export function life(p, r, a, part, flex, phase0, along, t, who = CALM, { age = 
     else if (role === ROLE.FRUIT) openRole = yr.fruit * draw
     else if (role === ROLE.SPORE) openRole = yr.puff * draw
     else openRole = yr.open * draw
+    if (who.keeps) openRole += (draw - openRole) * who.keeps // a gene of plants that are all food: it keeps, whatever the season
   }
   const stemGirth = role === ROLE.TUBER ? born * (0.22 + 0.78 * ss(0.32, 0.96, age)) : born * (0.35 + 0.65 * age)
   const girth = part ? born * openRole : stemGirth
@@ -177,7 +178,7 @@ export function lift(ride, t, who, age, open, body, yr = null, alive = 1, draw =
 export function under({ stem, flex, beat, quiet, grows, birth = flex, sheds = 0 }, t, who = CALM, age = 1, open = 1, side = 1, tall = 1, draw = 1, yr = null, alive = 1) {
   const born = ss(birth * 0.82, birth * 0.82 + 0.18, age * (1 + 1e-4)), knocked = knock(t * who.tempo - flex * 0.12)
   if (stem) { const g = born * (0.35 + 0.65 * age) * (1 + alive * (who.breath * 0.17 * bump(flex * who.train - t * who.signal, 4) + who.throb * 0.15 * knocked)) - 1; return [g, g] }
-  const pOpen = grows ? draw : (sheds && yr ? yr.foliage * draw : open)
+  const pOpen0 = grows ? draw : (sheds && yr ? yr.foliage * draw : open), pOpen = who.keeps ? pOpen0 + (draw - pOpen0) * who.keeps : pOpen0
   const girth = born * pOpen, gulp = alive * who.throb * 0.09 * knocked, b = quiet ? 0 : alive * who.beat * squeeze(t * who.tempo + beat)
   return [girth * (1 + gulp - b * 0.26) * side - 1, girth * (1 + gulp + b * 0.16) * tall - 1]
 }
@@ -427,7 +428,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
       const { r, a, part, still: calm, role, birth, extra } = pivot(m, i), ride = rideOf(m, i), hy = turns && hyperOf(m, i); axis = a
       if (part) {
         if (role === ROLE.LEAF) ampScale = leafSeasonScale(yr, r)
-        else if (role === ROLE.FRUIT) ampScale = yr.fruit
+        else if (role === ROLE.FRUIT) ampScale = who.keeps ? yr.fruit + (1 - yr.fruit) * who.keeps : yr.fruit
       }
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       if (hy) { const d = turn4(rest, r, hy, time, who, m.eye, B.s); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]] }

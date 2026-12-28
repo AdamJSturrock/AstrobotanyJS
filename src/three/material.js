@@ -72,6 +72,8 @@ const plant = (key, fallback) => uniform(fallback).onObjectUpdate(f => factsOf(f
 /** How much of some matter a plant carries: its own fact if set, else its gene, else 0. */
 const matter = key => uniform(0).onObjectUpdate(f => { const q = factsOf(f); return q?.[key] ?? q?.genome?.genes?.[key] ?? 0 })
 const dial = (key, fallback = 0) => uniform(fallback).onObjectUpdate(f => { const q = factsOf(f); return q?.[key] ?? q?.genome?.genes?.[key] ?? fallback })
+/** Food that keeps does not wither out of season (the gene keeps, 0 for every other plant). */
+const keeps = dial('keeps')
 const seasonFact = f => { const q = factsOf(f); if (!q) return { turn: 0, frost: 0.4, night: 0, rust: [0.4, 0.16, 0.08] }; return q._season ??= seasonProfile(q.genome) }
 const seasonProfNode = () => uniform(new THREE.Vector4(0, 0.4, 0, 0)).onObjectUpdate((f, self) => { const p = seasonFact(f); self.value.set(p.turn, p.frost, p.night, 0) })
 const seasonRustNode = () => uniform(new THREE.Vector3(0.4, 0.16, 0.08)).onObjectUpdate((f, self) => { self.value.fromArray(seasonFact(f).rust) })
@@ -134,7 +136,7 @@ const leafScaleNode = r => {
 const lifeNode = ({ p, r, a, part, still, flex, birth, phase0, along, isRoot, isLeaf, isFruit, isTuber, isSpore, breath, beat, tempo, age, open, draw, side: across, tall: up, throb, rate, train, alive, t }) => {
   const q = p.sub(r).toVar(), h = q.dot(a).toVar()
   const born = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), age.mul(1.0001))
-  const openRole = mix(mix(mix(open, leafScaleNode(r).mul(draw), isLeaf), world.seasonB.y.mul(draw), isFruit), world.seasonB.w.mul(draw), isSpore)
+  const openRole = mix(mix(mix(mix(open, leafScaleNode(r).mul(draw), isLeaf), world.seasonB.y.mul(draw), isFruit), world.seasonB.w.mul(draw), isSpore), draw, keeps)
   const stemGirth = mix(born.mul(age.mul(0.65).add(0.35)), born.mul(ss(0.32, 0.96, age).mul(0.78).add(0.22)), isTuber)
   const girth = mix(stemGirth, born.mul(openRole), part).toVar()
   const calm = float(1).sub(still), gulp = alive.mul(float(1).sub(part).mul(calm).mul(breath).mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(mix(calm.mul(0.15), 0.09, part)).mul(knockNode(t.mul(tempo).sub(flex.mul(0.12)))))).toVar()
@@ -154,7 +156,7 @@ const underNode = ({ stem, quiet, grows, sheds, flex, birth, beat, breath, pulse
   const born = ss(birth.mul(0.82), birth.mul(0.82).add(0.18), age.mul(1.0001)), knocked = knockNode(t.mul(tempo).sub(flex.mul(0.12)))
   const g = born.mul(age.mul(0.65).add(0.35)).mul(alive.mul(breath.mul(0.17).mul(peak(flex.mul(train).sub(t.mul(rate)), 4)).add(throb.mul(0.15).mul(knocked))).add(1)).sub(1)
   const x = t.mul(tempo).add(beat).fract(), b = alive.mul(pulse).mul(float(1).sub(quiet)).mul(ss(0, 0.18, x)).mul(float(1).sub(ss(0.18, 0.85, x)))
-  const pOpen = mix(mix(open, world.seasonB.x.mul(draw), sheds), draw, grows), girth = born.mul(pOpen), gulp = alive.mul(throb).mul(0.09).mul(knocked).add(1)
+  const pOpen = mix(mix(mix(open, world.seasonB.x.mul(draw), sheds), draw, grows), draw, keeps), girth = born.mul(pOpen), gulp = alive.mul(throb).mul(0.09).mul(knocked).add(1)
   return mix(vec2(girth.mul(gulp.sub(b.mul(0.26))).mul(side).sub(1), girth.mul(gulp.add(b.mul(0.16))).mul(tall).sub(1)), vec2(g, g), stem)
 }
 const turnNode = (v, k, a) => { const c = cos(a), s = sin(a); return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(float(1).sub(c))) }
@@ -289,7 +291,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
       const felt = touchy ? feltNode().toVar() : vec4(0), k = felt.y.mul(shyC).toVar(), me = recoilNode(k), body = recoilNode(felt.z.mul(shyC)); if (touchy) lit.assign(felt.x)
       const leafSc = leafScaleNode(pivot).toVar()
       vLeafFade.assign(mix(float(1), leafSc, isLeaf))
-      const ampScale = mix(float(1), mix(mix(float(1), leafSc, isLeaf), world.seasonB.y, isFruit), part).toVar()
+      const ampScale = mix(float(1), mix(mix(float(1), leafSc, isLeaf), mix(world.seasonB.y, 1, keeps), isFruit), part).toVar()
       // A four-dimensional part turns first: the turned shape is what then lives, beats and is touched.
       const turned = (ail ? ail.shape(positionGeometry, pivot, unfold(root.w), part, skin.w) : positionGeometry).add(turn4Node(hyper, pivot, box, eye, spin4, plant('own', 0), now).mul(spin4.greaterThan(0).select(1, 0))).toVar()
       const axis = unfold(root.w).toVar(), seat = acts ? acts.organ(pivot).toVar() : pivot, wide = acts ? acts.open : null; if (acts) { axis.assign(acts.look(axis)); normalLocal.assign(acts.look(normalLocal)) }
@@ -363,7 +365,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const rustMix = mix(turnedCol, seasonRust.mul(lum.mul(0.9).add(0.4)), world.seasonA.z.mul(vIsLeaf.mul(0.35).add(0.25)))
   const afterSpore = mix(rustMix, seasonRust.mul(0.35), spots.mul(0.55))
   // Unripe fruit shifts greenish in Bloom, then deepens vivid as it ripens in Spore.
-  const unripe = float(0.5).sub(world.seasonB.z).max(0).mul(2).mul(vIsFruit)
+  const unripe = float(0.5).sub(world.seasonB.z).max(0).mul(2).mul(vIsFruit).mul(keeps.oneMinus())
   const afterFruit = vec3(afterSpore.x.mul(float(1).sub(unripe.mul(0.35))), afterSpore.y.mul(unripe.mul(0.18).add(1)).add(unripe.mul(0.06)).min(1), afterSpore.z.mul(float(1).sub(unripe.mul(0.28))))
   // Leaves fade dry as they shrink toward their pivots in Spore/Dormant.
   const fadeDry = ss(0.45, 0.05, vLeafFade).mul(vIsLeaf).mul(world.seasonA.z.add(world.seasonA.w).saturate())

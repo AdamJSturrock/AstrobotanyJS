@@ -51,6 +51,11 @@ test('every form is sound, closed and right side out, the same every time, and h
   }
 })
 
+test('food keeps: the first form stands as it was through every season, and an old plant still does not', () => {
+  const gone = (family, seed) => { const m = grow({ family, seed }, { detail: 0.2 }), a = pose(m, { time: 0, season: 1 }); let d = 0; for (const season of [0, 2, 3]) { const b = pose(m, { time: 0, season }); for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs(a[i] - b[i])) } return d / m.height }
+  for (const f of F) assert.ok(gone(f.id, f.poster) < 0.002, `${f.id} withers`); assert.ok(gone('orchardball', 3) > 0.02)
+})
+
 test('sawn through, nothing hangs in the air', () => {
   for (const id of IDS) {
     const d = grow({ family: id, seed: 5 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) continue

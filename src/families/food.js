@@ -7,7 +7,7 @@ import { breadPuff, candyFloss, cheeseWheel, dumplingBud, eggClutch, noodleVine 
 import { doughnutFungus, iceCream, pancakeLichen, popcornBush, sausageGourd, sushiReed } from '../parts/food-2.js'
 
 /** Nothing else grows on food. */
-const BARE = { fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], iridescence: [0, 0], beat: [0, 0], breath: [0, 0] }
+const BARE = { fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], iridescence: [0, 0], beat: [0, 0], breath: [0, 0], keeps: [1, 1] }
 export const food = (id, name, build, forms, bears, o) => defineFamily({ id, name, habitat: 'kitchen', late: true, ownMatter: true, turns: 'forms', skins: { plain: 1 }, form: Object.fromEntries(forms.map(f => [f, 1])), bears: { own: true, seeds: 'none', ...bears }, ...o, genes: { ...BARE, goo: [0.6, 0.75], ...o.genes }, build })
 
 food('noodlevine', 'Noodle vines', noodleVine, ['nest', 'curtain', 'fork', 'worms'], { own: false, what: 'bud', inside: 'helix', noun: 'Noodles', group: 'grain' }, {
@@ -47,7 +47,7 @@ food('dumplingbud', 'Dumpling buds', dumplingBud, ['steamer', 'stalks', 'crescen
   genes: { gauze: [0.95, 1], plump: [0, 1, 0.5, 'Plumpness', 'tips'], arms: [4, 10, 7, 'Buds', 'shape'], spread: [0.1, 1], run: [0.3, 0.7], signal: [0.15, 0.4], throb: [0.05, 0.3], restless: [0.1, 0.4], shy: [0.3, 1], shut: [0.1, 0.4] },
 })
 food('sushireed', 'Sushi reeds', sushiReed, ['reed', 'cones', 'fallen', 'fingers'], { what: 'stalk', inside: 'roll', noun: 'Roll', group: 'vegetable' }, {
-  poster: 103, echo: 'bamboo, rice, and a good knife', height: [0.6, 2.6], nouns: ['roll', 'maki', 'reed', 'segment', 'bento'], flesh: { wood: 'citrus', heart: 'star' },
+  poster: 103, echo: 'horsetails, rice, and a good knife', height: [0.6, 2.6], nouns: ['roll', 'maki', 'reed', 'segment', 'bento'], flesh: { wood: 'citrus', heart: 'star' },
   about: 'A reed that packs its grain in a skin of dried sea leaf, with a picture running through it from root to tip. The picture is how its fish know it. When a joint is ripe it slides apart by itself, a slice for each.',
   pantry: { kind: 'vegetable', taste: { umami: 0.8, salt: 0.6, sour: 0.35, glint: 0.3 }, texture: 'grainy', scent: 'cold sea and clean rice', heat: -0.25, poison: 0, colours: { skin: '#17332a', flesh: '#f8f4e8', juice: '#ff7d4f' }, cutting: 'It slides apart where it always meant to.', cooking: 'Better not.' },
   genes: { girth2: [0, 1, 0.5, 'Girth', 'shape'], arms: [3, 8, 5, 'Reeds', 'shape'], spread: [0.1, 1], run: [0.3, 0.8], signal: [0.15, 0.4], restless: [0, 0.3], shy: [0.2, 0.8] },
