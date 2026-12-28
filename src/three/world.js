@@ -61,7 +61,9 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
   /** Bakes the ground of this planet, then lays it. Leaves come from the commonest tree that has any. */
   async function layGround() {
     const maps = {}, leafy = P.species.find(s => s.role === 'canopy') ?? P.species[0]
-    await Promise.all([...['flat', 'slope', 'low', 'patch'].map(async k => { const g = set[k]; if (g) maps[k] = g.colour ? g : await ask({ job: 'ground', recipe: g, size: q.baked }) }), on.litter ? ask({ job: 'litter', genome: leafy.genome, size: q.baked, soil: [climate.colours.soil, climate.colours.sand] }).then(m => { if (m) maps.litter = m }) : null]); if (!gone) stone.lay(maps)
+    await Promise.all(['flat', 'slope', 'low', 'patch'].map(async k => { const g = set[k]; if (g) maps[k] = g.colour ? g : await ask({ job: 'ground', recipe: g, size: q.baked }) })); if (gone) return; stone.lay(maps)
+    // Leaves take longest to paint, so the ground does not wait for them. They come last of all the work.
+    if (on.litter) maps.litter = await ask({ job: 'litter', genome: leafy.genome, size: q.baked, soil: [climate.colours.soil, climate.colours.sand] }) ?? undefined; if (!gone && maps.litter) stone.lay(maps)
   }
   let now = time, sky = { storm: 0, wind: 1 }, goal = sky, host = null, firstMs = 0, wait = 0
   life?.on((field, species, kind) => heard.plant.forEach(f => f(field, species, kind)))
