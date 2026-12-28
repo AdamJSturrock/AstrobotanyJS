@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>The alien kitchen</title>
+<meta name="description" content="Dishes cooked from what alien plants give. Every one is new, and some of them bow.">
+<meta name="theme-color" content="#0b1a1e">
+<style>
+  :root { --ink: #fbf1e6; --dim: #cbbfb6; --line: #ffffff26; --lit: #ffcf7a } * { box-sizing: border-box; -webkit-tap-highlight-color: transparent } html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1216; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; overscroll-behavior: none } canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block }
+  header { position: fixed; left: 20px; right: 20px; top: max(18px, env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 1px 14px #000b } h1 { margin: 0; font-size: 27px; line-height: 1.12; font-weight: 700; text-wrap: balance } #say { margin: 6px 0 0; max-width: 380px; color: var(--dim); font-size: 15px }
+  .plain header, .plain footer { display: none }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<header><h1 id="name">The kitchen is lighting its fires</h1><p id="say" role="status"></p></header>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { emissive, mrt, output, pass, uniform } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js'
+import { resolveDish, SCHEMES } from '../src/kitchen/index.js'
+import { createDish, dishLight } from '../src/three/kitchen.js'
+const $ = id => document.getElementById(id), ask = new URLSearchParams(location.search), num = (k, v) => ask.has(k) ? +ask.get(k) : v; if (ask.has('plain')) document.body.classList.add('plain')
+const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: ask.has('webgl') }); await renderer.init(); renderer.setPixelRatio(num('ratio', Math.min(devicePixelRatio, 2))); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = num('light', 1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(num('fov', 24), 1, 0.3, 40), recipe = resolveDish({ seed: num('seed', 1), ...(ask.get('form') ? { form: ask.get('form') } : {}), ...(ask.has('scheme') ? { scheme: num('scheme') } : {}) })
+$('name').textContent = recipe.name; $('say').textContent = recipe.menu[1]; const lights = dishLight(scene, renderer, SCHEMES[recipe.scheme]), dish = createDish(recipe, { detail: num('detail', 0.6), steam: !ask.has('nosteam') }); dish.scale.setScalar(10); scene.add(dish); dish.updateMatrixWorld(true)
+const box = new THREE.Box3(); dish.children.forEach(c => { if (c.name !== 'steam') box.expandByObject(c) }); const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), view = { yaw: num('yaw', 0.5), pitch: num('pitch', 0.5), near: num('near', 1) }, aim = new THREE.Vector3(mid.x, mid.y * num('rise', 0.98), mid.z)
+function look() { const w = innerWidth / innerHeight, f = Math.tan(camera.fov * Math.PI / 360), need = Math.max((size.y * Math.cos(view.pitch) + size.z * Math.sin(view.pitch)) / 2 / f, Math.hypot(size.x, size.z) * 0.38 / f / w) * 1.02 * view.near + 0.4, c = Math.cos(view.pitch); camera.position.set(aim.x + Math.sin(view.yaw) * c * need, aim.y + Math.sin(view.pitch) * need, aim.z + Math.cos(view.yaw) * c * need); camera.lookAt(aim); focus.value = need - size.z * 0.12 }
+const focus = uniform(6), pipeline = new THREE.RenderPipeline(renderer), p = pass(scene, camera, { samples: 4 }); p.setMRT(mrt({ output, emissive })); let out = p.getTextureNode('output'); if (num('blur', 0)) out = dof(out, p.getViewZNode(), focus, uniform(num('blur') * 1.6), uniform(num('blur') * 2.2)); pipeline.outputNode = out.add(bloom(p.getTextureNode('emissive'), num('bloom', 0.3), 0.5, 0.5))
+const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }; addEventListener('resize', fit); fit()
+let from = null; const el = renderer.domElement; el.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY] }); el.addEventListener('pointermove', e => { if (!from) return; view.yaw -= (e.clientX - from[0]) * 0.006; view.pitch = Math.min(1.4, Math.max(0.08, view.pitch + (e.clientY - from[1]) * 0.005)); from = [e.clientX, e.clientY] }); addEventListener('pointerup', () => { from = null })
+const draw = () => { look(); pipeline.render() }; globalThis.kitchen = { scene, camera, view, renderer, draw, dish, lights, recipe }; let frames = 0; if (ask.has('step')) { draw(); await new Promise(r => setTimeout(r, 200)); draw(); window.ready = true } else renderer.setAnimationLoop(() => { draw(); if (++frames > 3) window.ready = true })
+</script>
+</body>
+</html>

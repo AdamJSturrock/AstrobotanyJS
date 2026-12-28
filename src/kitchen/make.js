@@ -1,12 +1,15 @@
 // The cook's hands: puts bits down so that they rest, pours sauces that find the hollows, and makes by hand what no plant gives ready
 // made: plates, rice, noodles, wrappers, spun sugar, steam. Written with the kit of the spice families. Everything goes into one mesh.
 import { abs, add, aim, bell, blend, clamp, cord, cos, cross, curve, exp, fbm, flat, floor, frame, GOLDEN, lathe, leaf, len, mad, max, min, mix, mul, noise, norm, nub, PI, ROLE, round, sheet, sin, smooth, splay, sub, surface, TAU, tune, UP, W, wisp } from '../parts/spice-kit.js'
-import { boundsOf, hues, S } from './bits.js'
+import { boundsOf, cut, hues, S } from './bits.js'
+import { toned } from './scheme.js'
 import { spun, Tray, turn } from './tray.js'
 
 export const FACE = norm([sin(0.5), 0.75, cos(0.5)]) // where a guest sits: pictures are taken from there
 export class Hands {
   constructor(ctx, m, recipe) { this.ctx = ctx; this.m = m; this.r = ctx.rng; this.recipe = recipe; this.tray = new Tray(); this.parts = []; this.fine = ctx.detail; m.head(false) }
+  /** A cut of what lies in a slot, its hues led to the part it plays in the dish. */
+  cut(slot, how, o) { const b = cut(this.items[slot], how, o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** What f makes is one part of the dish: { id, name, item, step }. */
   part(id, about, f) { const { m } = this, from = m.n; m.at().bind(0, 0.3).flex(0).glow(); const out = f(); if (m.n > from) { m.markRole(from, ROLE.TUBER); this.parts.push({ id, ...about, from, to: m.n }) } return out }
   /** Stamp what f writes into the tray (not what is see-through). */
@@ -55,6 +58,13 @@ export class Hands {
   /** One great leaf laid out as a plate. */
   leafPlate({ L = 0.3, w = 0.62, ink, vein, edge, yaw = 0.5 } = {}) { const { ctx, m } = this, d = [cos(yaw), 0, -sin(yaw)], f = { o: add(mul(d, -L / 2), [0, 0.002, 0]), y: d, z: UP, x: cross(d, UP) }; this.stamp(() => leaf(ctx, m, f, L, { w: v => w * bell(v, 0.45, 0.6) * 1.05 * 0.62, veins: 13, rows: 4, nu: 14, slant: 0.2, fold: 0.03, cup: 0.22, curl: 0.08, puff: 0.006, ink, vein, edge, tone: [0.15, 0.75], lit: 0.3, gloss: 0.5, sway: 0, ruffle: 0.12, waves: 5 })); this.bare(); return { room: L * 0.2, floor: 0.004, rim: 0.01, R: L / 2, long: L, wide: L * 0.45, yaw } }
 
+  /** A stoneware bowl, thick and dark, its glaze run down in tongues and pooled above a bare foot. */
+  glazed({ R = 0.094, high = 0.064, clay, run, lip, foot = 0.46 } = {}) {
+    const { ctx, m } = this, s = this.r.range(0, 40), prof = v => foot * (1 - v) ** 2.4 + sin(v * PI / 2) ** 0.68, bare = tune(clay, -0.1, 0.35), T = a => 0.2 + 0.1 * noise(cos(a) * 1.7 + s, sin(a) * 1.7, 1) + 0.13 * smooth(0.1, 0.6, noise(cos(a) * 5 + s, sin(a) * 5, 4)), nu = this.fine < 0.4 ? 64 : 144, nv = ctx.k(40, 20), wall = (a, v) => [R * (prof(v) + 0.03 * smooth(0.9, 1, v)) * (1 + 0.012 * noise(cos(a) * 2 + s, sin(a) * 2, v * 2)), high * v ** 1.2 + 0.005]
+    this.stamp(() => { m.at(); sheet(m, nu, nv, (u, v) => { const a = u * TAU, [q, y] = wall(a, v), t = T(a), g = smooth(t, t + 0.02, v) * (0.0011 + 0.0016 * Math.exp(-(((v - t - 0.035) / 0.035) ** 2))); return [cos(a) * (q + g), y, sin(a) * (q + g)] }, () => R * 0.062, { loop: true, taper: 0.75, paint: (u, v, sd) => { const a = u * TAU, t = T(a), k = smooth(t, t + 0.012, v), pool = Math.exp(-(((v - t - 0.04) / 0.05) ** 2)), rimK = smooth(0.93, 0.985, v); if (sd < 0) m.skin(0.05, 0.95).ink(blend(tune(clay, -0.05, 1.1), lip, rimK * 0.8), 0.5 + 0.5 * v).glow(); else m.skin(0.05, mix(0.12, 0.95, k)).ink(blend(mul(bare, 1 + 0.5 * noise(cos(a) * 30 + s, v * 60, sin(a) * 30)), blend(blend(clay, run, clamp(0.15 + 0.65 * smooth(0.55, 1, v) + 0.35 * noise(cos(a) * 7 + s, v * 3, sin(a) * 7))), tune(clay, -0.12, 1.4), pool * 0.7), k), 1).glow(); if (sd === 0 || (sd > 0 && rimK > 0.5)) m.ink(blend(run, lip, 0.75)) } }); lathe(ctx, m, frame([0, 0, 0], UP), R, [[0, 0.07], [foot, 0.075], [foot + 0.07, 0.05], [foot + 0.05, 0], [foot - 0.06, 0], [foot - 0.09, 0.03], [0, 0.03]], { sides: 64, paint: () => m.skin(0.05, 0.1).ink(bare).glow() }) })
+    this.bare(); return { room: R * 0.7, floor: 0.009, rim: high, R, at: y => wall(0.4, clamp((y - 0.005) / high) ** (1 / 1.2))[0] - R * 0.05, wall }
+  }
+
   // ---- Bases.
   /** One cooked grain at p along d. */
   grain(p, d, L, fat, c, light = 0, glow = null) { const { ctx, m } = this; nub(ctx, m, mad(p, d, -L / 2), d, L, [[0, 0], [fat * 0.75, 0.14], [fat, 0.42], [fat * 0.92, 0.7], [fat * 0.45, 0.93], [0, 1]], { sides: 6, ink: c, light, glow, soft: 0.75, gloss: 0.75 }) }
@@ -68,6 +78,7 @@ export class Hands {
   bed(x, z, R, high, rice, { n = 420 } = {}) { const { m, r, tray } = this, N = round(n * (this.fine < 0.4 ? 0.4 : 1)), big = this.fine < 0.4 ? 1.5 : 1, y0 = tray.at(x, z), Y = q => high * (1 - (q / R) ** 2) ** 0.7; this.stamp(() => { m.at(); surface(m, 30, 7, (u, v) => { const a = u * TAU, q = R * 0.98 * (1 - v); return [x + cos(a) * q, y0 + Y(q) * 0.86, z + sin(a) * q] }, { loop: true, flip: true, paint: () => m.root([x, y0, z], UP).skin(0.6, 0.4).ink(mul(rice.c(0.2), 0.75), 0.6).glow() }); for (let i = 0; i < N; i++) { const q = R * Math.sqrt((i + 0.5) / N), a = i * GOLDEN, t = norm([r.range(-1, 1), r.range(-0.35, 0.5), r.range(-1, 1)]); this.grain([x + cos(a) * q, y0 + Y(min(q, R * 0.985)) * 0.9 + 0.001 + r.range(0, 0.0015), z + sin(a) * q], t, rice.L * big, rice.fat * big, v => rice.c(0.3 + 0.5 * v + 0.2 * sin(i * 5)), rice.light ?? 0, rice.glow) } }) }
   /** Broth: a lit clear skin over its own depth, with eyes of oil on it. Food may float a little below its face. */
   broth(level, R, { c, deep, glow, light = 0.25, oil, eyes = 16, float = 0.004 } = {}) {
+    (this.pools ??= []).push({ level, R, c, deep, glow, oil, light })
     const { ctx, m, r, tray } = this; m.at(); surface(m, 48, 6, (u, v) => { const a = u * TAU, q = R * 0.99 * v; return [cos(a) * q, level - 0.006 + 0.004 * v, sin(a) * q] }, { loop: true, flip: false, paint: (u, v) => m.root([0, 0, 0], UP).skin(0.5, 0.6).ink(deep, 1 - 0.25 * v).glow(glow, light * (0.4 + 0.6 * (1 - v)) * ctx.lit) })
     m.at(); surface(m, 64, 10, (u, v) => { const a = u * TAU, q = R * v; return [cos(a) * q, level + 0.0009 * smooth(0.9, 1, v) + 0.0003 * sin(v * 30 + sin(a * 3) * 2), sin(a) * q] }, { loop: true, glass: true, paint: (u, v) => m.root([0, 0, 0], UP).skin(0.72, 1).ink(c).glow(glow, 0.12 * ctx.lit) })
     for (let i = 0; i < ctx.count(eyes); i++) { const a = r.range(0, TAU), q = R * Math.sqrt(r.range(0.1, 0.92)), s = 0.001 + 0.0038 * r.next() ** 2; m.at(); nub(ctx, m, [cos(a) * q, level + 0.0002, sin(a) * q], UP, s, [[1, 0], [0.86, 0.12], [0.5, 0.2], [0, 0.23]], { sides: 12, ink: oil, light: 0.2, glow: oil, soft: 0.8, gloss: 1, glass: true }) }
@@ -81,6 +92,14 @@ export class Hands {
       m.at(); const pin = () => m.anchor(pts[0], UP); cord(ctx, m, pts, t => r0 * (wake ? 1.12 - 0.35 * smooth(0.8, 1, t) : 1), { sides: 8, cap: 'round', flat: flatten, twist: bands ? 5 : 0, pin, soft: 0.8, gloss: 0.95, phase: ph, sway: wake ? 0.014 : 0.0022, along: [0, 1], ink: (t, a) => ink(clamp(0.35 + 0.3 * sin(t * 40 + w) * (bands ? 1 : 0.3) + (wake ? 0.45 * smooth(0.7, 1, t) : 0))), light: t => light + (wake ? 0.75 * smooth(0.72, 1, t) : 0), glow })
       if (wake) { const e = pts[seg], d = norm(sub(e, pts[seg - 2])); m.at(); nub(ctx, m, mad(e, d, -r0), d, r0 * 1.35, [[0.6, 0], [1, 0.6], [0.9, 1.4], [0.4, 2], [0, 2.1]], { sides: 8, ink: ink(1), light: 0.9, glow, sway: 0.014, along: 1, phase: ph, pin }) }
     } })
+  }
+  /** Noodles that wind up out of a bowl, open at the top like a flower and fall over in curls, wet and dripping. */
+  column(x, z, y0, y1, { ink, glow, n = 30, r0 = 0.0025, wide = 0.034, waist = 0.012, flare = 0.034 } = {}) {
+    const { ctx, m, r } = this, N = round(n * (this.fine < 0.4 ? 0.6 : 1)), seg = ctx.k(74, 34), way = r.sign(); for (let i = 0; i < N; i++) {
+      const u = i / N, inn = i % 3 === 2, a0 = u * TAU + r.range(-0.08, 0.08), turns = 0.92 + r.range(-0.08, 0.08), up = 0.6 + r.range(-0.03, 0.03), H = (y1 - y0) * (inn ? 0.97 : 1) * r.range(0.95, 1.03), drop = (y1 - y0) * r.range(0.16, 0.62), w = r.range(0, 9), swell = r.range(0.85, 1.2), ph = r.next(), P = []
+      for (let k = 0; k <= seg; k++) { const t = k / seg; let q, y, a = a0 + way * TAU * turns * Math.min(t / up, 1.06); if (t < up) { const e = t / up, wv = waist * (inn ? 0.6 : 1); q = mix(wide, wv, smooth(0, 0.42, e)) + (flare * 0.8 - wv) * smooth(0.66, 1.02, e) ** 1.4; y = y0 - 0.012 * (1 - smooth(0, 0.12, e)) + H * e ** 1.12 } else { const e = (t - up) / (1 - up), th = e * (2.5 + 1.0 * (drop / (y1 - y0))); q = flare * 0.8 + flare * 0.62 * swell * sin(min(th, PI / 2)) + flare * 0.2 * swell * (1 - cos(max(0, th - PI / 2) * 1.8)) * 0.5; y = y0 + H + 0.011 * sin(min(th * 1.15, PI)) - drop * smooth(0.16, 1, e) ** 1.35; a += 0.55 * way * e } q *= 1 + 0.05 * sin(t * 13 + w); P.push([x + cos(a) * q + 0.0012 * sin(t * 17 + w), y, z + sin(a) * q + 0.0012 * cos(t * 15 + w)]) }
+      m.at(); const pin = () => m.anchor([x, y0, z], UP); cord(ctx, m, P, t => r0 * (1 + 0.1 * sin(t * 30 + w)) * (1 - 0.5 * smooth(0.86, 1, t)), { sides: 9, cap: 'round', pin, soft: 0.85, gloss: 0.98, phase: 0.3 + 0.1 * ph, sway: 0.012, along: [0, 1], ink: t => ink(clamp(0.28 + 0.3 * smooth(0.2, 0.7, t) + 0.14 * sin(t * 26 + w) + 0.25 * smooth(0.85, 1, t))), light: t => 0.02 + 0.9 * smooth(0.86, 1, t) ** 2, glow })
+      const e = P[seg]; m.at(); nub(ctx, m, mad(e, UP, r0 * 0.4), [0, -1, 0], r0 * 0.78, [[0.5, 0], [0.9, 0.7], [1.05, 1.7], [0.75, 2.6], [0, 3.1]], { sides: 8, ink: ink(1), light: 1, glow, sway: 0.012, along: 1, phase: 0.3 + 0.1 * ph, pin, soft: 0.9, gloss: 1 }) }
   }
   /** A flat wrapper of dark weed (or any leaf) as a wall round a roll. */
   wall(o, R, h, c, { sides = 40, thick = 0.0007 } = {}) { const { m } = this, s = this.r.range(0, 20), n = this.fine < 0.4 ? 20 : sides; m.at(); sheet(m, n, 6, (u, v) => { const a = u * TAU, q = R * (1 + 0.012 * noise(cos(a) * 5 + s, v * 7, sin(a) * 5) + 0.008 * sin(a * 26)); return [o[0] + cos(a) * q, o[1] + h * v * (1 + 0.02 * sin(a * 3 + s)), o[2] + sin(a) * q] }, thick, { loop: true, paint: (u, v, sd) => m.root(o, UP).skin(0.3, 0.45).ink(c(clamp(0.3 + 0.35 * noise(u * 30 + s, v * 8, 1) + (sd === 0 ? 0.3 : 0)))).glow() }) }
@@ -110,8 +129,8 @@ export class Hands {
   ball(p, s, { ink, light = 0, glow = null, glass = false, soft = 0.6, gloss = 1, nu = 10, nv = 7, tall = 1, relief = null } = {}) { const { m, ctx } = this; m.at(); surface(m, ctx.sides(nu), ctx.k(nv, 4), (u, v) => { const a = u * TAU, e = v * PI, d = [cos(a) * sin(e), -cos(e), sin(a) * sin(e)], k = s * (relief ? relief(d) : 1); return [p[0] + d[0] * k, p[1] + d[1] * k * tall, p[2] + d[2] * k] }, { loop: true, glass, paint: (u, v) => m.root(p, UP).skin(soft, gloss, glass ? 0.12 : 0).ink(typeof ink === 'function' ? ink(v) : ink, 0.75 + 0.25 * v).glow(glow, light * ctx.lit) }) }
   /** A small leaf or petal standing or lying at x, z. */
   sprig(x, z, L, { ink, vein, edge, open = 0.6, yaw = 0, w = W.oval, curl = 0.7, lit = 0.25, glow, rim = 0, lift = 0, sway = 0.12, ruffle = 0, soft = 0.7, fold = 0.2, y = null, veins = 6 } = {}) { const { ctx, m, tray } = this, o = [x, y ?? tray.at(x, z) + lift - 0.0006, z], d = add(mul(flat(yaw), sin(open)), [0, cos(open), 0]); m.at().bind(0, 0.3); leaf(ctx, m, aim(o, d), L, { w, veins, rows: 3, nu: 6, curl, ink, vein, edge, lit, glow, rim, sway, ruffle, soft, fold, gloss: 0.5, puff: 0.02 }); m.bind(0, 0.3).flex(0) }
-  /** Steam or scent. */
-  steam(p, h, o = {}) { const { ctx, m } = this; m.at().bind(0, 0.3).flex(0).glow(); wisp({ ...ctx, g: { ...ctx.g, scent: 0.7 } }, m, p, h, { swing: 0.1, light: 0.16, ...o }) }
+  /** Steam: only a note of where and how much. three/kitchen.js draws it as soft smoke; a mesh cannot. */
+  steam(p, h, { tint = [1, 1, 1], strength = 1 } = {}) { (this.vapour ??= []).push({ p, h, tint, strength }) }
   /** Spun sugar: threads thrown over a dome of radius R, standing on the plate. */
   spun(x, z, R, high, { ink, glow, n = 30, r0 = 0.0007 } = {}) {
     const { ctx, m, r, tray } = this, N = round(n * (this.fine < 0.4 ? 0.6 : 1)), Y = (X, Z) => { const q = min(1, ((X - x) ** 2 + (Z - z) ** 2) / (R * R)); return high * Math.sqrt(max(0, 1 - q)) }; for (let i = 0; i < N; i++) {

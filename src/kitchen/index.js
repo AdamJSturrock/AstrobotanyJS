@@ -14,6 +14,8 @@ import { FORMS as FIRST } from './forms.js'
 import { MORE } from './forms-more.js'
 import { forgetBits } from './bits.js'
 import { Hands, hues } from './make.js'
+import { lead, SCHEMES } from './scheme.js'
+export { SCHEMES }
 export { forgetBits }
 export { COOK, cut } from './bits.js'
 
@@ -49,14 +51,16 @@ export function resolveDish(ask = 1) {
     used.add(item.family); got[name] = item; order.push(name)
   }
   const says = { say: k => say(got[k]) }, cap = s => s.replace(/^./, c => c.toUpperCase())
-  return { kind: 'dish', seed, form, course: F.course, name: cap(F.title(says)), menu: [cap(F.title(says)), F.line(says)], vessel: { tone: r.fork('tone').weighted(TONES) }, slots: Object.fromEntries(order.map(k => [k, got[k].plant ? got[k] : got[k].id])) }
+  return { kind: 'dish', seed, form, course: F.course, name: cap(F.title(says)), menu: [cap(F.title(says)), F.line(says)], vessel: { tone: r.fork('tone').weighted(TONES) }, scheme: o.scheme ?? r.fork('scheme').int(0, SCHEMES.length - 1), slots: Object.fromEntries(order.map(k => [k, got[k].plant ? got[k] : got[k].id])) }
 }
+/** The part a slot plays in the colours, by what it asks of the pantry. A form may say otherwise: tones: { slot: 'accent' }. */
+const TONE = { grain: 'main', juicy: 'main', root: 'main', sweet: 'main', flesh: 'second', heart: 'second', round: 'second', egg: 'main', small: 'second', roe: 'accent', hot: 'accent', ringed: 'accent', leaf: 'leaf', nut: 'main', living: 'clay' }
 const { min } = Math
 /** The dish as one mesh. detail: 1 for a picture, 0.5 for a phone, 0.3 for a table full. */
 export function growDish(ask, { detail = 1 } = {}) {
-  const recipe = resolveDish(ask), F = FORMS[recipe.form], items = Object.fromEntries(Object.entries(recipe.slots).map(([k, id]) => [k, itemOf(id)])), H = Object.fromEntries(Object.entries(items).map(([k, i]) => [k, hues(i)])), first = Object.values(items)[0], host = plantOf(first); let hands
-  const d = grow({ family: 'vegtomato', seed: recipe.seed, palette: host.palette, hue: 0, skin: 'plain', genes: QUIET }, { detail, build(ctx, m) { hands = new Hands({ ...ctx, lit: 0.85, ground: () => 1, mark: c => c }, m, recipe); F.build(hands, { ...recipe, items, hues: H }) } })
-  d.genome = { ...d.genome, name: { common: recipe.name, latin: '' } }; d.dish = recipe; d.parts = hands.parts.map(p => ({ ...p, item: p.slot ? items[p.slot].id : null })); return d
+  const recipe = resolveDish(ask), F = FORMS[recipe.form], items = Object.fromEntries(Object.entries(recipe.slots).map(([k, id]) => [k, itemOf(id)])), plan = SCHEMES[recipe.scheme ?? 0], tones = Object.fromEntries(Object.keys(items).map(k => { const t = F.tones?.[k] ?? TONE[F.slots({ pick: r => r })[k]] ?? 'second'; return [k, [plan[t], t === 'main' ? 0.85 : 0.72]] })), tint = (h, [to, k]) => Object.fromEntries(Object.entries(h).map(([n, q]) => [n, { ...q, c: lead(q.c, n === 'glow' ? plan.light : to, k), dark: lead(q.dark, to, k), light: lead(q.light, n === 'glow' ? plan.light : to, k) }])), H = Object.fromEntries(Object.entries(items).map(([k, i]) => [k, tint(hues(i), tones[k])])), first = Object.values(items)[0], host = plantOf(first); let hands
+  const d = grow({ family: 'vegtomato', seed: recipe.seed, palette: host.palette, hue: 0, skin: 'plain', genes: QUIET }, { detail, build(ctx, m) { hands = new Hands({ ...ctx, lit: 0.85, ground: () => 1, mark: c => c }, m, recipe); Object.assign(hands, { items, tones, plan }); F.build(hands, { ...recipe, items, hues: H, plan }) } })
+  d.genome = { ...d.genome, name: { common: recipe.name, latin: '' } }; d.dish = recipe; d.vapour = hands.vapour ?? []; d.pools = hands.pools ?? []; d.scheme = plan; d.parts = hands.parts.map(p => ({ ...p, item: p.slot ? items[p.slot].id : null })); return d
 }
 // A dish keeps none of the moods and matters a plant draws at random: every dial at rest.
 const QUIET = { ...Object.fromEntries(Object.entries(GENES).map(([k, g]) => [k, g[2]])), iridescence: 0, restless: 0.35, shy: 0, run: 0.3, veins: 0, flash: 0 }
