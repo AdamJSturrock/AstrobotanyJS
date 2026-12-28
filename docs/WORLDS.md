@@ -19,12 +19,26 @@ renderer.setAnimationLoop(() => { world.update(camera, dt); renderer.render(scen
 
 world.setTime(0.8)                 // 0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset
 world.setWeather('snow', 0.6)      // any of world.plan.climate.weather suits the planet
-world.show('water', false)         // terrain, water, sky, plants, rocks, turf, weather
+world.show('water', false)         // terrain, water, sky, plants, rocks, turf, weather, effects, shells, door
 world.height(x, z)                 // the ground under a player
 world.stats()                      // triangles, draws and times, by part
 ```
 
-`parts: { plants: false, turf: false }` leaves a part out altogether: it is never built, so it costs nothing.
+`parts: { plants: false, turf: false }` leaves a part out altogether: it is never built, so it costs nothing. All are on unless you say so:
+
+| Part | What it is |
+| --- | --- |
+| `terrain`, `water`, `sky`, `plants`, `rocks`, `weather` | the world itself. `water` includes waterfalls |
+| `turf` | grass and tufts close by, in the ground's own colours |
+| `ground` | this planet's living ground within some twenty metres, baked beside the page |
+| `litter` | fallen leaves of the commonest tree, baked into the ground under the crowns (some trees have none to drop) |
+| `effects` | spores, embers, scent and drips from the plants nearest to you |
+| `shells` | shells along the shores, where the liquid is one that shells could live by |
+| `door` | a doorway tree on a trail. `world.on('door', seed => ...)` tells you when somebody walks through, and which world it leads to |
+
+Rain darkens and polishes the plants and the ground, snow settles on what faces up, and both wear off again.
+
+Plants are grown and grounds are baked in two workers, `src/world/worker.js`. A bundler that knows `new URL('...', import.meta.url)` finds it by itself; else say where it is with `worker: '/my/worker.js'`, or `worker: false` to do everything on the page.
 
 ## The plan
 
@@ -56,7 +70,8 @@ plan.chunk(cx, cz, level)
 
 1. A planet has one or two landforms (ridges, mesas, dunes, karst towers, craters, lava plates, ice floes, islands in a sea of cloud, ...). The middle is a valley you can walk and the land rises round it, with gaps, and two to four great shapes stand far out.
 2. Rain runs over the map: every point passes its water to its lowest way out, what gathers cuts a valley, hollows become lakes. A deep basin keeps a lake at its bottom.
-3. The arrival is chosen by looking round from ninety places: level and dry, water near by, something great on the horizon. Landmarks are set where they can be seen from there, and trails take the easiest way to them.
+3. Where a river comes down fast it drops in one go: `plan.falls` has every waterfall.
+4. The arrival is chosen by looking round from ninety places, as wide as an upright phone sees: ground at your feet, a gleam of water that does not fill the picture, land behind land. The first landmark is set to fill a good third of that view, a great tree stands to its other side, plants grow on both sides of your feet, and the first trail leads to the landmark. Two more trails take the easiest way to others; `plan.door` stands on one of them.
 
 ### Who lives where
 
@@ -83,18 +98,13 @@ exportWorldKit(plan)   // a ZIP: height.png (16 bit), height.raw, splat.png, ext
 
 - `createWorld({ ground })`: maps from the ground library, `{ flat, slope, low }`, take the place of the plain soil, rock and shore.
 - `plan.climate.liquid.id` names the liquid as the liquid library does.
-- `world.on('plant', (field, species, kind) => ...)` hands over every plant field as it is made, `world.on('grown', (species, left) => ...)` says how the growing goes.
+- `world.on('plant', (mesh, species, kind) => ...)` hands over every species as it is made: `kind.data` is its mesh data, `mesh` the copies drawn close by (its instances are the attributes `stand`, place and size, and `spin`, a quaternion), `world.on('grown', (species, left) => ...)` says how the growing goes.
 - `rootNetwork(plants, plan)` and forest colliders can use the plan as their terrain.
 
 ## What it costs
 
 `quality` is `'low'`, `'medium'`, `'high'` or your own numbers (`WORLD_QUALITY`). Drawn from the arrival with every plant grown, over a handful of seeds:
 
-| Quality | Triangles drawn | Draws |
-| --- | --- | --- |
-| `low`, upright phone screen, world 2 | 293,000, before grass was added to this setting | 71 |
-| `medium` | 196,000 to 520,000 | 81 to 109 |
-
-Making one takes, in processor time on one server core: 0.5 to 0.7 s for the plan, about 0.1 s for each 36 chunks, and 2.4 to 6 s to grow its 13 species, which happens one species at a time while you walk. Speed on a real phone has not been measured. The page lowers its own resolution when frames come slowly.
+(costs)
 
 `node tools/world-shots.mjs` takes pictures of worlds and walks one with the thumb stick; it needs Chrome but no graphics card.

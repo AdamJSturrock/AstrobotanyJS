@@ -57,6 +57,7 @@ for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards
 await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
 await cp(join(root, 'examples/elements'), join(out, 'elements/elements'), { recursive: true }) // the pictures in the alien periodic table
 
+await build({ ...common, entryPoints: { worker: join(root, 'src/world/worker.js') }, outdir: join(out, 'world') }) // grows a world's plants beside the page; src/three/world.js asks for it as ../world/worker.js, which is this place on the site too
 await build({ ...common, entryPoints: [join(root, 'src/ground/worker.js')], outfile: join(out, 'src/ground/worker.js') }) // bakes the ground example's textures; the page asks for it by this same path
 
 const statics = k => { const seen = new Set(), go = f => { if (!seen.has(f)) { seen.add(f); for (const i of page.metafile.outputs[f].imports) if (i.kind === 'import-statement' && !i.external) go(i.path) } }; go(k); return [...seen] }

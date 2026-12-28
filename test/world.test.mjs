@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { inflateSync } from 'node:zlib'
 import '../src/index.js'
+import { buffersIn, work } from '../src/world/grower.js'
 import { chunkMesh, CHUNK, createWorldPlan, exportWorldGLB, heightPNG, heightRAW, heightsOf, placements, ROW, splatOf, turnOf, waterMesh } from '../src/world/index.js'
 
 const SEEDS = [7, 11, 6], plans = new Map(), planOf = seed => plans.get(seed) ?? plans.set(seed, createWorldPlan({ seed, size: 512 })).get(seed)
@@ -87,3 +88,21 @@ test('a square of world as GLB reads back: land, plants and where they stand', (
 })
 
 test('names and sizes that make no sense are refused in plain words', () => { assert.throws(() => createWorldPlan({ planet: 'Nowhere' }), /Unknown planet/); assert.throws(() => createWorldPlan({ size: 10 }), /256 to 8192/) })
+
+test('the first view has ground at your feet, plants beside you and one great thing ahead', () => {
+  let framed = 0; const seeds = [2, 3, 4, 7, 8, 12, 16, 25]
+  for (const seed of seeds) {
+    const p = createWorldPlan({ seed }), { x, z, yaw } = p.spawn; let dry = 0, all = 0
+    for (let a = -0.5; a <= 0.5; a += 0.125) for (const d of [3, 5, 7, 9]) { const X = x + Math.cos(yaw + a) * d, Z = z + Math.sin(yaw + a) * d, w = p.water(X, Z); all++; if (w === null || w < p.height(X, Z)) dry++ }
+    assert.ok(dry / all > 0.7, `seed ${seed}: ${all - dry} of ${all} places before you are under water`); assert.ok(p.elders.filter(e => e.staged).length >= 6, `seed ${seed}: hardly a plant in front`)
+    const m = p.landmarks.find(q => q.first); if (m) { const d = Math.hypot(m.x - x, m.z - z), off = Math.abs(Math.atan2(Math.sin(Math.atan2(m.z - z, m.x - x) - yaw), Math.cos(Math.atan2(m.z - z, m.x - x) - yaw))); if (off < 0.2 && m.size / d > 0.2) framed++ }
+  }
+  assert.ok(framed >= seeds.length - 1, `${framed} of ${seeds.length} first views have their landmark`)
+})
+
+test('waterfalls drop, and the river goes on below them', () => { let n = 0; for (const seed of [2, 8, 16, 36]) for (const f of createWorldPlan({ seed }).falls) { n++; assert.ok(f.top - f.low > 2.5 && f.top - f.low < 13.5); assert.ok(Math.abs(Math.hypot(...f.dir) - 1) < 1e-6) } assert.ok(n > 5) })
+
+test('a worker\'s jobs give what the page would have made, and hand over their buffers', () => {
+  const s = planOf(7).species.find(q => q.layer === 2), a = work({ job: 'plant', genome: s.genome, detail: 0.1, near: 600, middle: 150, great: 0 }); assert.ok(a.near.triangles <= 660 && a.middle.triangles <= a.near.triangles); assert.ok(buffersIn(a).size > 10); const b = structuredClone(a, { transfer: [...buffersIn(a)].filter(q => q instanceof ArrayBuffer) }); assert.equal(b.near.count, b.near.position.length / 3); assert.equal(a.near.position.length, 0)
+  assert.throws(() => work({ job: 'dance' }), /No job/)
+})

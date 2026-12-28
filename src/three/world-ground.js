@@ -2,15 +2,24 @@
 // to its coarser neighbour (src/world/plan.js). What the ground is made of comes with each point; the exact line between two
 // kinds is drawn per pixel by the height of the stones in them, so moss fills the cracks first and snow lies on the ledges.
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, cameraViewMatrix, exp, float, Fn, mix, normalWorldGeometry, positionWorld, property, reflect, smoothstep, texture, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraPosition, cameraViewMatrix, exp, float, Fn, If, int, mix, normalWorldGeometry, positionWorld, property, reflect, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import { chunkMesh, CHUNK, QUADS, stitch, waterMesh } from '../world/plan.js'
 import { noiseMaps } from './world-air.js'
+import { groundTextures } from './ground.js'
 
 const col = h => { const c = new THREE.Color(h); return vec3(c.r, c.g, c.b) }
-/** The land's material, for chunks, arches and islands alike. maps: team ground's baked sets { flat, slope, low, patch }, each { size, colour, normal, ... }. */
-export function landMaterial(air, { maps = null } = {}) {
+/**
+ * The land's material, for chunks, arches and islands alike. sets: whether baked grounds may be laid in later with material.lay({ flat, slope, low, litter }):
+ * until then it shows its own noise, so the first picture never waits for them. plain: fewer looks at the pictures, for phones.
+ */
+export function landMaterial(air, { sets = false, plain = false } = {}) {
   const { uniforms: u, climate } = air, { soft, relief } = noiseMaps(), c = climate.colours, m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 })
-  const plug = maps && Object.fromEntries(['flat', 'slope', 'low'].filter(k => maps[k]).map(k => [k, pictures(maps[k])]))
+  // Baked grounds, four layers of one picture: flat, slope, low, litter. A single pixel stands in until they come.
+  const SLOTS = ['flat', 'slope', 'low', 'litter'], blank = () => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * 4 * 4 * 4).fill(128), 4, 4, 4); t.needsUpdate = true; return t }, on = SLOTS.map(() => uniform(0)), per = SLOTS.map(() => uniform(0.2)), ink = sets ? texture(blank()) : null, bump = sets ? texture(blank()) : null
+  m.lay = maps => {
+    const have = SLOTS.map(k => maps[k] ?? null), one = have.find(Boolean); if (!one || !sets) return; const { colour, normal, glow } = groundTextures(have.map(q => q ?? one), { anisotropy: plain ? 2 : 4 }); glow.dispose(); ink.value.dispose(); bump.value.dispose(); ink.value = colour; bump.value = normal
+    have.forEach((q, i) => { on[i].value = q ? 1 : 0; per[i].value = 1 / (q?.metres ?? 4) }); m.addEventListener('dispose', () => { colour.dispose(); normal.dispose() })
+  }
   const P = positionWorld, G = attribute('ground', 'vec4'), E = attribute('extra', 'vec4'), n = normalWorldGeometry
   // Two scales a turn apart, so the picture never lines up with itself; the far one also carries the colour of whole hillsides.
   const rough = property('float', 'landRough'), light = property('float', 'landLight'), facing = property('vec3', 'landFacing')
@@ -19,39 +28,49 @@ export function landMaterial(air, { maps = null } = {}) {
     const a = texture(soft, xz.div(7.3)).toVar(), b = texture(soft, turned.div(61)).toVar(), wide = texture(soft, turned.yx.div(290)).x.toVar()
     const fine = texture(relief, turned.div(2.3)).toVar(), broad = texture(relief, xz.div(13.7)).toVar()
     const sideX = texture(relief, P.zy.div(vec2(11.3, 15))).toVar(), sideZ = texture(relief, P.xy.div(vec2(11.3, 15))).toVar(), wx = n.x.abs().div(n.x.abs().add(n.z.abs()).max(0.001)).toVar(), side = mix(sideZ, sideX, wx).toVar()
+    // The baked grounds, only as near as they can be told apart: a walk away the land's own colours take over, and the far hills never pay for them.
+    const close = smoothstep(plain ? 26 : 44, plain ? 12 : 22, near).toVar(), flatInk = vec4(0).toVar(), rockInk = vec4(0).toVar(), lowInk = vec4(0).toVar(), leafInk = vec4(0).toVar(), tilt = vec2(0).toVar(), leaf = float(0).toVar()
+    if (sets) {
+      const gx = xz.dFdx().toVar(), gy = xz.dFdy().toVar(), wall = mix(P.xy, P.zy, wx.greaterThan(0.5).select(1, 0)).toVar(), hx = wall.dFdx().toVar(), hy = wall.dFdy().toVar(), get = (t, i, q, dx, dy) => t.sample(q.mul(per[i])).depth(int(i)).grad(dx.mul(per[i]), dy.mul(per[i]))
+      If(close.greaterThan(0.01), () => {
+        leaf.assign(smoothstep(0.95, 0.62, E.w.add(a.x.sub(0.5).mul(0.7))).mul(E.y.oneMinus()).mul(G.z.oneMinus()).mul(on[3]))
+        flatInk.assign(get(ink, 0, xz, gx, gy)); tilt.assign(get(bump, 0, xz, gx, gy).xy.mul(2).sub(1))
+        If(steep.greaterThan(0.02), () => { rockInk.assign(get(ink, 1, wall, hx, hy)) })
+        If(G.z.greaterThan(0.05), () => { lowInk.assign(get(ink, 2, xz, gx, gy)) })
+        If(leaf.greaterThan(0.02), () => { leafInk.assign(get(ink, 3, xz, gx, gy)); tilt.assign(mix(tilt, get(bump, 3, xz, gx, gy).xy.mul(2).sub(1), leaf)) })
+      })
+    }
     const h = mix(fine.z.mul(0.5).add(a.y.mul(0.5)), side.z, steep).toVar() // how high this pixel stands among its neighbours, 0..1
     const over = (w, k = 0.9, soften = 0.16) => smoothstep(0.5 - soften, 0.5 + soften, w.add(h.sub(0.5).mul(k)).add(b.y.sub(0.5).mul(0.35))).mul(smoothstep(0.02, 0.12, w))
     // Rock in beds, each with its own shade, bent by the land's own slow noise.
     const bed = P.y.div(19).add(b.x.mul(0.55)).add(wide.mul(0.8)).toVar(), beds = texture(soft, vec2(bed, 0.37)).x.mul(0.65).add(texture(soft, vec2(bed.mul(3.7), 0.71)).y.mul(0.45)).toVar()
     const rock = mix(col(c.rock2), col(c.rock), smoothstep(0.36, 0.68, beds)).mul(side.w.mul(0.75).add(0.45)).toVar()
     const ground = col(c.soil).mul(a.x.mul(0.7).add(fine.w.mul(0.55)).add(0.2)).mul(wide.mul(0.7).add(0.65)).toVar()
-    const k = plug?.flat; if (k) ground.assign(mix(texture(k.colour, xz.div(k.metres)).xyz, texture(k.colour, turned.div(k.metres * 2.7)).xyz, 0.4).mul(wide.mul(0.6).add(0.7)))
-    if (plug?.slope) { const s = plug.slope; rock.assign(mix(texture(s.colour, P.xy.div(s.metres)).xyz, texture(s.colour, P.zy.div(s.metres)).xyz, wx).mul(beds.mul(0.7).add(0.6))) }
-    const sand = plug?.low ? texture(plug.low.colour, xz.div(plug.low.metres)).xyz : col(c.sand).mul(a.y.mul(0.22).add(0.86)).mul(b.x.mul(0.3).add(0.85))
+    const lay = (base, q, i) => { if (sets) base.assign(mix(base, q.xyz.mul(wide.mul(0.5).add(0.78)), close.mul(on[i]).mul(0.9))) }; lay(ground, flatInk, 0); lay(rock, rockInk.mul(beds.mul(0.6).add(0.7)), 1)
+    const sand = col(c.sand).mul(a.y.mul(0.22).add(0.86)).mul(b.x.mul(0.3).add(0.85)).toVar(); lay(sand, lowInk, 2)
     ground.assign(mix(ground, sand, over(G.z, 0.5, 0.25)))
     // Green in two kinds that keep to their own patches, darker where it is deep.
-    const moss = mix(col(c.green), col(c.green2), smoothstep(0.38, 0.66, b.x.mul(0.7).add(a.x.mul(0.3)))).mul(a.y.mul(0.75).add(0.55)).mul(wide.mul(0.5).add(0.75)); ground.assign(mix(ground, moss, over(G.y, 0.7, 0.2)))
+    const moss = mix(col(c.green), col(c.green2), smoothstep(0.38, 0.66, b.x.mul(0.7).add(a.x.mul(0.3)))).mul(a.y.mul(0.75).add(0.55)).mul(wide.mul(0.5).add(0.75)).toVar(); if (sets) moss.assign(mix(moss, moss.mul(0.45).add(flatInk.xyz.mul(0.75)), close.mul(on[0]).mul(0.6))); ground.assign(mix(ground, moss, over(G.y, 0.7, 0.2)))
+    if (sets) ground.assign(mix(ground, leafInk.xyz, smoothstep(0.35, 0.65, leaf.add(leafInk.w.sub(0.5).mul(0.7))).mul(smoothstep(0.02, 0.2, leaf)).mul(close)))
     ground.assign(mix(ground, col(c.soil).mul(1.25).add(col(c.sand).mul(0.3)).mul(a.x.mul(0.35).add(0.75)), over(E.y, 0.6, 0.22).mul(0.85)))
-    const stone = over(G.x.max(steep.mul(0.9)), 0.8, 0.14).toVar(), snow = over(G.w.mul(up.mul(0.35).add(0.72)), 0.75, 0.13).toVar(); ground.assign(mix(ground, rock, stone)); ground.assign(mix(ground, col(c.snow).mul(a.x.mul(0.12).add(0.9)), snow))
-    const wet = E.x.mul(snow.oneMinus()).toVar(); ground.mulAssign(mix(1, 0.52, wet)); ground.mulAssign(mix(0.5, 1, E.w))
+    const stone = over(G.x.max(steep.mul(0.9)), 0.8, 0.14).toVar(), snow = over(G.w.max(u.snowed.mul(smoothstep(0.5, 0.85, up)).mul(E.x.oneMinus())).mul(up.mul(0.35).add(0.72)), 0.75, 0.13).toVar(); ground.assign(mix(ground, rock, stone)); ground.assign(mix(ground, col(c.snow).mul(a.x.mul(0.12).add(0.9)), snow))
+    const wet = E.x.max(u.wet.mul(smoothstep(0.75, 0.35, h).mul(0.55).add(0.35))).mul(snow.oneMinus()).toVar(); ground.mulAssign(mix(1, 0.52, wet)); ground.mulAssign(mix(0.5, 1, E.w))
     // Light in the cracks: lava where it is hot, something living where it is not.
     const crack = smoothstep(0.86, 0.985, texture(soft, turned.div(16.7)).z).mul(smoothstep(0.35, 0.75, E.z.add(b.x.sub(0.5)))).mul(snow.oneMinus()).toVar()
     rough.assign(mix(mix(0.96, 0.84, stone), 0.34, wet).sub(snow.mul(0.25))); light.assign(crack)
     // Which way the surface faces: broken stone on steep ground, small stuff on the flat, softened by snow and growth.
-    const calm = mix(1, 0.4, snow).mul(mix(1, 0.6, G.y)).mul(smoothstep(0.3, 0.72, b.x.mul(0.6).add(a.x.mul(0.45))).mul(1.1).add(0.2)).toVar(), detail = smoothstep(70, 12, near).toVar(), f = fine.xy.mul(2).sub(1).mul(detail).mul(0.55).add(broad.xy.mul(2).sub(1).mul(0.4)).mul(calm).toVar(), sx = sideX.xy.mul(2).sub(1), sz = sideZ.xy.mul(2).sub(1)
+    const calm = mix(1, 0.4, snow).mul(mix(1, 0.6, G.y)).mul(smoothstep(0.3, 0.72, b.x.mul(0.6).add(a.x.mul(0.45))).mul(1.1).add(0.2)).toVar(), detail = smoothstep(70, 12, near).toVar(), f = fine.xy.mul(2).sub(1).mul(detail).mul(0.55).add(broad.xy.mul(2).sub(1).mul(0.4)).mul(calm).toVar(); if (sets) f.assign(mix(f, tilt.mul(vec2(1, -1)).mul(0.8).mul(snow.mul(0.7).oneMinus()), close.mul(on[0]).mul(0.8))); const sx = sideX.xy.mul(2).sub(1), sz = sideZ.xy.mul(2).sub(1)
     const bumped = n.add(vec3(f.x, 0, f.y).mul(steep.oneMinus())).add(vec3(0, sx.y, sx.x).mul(wx).add(vec3(sz.x, sz.y, 0).mul(wx.oneMinus())).mul(steep).mul(smoothstep(0.28, 0.7, a.x.mul(0.35).add(beds.mul(0.75))).mul(0.8).add(0.18))).normalize(); facing.assign(cameraViewMatrix.mul(vec4(bumped, 0)).xyz); return ground
   })
     m.colorNode = vec4(seen(), 1); m.normalNode = Fn(() => facing.normalize())(); m.roughnessNode = rough; m.emissiveNode = col(c.crack).mul(light).mul(climate.liquid?.kind === 'lava' ? 3.2 : mix(0.12, 1.6, u.day.oneMinus())); m.name = 'land'; return m
 }
-/** A baked ground set as textures. */
-function pictures(k) { const t = new THREE.DataTexture(k.colour, k.size, k.size); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return { colour: t, metres: k.recipe?.size ?? k.metres ?? 4 } }
 
 /** The liquid's material: clear water, ice, lava, or a sea of cloud. */
 export function liquidMaterial(air) {
   const { uniforms: u, climate, skyAt } = air, L = climate.liquid, { soft, relief } = noiseMaps(), m = new THREE.MeshBasicNodeMaterial({ transparent: !L.soft && L.kind !== 'lava', depthWrite: true }), D = attribute('data', 'vec3'), P = positionWorld, t = u.time, c = climate.colours
   const lit = u.sunColor.mul(u.light).mul(0.75).add(mix(u.zenith, u.horizon, 0.6).mul(0.85)) // the light that falls on it
   const look = Fn(() => {
-    const xz = P.xz.toVar(), eye = cameraPosition.sub(P).toVar(), far = eye.length().toVar(), v = eye.div(far).toVar(), run = D.yz.toVar(), running = run.length().toVar(), depth = D.x.toVar(), wind = u.wind
+    const xz = P.xz.toVar(), steepness = smoothstep(0.93, 0.7, normalWorldGeometry.y).toVar(), eye = cameraPosition.sub(P).toVar(), far = eye.length().toVar(), v = eye.div(far).toVar(), run = D.yz.toVar(), running = run.length().toVar(), depth = D.x.toVar(), wind = u.wind
     if (L.soft) {
       const drift = wind.mul(t.mul(1.1)), a = texture(soft, xz.add(drift).div(170)).x, b = texture(soft, xz.add(drift.mul(1.7)).div(47)).x, s = texture(soft, xz.add(drift).add(u.sun.xz.mul(14)).div(170)).x, puff = a.mul(0.7).add(b.mul(0.35)), shade = a.sub(s).mul(3).add(puff.mul(0.8)).add(0.25).clamp(0, 1.25)
       return vec4(mix(u.horizon.mul(0.62), mix(u.horizon, vec3(1), 0.45).mul(mix(vec3(1), col(L.color), climate.form === 'skyisles' ? 0 : 0.6)).mul(u.day.mul(0.75).add(0.25)), shade).add(u.glow.mul(u.dusk).mul(shade).mul(0.35)), 1)
@@ -71,7 +90,9 @@ export function liquidMaterial(air) {
     if (L.frozen) { const crack = smoothstep(0.88, 0.985, texture(soft, xz.div(23)).z).add(smoothstep(0.9, 0.99, texture(soft, xz.yx.div(9)).z).mul(0.5)), frost = smoothstep(0.42, 0.7, texture(soft, xz.div(31)).x.mul(0.6).add(texture(soft, xz.div(6.1)).y.mul(0.4))); body.assign(mix(body, col(L.color).mul(lit).mul(1.2), crack.mul(0.8).clamp(0, 1))); body.assign(mix(body, col(c.snow).mul(lit).mul(0.95), frost.mul(0.85))); return vec4(mix(body, mirror, fres.mul(0.8).mul(frost.oneMinus())).add(u.sunColor.mul(glint).mul(frost.oneMinus())), 1) }
     // Foam: a lace that comes and goes at the edge, and streaks where a river runs.
     const lace = texture(soft, xz.sub(go.mul(t.mul(0.8))).div(3.1)).y.mul(0.6).add(texture(soft, xz.add(wind.mul(t.mul(0.2))).div(1.3)).x.mul(0.4)).toVar(), beat = t.mul(0.7).add(texture(soft, xz.div(40)).x.mul(9)).sin().mul(0.06), edge = smoothstep(0.34, 0, depth.add(beat)).mul(L.waves > 0.3 ? 1 : 0.4), foam = smoothstep(0.62, 0.42, lace.add(edge.oneMinus().mul(0.42)).sub(running.mul(0.05))).mul(smoothstep(140, 40, far)).toVar()
-    const out = mix(body, mirror, fres).add(u.sunColor.mul(glint)); return vec4(mix(out, col(L.foam).mul(lit).mul(0.95), foam.mul(0.75)), alpha.max(foam.mul(0.8)).mul(smoothstep(-0.02, 0.09, depth)))
+    // White where it falls, and streaks of it carried on below.
+    const rush = smoothstep(0.35, 0.75, texture(soft, vec2(xz.dot(vec2(run.y.negate(), run.x)).div(2.1), xz.dot(run).sub(t.mul(5)).div(11))).y.add(steepness.mul(0.35)).sub(0.12)).mul(steepness.max(smoothstep(0.55, 1, running).mul(0.16)));
+    const out = mix(body, mirror, fres).add(u.sunColor.mul(glint)); return vec4(mix(out, col(L.foam).mul(lit).mul(0.95), foam.mul(0.75).max(rush)), alpha.max(foam.mul(0.8)).max(rush).mul(smoothstep(-0.02, 0.09, depth)))
   })()
   m.colorNode = look.xyz; m.opacityNode = look.w; m.name = L.name; return m
 }
@@ -115,5 +136,7 @@ export function createLand(plan, materials, { levels = 6, split = 1.45, quads = 
     let same = next.size === shown.size; if (same) for (const k of next.keys()) if (!shown.has(k)) { same = false; break } if (!same) show(next)
     if (all.size > 420) for (const n of [...all.values()].sort((a, b) => a.used - b.used)) { if (all.size <= 320 || n.used === clock) break; if (n.c.level < levels) drop(n) } return missing.length
   }
-  return { land, water, update, levelAt: (x, z) => levelAt(shown, x, z), stats: () => { let t = 0, w = 0; for (const n of shown.values()) { t += n.triangles; w += n.water?.userData.triangles ?? 0 } return { chunks: shown.size, triangles: t, water: w, ms: Math.round(ms), built } }, dispose() { for (const n of [...all.values()]) drop(n) } }
+  /** Whether there is a picture without holes: every wide square, and the fine ones for a stone's throw round the camera. */
+  function whole(camera) { const { x, z } = camera.position; for (let j = -reach; j < reach; j++) for (let i = -reach; i < reach; i++) if (!all.has(id(i, j, levels))) return false; return levelAt(shown, x, z) === 0 && [[20, 0], [-20, 0], [0, 20], [0, -20]].every(([a, b]) => levelAt(shown, x + a, z + b) <= 1) }
+  return { land, water, whole, update, levelAt: (x, z) => levelAt(shown, x, z), stats: () => { let t = 0, w = 0; for (const n of shown.values()) { t += n.triangles; w += n.water?.userData.triangles ?? 0 } return { chunks: shown.size, triangles: t, water: w, ms: Math.round(ms), built } }, dispose() { for (const n of [...all.values()]) drop(n) } }
 }

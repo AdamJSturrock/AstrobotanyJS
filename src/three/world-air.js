@@ -31,6 +31,7 @@ export function createAir(climate) {
   const k = climate.sky, u = {
     sun: uniform(V().set(0.4, 0.6, 0.3)), sunColor: uniform(C(climate.star.color)), light: uniform(1), day: uniform(1), zenith: uniform(C(k.zenith)), horizon: uniform(C(k.horizon)), glow: uniform(C(k.dusk)), dusk: uniform(0), moon: uniform(V().set(-0.4, 0.5, 0.2)),
     haze: uniform(0.002), low: uniform(0.02), base: uniform(0), clouds: uniform(k.clouds), wind: uniform(new THREE.Vector2(Math.cos(climate.wind.angle), Math.sin(climate.wind.angle))), storm: uniform(0), gloom: uniform(C(k.horizon)), time: flora.time,
+    /** How wet the ground and the plants are, and how much fresh snow lies on them, 0..1. */ wet: uniform(0), snowed: uniform(0),
   }
   /** The sky's colour in a direction, without its clouds and stars: the haze, reflections and the dome all ask this one. */
   const skyAt = Fn(([d]) => {

@@ -233,7 +233,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const hyper = attribute('hyper', 'vec4'), spin4 = plant('hyper', 0), eye = plant('eye', 1)
   // Each copy keeps its own time: in the vertex stage directly, in the pixel stage handed down. Touch and footsteps keep the world's.
   const ownNow = copy ? world.time.add(copy.phase) : varied(v => world.time.add(v.x.mul(VARY.seconds)), world.time)
-  const nowLit = copy ? world.time.add(varying(copy.phase)) : ownNow, now = nowLit, touchy = !copy || copy.touch === true
+  const packed = copy && !four, nowLit = copy ? world.time.add(packed ? varyingProperty('vec4', 'vLive').w : varying(copy.phase)) : ownNow, now = nowLit, touchy = !copy || copy.touch === true
 
   // Touch: touching(), recoil(), flick(), bristle() and cower() of src/motion.js. All in the plant's own space: the hand is taken
   // into each copy's frame, so each plant of a field feels it where it stands.
@@ -262,7 +262,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
     const gain = ss(0.5, 0.75, sense), feet = Fn(() => { const sum = float(0).toVar(); If(gain.greaterThan(0), () => { Loop(STEPS, ({ i }) => { const s = steps.element(i), S = local(vec3(s.x, 0, s.y)); sum.assign(sum.max(s.w.mul(ss(R.mul(1.6), R.mul(0.4), S.xz.length())).mul(flinchNode(world.time.sub(s.z).sub(wave.mul(bind.x)), float(0))))) }) }); return sum.mul(gain) })
     const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
     const p = positionLocal.toVar(), acts = play?.vertex(hyper, box, height) // what this plant is doing now, and how grown this vertex's organ is
-    live.assign(vec4(0, 0, 1, 0))
+    live.assign(vec4(0, 0, 1, packed ? copy.phase : 0)) // a copy's own time rides in the free fourth place
     // Animated falling leaves: detach from canopy pivot, spiral/tumble/flutter down to litter, settle and fade, then loop.
     If(isFall.greaterThan(0.5), () => {
       const launch = pivot, land = rise.xyz.mul(box), loc = positionGeometry.sub(land)

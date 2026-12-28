@@ -58,24 +58,24 @@ let renderer; try { renderer = new THREE.WebGPURenderer({ canvas, antialias: tru
 document.body.prepend(canvas); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; if (ask.has('clean')) document.body.classList.add('clean')
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.12, 3200), eye = { yaw: 0, tilt: 0.03, x: 0, z: 0, y: 0, high: 0 }
 let world = null, seed = clamp(Math.round(+ask.get('seed') || 0), 0, 1e9) || 1 + Math.floor(Math.random() * 99999), quality = ask.get('quality') ?? (touch ? 'low' : 'medium'), hour = ask.has('time') ? +ask.get('time') : 0.36, goal = hour, sharp = 1, pipeline = null, busy = false
-const off = new Set((ask.get('off') ?? '').split(',').filter(Boolean)), WORDS = { clear: 'Clear', rain: 'Rain', storm: 'Storm', mist: 'Mist', snow: 'Snow', ash: 'Falling ash', embers: 'Embers', dust: 'Dust', spores: 'Spores' }, PARTS = { terrain: 'Land', water: 'Water', sky: 'Sky', plants: 'Plants', rocks: 'Stones', turf: 'Grass', weather: 'Weather' }
+const off = new Set((ask.get('off') ?? '').split(',').filter(Boolean)), WORDS = { clear: 'Clear', rain: 'Rain', storm: 'Storm', mist: 'Mist', snow: 'Snow', ash: 'Falling ash', embers: 'Embers', dust: 'Dust', spores: 'Spores' }, PARTS = { terrain: 'Land', water: 'Water', sky: 'Sky', plants: 'Plants', rocks: 'Stones', turf: 'Grass', weather: 'Weather', ground: 'Living ground', litter: 'Fallen leaves', effects: 'Spores and embers', shells: 'Shells', door: 'Door' }
 const KIND = { earth: 'mild world', jungle: 'jungle world', ocean: 'island world', desert: 'desert world', ice: 'ice world', lava: 'lava world', rock: 'bare world', gas: 'world of islands in cloud', neptune: 'world of islands in cloud', cloud: 'world of islands in cloud' }
 
 const link = () => { const u = new URL(location.href); u.search = ''; u.searchParams.set('seed', seed); if (Math.abs(goal - 0.36) > 0.01) u.searchParams.set('time', goal.toFixed(3)); if (off.size) u.searchParams.set('off', [...off].join()); return u.href }
 let hush; const say = (text, s = 5) => { $('say').textContent = text; $('say').hidden = false; $('say').style.opacity = 1; clearTimeout(hush); hush = setTimeout(() => { $('say').style.opacity = 0 }, s * 1000) }
-function fit() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'low' ? 1.4 : 2) * sharp); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix() }
+function fit() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'low' ? 1.5 : 2) * sharp); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix() }
 addEventListener('resize', fit)
 
 async function open(n, { keep = false } = {}) {
   if (busy) return; busy = true; seed = n; veil.classList.remove('off'); veil.style.setProperty('--done', 0.05); $('name').querySelector('b').textContent = ''; await new Promise(r => setTimeout(r, 60))
   world?.dispose(); pipeline = null; renderer.shadowMap.enabled = quality !== 'low'; renderer.shadowMap.type = THREE.PCFShadowMap; fit()
-  const weather = keep ? world.weather : ask.get('weather') ?? 'clear', plan = keep ? world.plan : null; window.eye = eye; world = createWorld({ seed, plan, renderer, scene, quality, time: hour, weather, parts: Object.fromEntries([...off].map(k => [k, false])) }); window.world = world
+  const weather = keep ? world.weather : ask.get('weather') ?? 'clear', plan = keep ? world.plan : null; window.eye = eye; world = createWorld({ seed, plan, renderer, scene, quality, time: hour, weather, parts: Object.fromEntries([...off].map(k => [k, false])) }); window.world = world; world.on('door', to => { say('Through the door…', 3); open(to) })
   const p = world.plan, s = p.spawn; if (!keep) { Object.assign(eye, { x: s.x, z: s.z, yaw: s.yaw, tilt: 0.04, y: s.y, high: 0 }); if (ask.has('turn')) eye.yaw += +ask.get('turn'); if (ask.has('up')) eye.high = +ask.get('up'); if (ask.has('ahead')) { eye.x += Math.cos(s.yaw) * +ask.get('ahead'); eye.z += Math.sin(s.yaw) * +ask.get('ahead') } if (ask.has('tilt')) eye.tilt = +ask.get('tilt') } stand(0)
   await world.ready(camera, d => veil.style.setProperty('--done', 0.1 + d * 0.9)); if (ask.has('clean') || ask.has('settle')) await world.settle(camera)
   if (quality !== 'low') { pipeline = new THREE.RenderPipeline(renderer); const view = pass(scene, camera, { samples: 4 }); view.setMRT(mrt({ output, emissive })); pipeline.outputNode = view.getTextureNode('output').add(bloom(view.getTextureNode('emissive'), 0.5, 0.55, 0)) }
   $('name').querySelector('b').textContent = p.name; const star = p.planet.starTemperature, l = p.climate.liquid; $('name').querySelector('span').textContent = p.planet.type ? p.about : `A ${KIND[p.planet.surface] ?? 'strange world'} under a ${star < 3700 ? 'red' : star < 5200 ? 'orange' : star < 6500 ? 'yellow' : star < 8500 ? 'white' : 'blue'} star`
   $('weather').replaceChildren(...p.climate.weather.map(w => new Option(WORDS[w], w))); $('weather').value = world.weather; $('quality').value = quality; $('time').value = goal
-  $('parts').replaceChildren(...Object.entries(PARTS).filter(([k]) => world.parts[k] || off.has(k)).map(([k, name]) => { const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', !off.has(k)); b.onclick = () => { if (off.has(k)) { off.delete(k); if (world.parts[k]) world.show(k, true); else open(seed, { keep: true }) } else { off.add(k); world.show(k, false) } b.setAttribute('aria-pressed', !off.has(k)); history.replaceState(null, '', link()) }; return b }))
+  $('parts').replaceChildren(...Object.entries(PARTS).filter(([k]) => world.parts[k] || off.has(k) || k === 'ground' || k === 'litter').map(([k, name]) => { const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', !off.has(k)); b.onclick = () => { if (off.has(k)) { off.delete(k); if (world.parts[k]) world.show(k, true); else open(seed, { keep: true }) } else { off.add(k); if (world.parts[k]) world.show(k, false); else open(seed, { keep: true }) } b.setAttribute('aria-pressed', !off.has(k)); history.replaceState(null, '', link()) }; return b }))
   history.replaceState(null, '', ask.has('clean') ? location.href : link()); veil.classList.add('off'); busy = false; if (!keep) say(touch ? 'Walk with the stick, drag to look round.' : 'W A S D to walk, drag to look round, Shift to run.', 6)
 }
 
@@ -105,13 +105,13 @@ $('save').onclick = async e => { const b = e.currentTarget; b.disabled = true; b
 const facts = () => { const s = world.stats(), p = world.plan; $('facts').textContent = `World ${seed}. ${p.landmarks.length} landmarks, ${s.plants.species} species, ${s.plants.copies.toLocaleString('en')} plants in view. ${Math.round((s.plants.triangles + s.land.triangles + s.land.water + s.turf + s.landmarks) / 1000).toLocaleString('en')} thousand triangles, ${renderer.info.render.drawCalls} draws.` }
 
 await open(seed)
-let last = performance.now(), slow = 0, frames = 0, settled = 0
+let last = performance.now(), slow = 1 / 60, easy = 0, frames = 0, settled = 0
 renderer.setAnimationLoop(() => {
   const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t; if (busy) return
   if (Math.abs(hour - goal) > 0.001) { const d = ((goal - hour + 1.5) % 1) - 0.5; hour += d * (1 - Math.exp(-dt * 1.4)); world.setTime(hour) } // night falls, it is not switched on
   walk(dt); stand(dt); world.update(camera, dt); if (pipeline) pipeline.render(); else renderer.render(scene, camera)
   // A phone that cannot keep up gets fewer pixels, not fewer frames. Only judged once the plants have grown.
-  if (!world.stats().toGrow) { slow = slow * 0.95 + dt * 0.05; if (++frames % 90 === 0 && !ask.has('clean')) { if (slow > 1 / 36 && sharp > 0.6) { sharp *= 0.85; fit() } else if (slow < 1 / 57 && sharp < 1) { sharp = Math.min(1, sharp * 1.1); fit() } } if (++settled === 12) { window.done = { ...world.stats(), draws: renderer.info.render.drawCalls, tris: renderer.info.render.triangles } } }
+  if (!world.stats().toGrow) { slow = slow * 0.93 + dt * 0.07; if (++frames % 45 === 0 && !ask.has('clean')) { if (slow > 1 / 40 && sharp > 0.55) { sharp = Math.max(0.55, sharp * Math.max(0.72, Math.sqrt((1 / 45) / slow))); fit(); easy = 0 } else if (slow < 1 / 57 && sharp < 1 && ++easy > 6) { sharp = Math.min(1, sharp * 1.12); fit(); easy = 0 } } if (++settled === 3) { window.ready = window.done = { ...world.stats(), draws: renderer.info.render.drawCalls, tris: renderer.info.render.triangles } } }
 })
 </script>
 </body>
