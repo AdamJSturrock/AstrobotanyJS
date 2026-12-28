@@ -95,7 +95,9 @@ export function createGorge(g, { mirror = true, shafts = true, halos = true } = 
   // ---- moss
   for (const K of g.carpets) { const c0 = V3(K.colours[0]), c1 = V3(K.colours[1]), grown = uniform(1), m = basic({ side: THREE.DoubleSide }), tip = varying(attribute('tip', 'float')), way = varying(attribute('way', 'vec4')), at = varying(attribute('at', 'vec4').xyz), point = mossPoint(grown); m.positionNode = Fn(() => { const a = attribute('at', 'vec4').xyz; vLight.assign(lightAt(a.add(attribute('way', 'vec4').xyz.mul(0.3)))); return point })()
     m.colorNode = Fn(() => { const lob = soft(at.xz.mul(0.3).add(at.y.mul(0.17))).x, col = mix(c0, c1.mul(1.12), tip.mul(0.55).add(lob.mul(0.75)).sub(0.2).saturate()).mul(tip.mul(0.75).add(0.38)); return shade('moss', col, way.xyz.normalize(), float(0.05), c.glow.mul(way.w.greaterThan(K.lit).select(1, 0)).mul(tip).mul(0.8)) })()
-    const mesh = new THREE.Mesh(mossGeometry(K.sites, K.tuft), m); mesh.frustumCulled = false; mesh.layers.set(SMALL); mesh.name = K.kind; group.add(mesh) }
+    // In stretches, like the plants: what is behind you is not drawn.
+    const parts = new Map(), S4 = K.sites; for (let i = 0; i < S4.count; i++) { const k = Math.floor(S4.at[i * 4 + 2] / 8.5); (parts.get(k) ?? parts.set(k, []).get(k)).push(i) }
+    for (const list of parts.values()) { const at = new Float32Array(list.length * 4), way = new Float32Array(list.length * 4), box = new THREE.Box3(), v = new THREE.Vector3(); list.forEach((i, j) => { at.set(S4.at.subarray(i * 4, i * 4 + 4), j * 4); way.set(S4.way.subarray(i * 4, i * 4 + 4), j * 4); box.expandByPoint(v.fromArray(S4.at, i * 4)) }); const geo = mossGeometry({ at, way, count: list.length }, K.tuft); geo.boundingSphere = box.expandByScalar(0.4).getBoundingSphere(new THREE.Sphere()); const mesh = new THREE.Mesh(geo, m); mesh.layers.set(SMALL); mesh.name = K.kind; group.add(mesh) } }
 
   // ---- the river and its falls
   const flow = fallOf(F), run = time.mul(flow.speed)
