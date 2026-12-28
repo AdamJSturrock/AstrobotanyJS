@@ -50,7 +50,7 @@ await build({ ...common, entryPoints: { grove: join(root, 'grove/grove.js') }, o
 const growerNextDoor = { name: 'grower-next-door', setup(b) { b.onLoad({ filter: /[\\/]studio[\\/]growers\.js$/ }, async ({ path }) => ({ contents: (await readFile(path, 'utf8')).replace("'./grower.js'", "'../studio/grower.js'"), loader: 'js' })) } }
 for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards', 'twins', 'bleed', 'magic', 'ninja', 'leaves', 'elements', 'ground', 'slice', 'pantry', 'cut', 'afflict', 'world', 'dimensions', 'holo']) {
   const src = await readFile(join(root, `examples/${name}.html`), 'utf8'), code = /<script type="module">([\s\S]*?)<\/script>/.exec(src)[1]
-  await build({ ...common, stdin: { contents: code.replace('../src/slice-worker.js', './slice-worker.js'), resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: ['twins', 'pantry'].includes(name) ? [oneThree, growerNextDoor, plants.page('../studio/')] : [oneThree] }) // twins grows its plants in the Studio's worker, a family at a time
+  await build({ ...common, stdin: { contents: code.replace('../src/slice-worker.js', './slice-worker.js'), resolveDir: join(root, 'examples'), loader: 'js' }, ...(name === 'cut' ? { outdir: join(out, name), entryNames: name, chunkNames: 'part-[hash]', splitting: true } : { outfile: join(out, name, `${name}.js`) }), plugins: ['twins', 'pantry'].includes(name) ? [oneThree, growerNextDoor, plants.page('../studio/')] : [oneThree] }) // twins grows its plants in the Studio's worker, a family at a time; cut fetches what lives in its jelly, and the pantry, only when asked
   await writeFile(join(out, name, 'index.html'), src.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module" src="${name}.js"></script>`))
   // An example with a folder of its own (examples/<name>/): its pictures, and its worker as a second file beside the page's script.
   if (name === 'slice') await build({ ...common, entryPoints: { 'slice-worker': join(root, 'src/slice-worker.js') }, outdir: join(out, name) }) // it cuts off the main thread; the page asks for it beside itself
@@ -59,6 +59,7 @@ for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards
 await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
 await cp(join(root, 'examples/elements'), join(out, 'elements/elements'), { recursive: true }) // the pictures in the alien periodic table
 
+await build({ ...common, entryPoints: { worker: join(root, 'src/world/worker.js') }, outdir: join(out, 'world') }) // grows a world's plants beside the page; src/three/world.js asks for it as ../world/worker.js, which is this place on the site too
 await build({ ...common, entryPoints: [join(root, 'src/ground/worker.js')], outfile: join(out, 'src/ground/worker.js') }) // bakes the ground example's textures; the page asks for it by this same path
 
 // Every file a script asks for beside itself (its worker, a picture) must be on the site, or the page would open and never do anything.

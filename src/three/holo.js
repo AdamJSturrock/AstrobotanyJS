@@ -297,7 +297,7 @@ function takeOff(object, { seconds = 0, from = 'nothing' } = {}) {
   }
   const age = object.userData.plant?.age; undress(object)
   // It may have grown up, or been made young, while it was a hologram.
-  if (age !== undefined && Array.isArray(object.material) && !object.userData.play && OWN.every(k => object.geometry.attributes[k])) object.material = plantMaterials(age < 1)
+  if (age !== undefined && Array.isArray(object.material) && !object.userData.play && OWN.every(k => object.geometry.attributes[k])) object.material = wardrobe.get(object.geometry)?.of(age < 1) ?? plantMaterials(age < 1, object.userData.plant.fourth?.o.view)
   return object
 }
 wire('hologram', (plant, v) => { const o = typeof v === 'string' ? { look: v } : v === true ? {} : v; setHologram(plant, o.look ?? 'auto', o) })
