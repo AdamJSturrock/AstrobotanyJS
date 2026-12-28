@@ -10,8 +10,8 @@ import { rootless } from '../src/motion.js'
 import { STATES, tears } from '../tools/tears.mjs'
 
 /** The first editions at seed 7, detail 0.2, as they were before this file (main at b7e76883), printed on Node 22: other versions round a sine now and then. */
-const WAS = { plumepalm: '2be1f2496183', paddlefire: 'fa39515b3d7d', fanwood: 'ca376289e0a1', wheelwood: '2bdcba382e34', wingseed: 'cc5e77bb8d27', inkpalm: '873ddc1e3067', razorpalm: 'dba97153ab71', ribcolumn: '1865607ee59e', crystalturf: '4439a857fff4', coilfern: 'e76778e7aaa4', foldfern: 'eaa58858ecc1', bladefan: '6c9ca84e10c9' }
-const IDS = 'plumepalm paddlefire fanwood wheelwood wingseed inkpalm razorpalm ribcolumn crystalturf coilfern foldfern bladefan'.split(' ')
+const WAS = { plumepalm: '2be1f2496183', paddlefire: 'fa39515b3d7d', fanwood: 'ca376289e0a1', wheelwood: '2bdcba382e34', wingseed: 'cc5e77bb8d27', inkpalm: '873ddc1e3067', razorpalm: 'dba97153ab71', ribcolumn: '1865607ee59e', crystalturf: '4439a857fff4', coilfern: 'e76778e7aaa4', foldfern: 'eaa58858ecc1', bladefan: '6c9ca84e10c9', sawgrass: '65d58dc65298', glassgrass: '78fd54efcfbe', spiretower: '50f232e40f1a', sporeglobe: 'a687e38f8c2e', starbloom: 'b7c42cdf763b', veilpoppy: '7f1961129d4e', spiralrose: '54f156e68b15', leafhand: 'ea64fca72f43', gillcap: '8a1ae5dd3607', skyvine: '7ba7b3a08d10', beetleleaf: '09ae27107563', ringwalk: '01a6b775076c' }
+const IDS = 'plumepalm paddlefire fanwood wheelwood wingseed inkpalm razorpalm ribcolumn crystalturf coilfern foldfern bladefan sawgrass glassgrass spiretower sporeglobe starbloom veilpoppy spiralrose leafhand gillcap skyvine beetleleaf ringwalk'.split(' ')
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 /** The furthest any corner moves between two looks while a seed becomes the plant, as a share of its size then. */
 function jump(family, seed0) {
@@ -43,6 +43,15 @@ test('they move', () => {
 test('no face looks inwards, no part jumps while it sprouts, and what spins or floats holds together', () => {
   for (const id of IDS) { assert.deepEqual(inspect(grow({ family: id, seed: 41, edition: 2 }, { detail: 0.4 })), [], id); for (const seed of [3, 41, 300]) { const q = jump(id, seed); assert.ok(q < 0.15, `${id} ${seed} jumps ${q.toFixed(3)} of its size between two looks`) } }
   const sway = STATES.filter(s => s.name === 'swaying'); for (const id of IDS) { const d = grow({ family: id, seed: 5, edition: 2 }, { detail: 0.3 }); if (!rootless(d.genome.genes)) continue; const t = tears(d, sway); assert.ok(t.worst < 0.12, `${id} comes apart by ${t.worst.toFixed(3)} as it goes`) }
+})
+
+test('those that fold go and come home, and nothing they are made of parts on the way', () => {
+  const FOLD = IDS.filter(id => REMADE.get(id).genes.hyper); assert.ok(FOLD.length >= 14, `${FOLD.length} fold`); const turning = STATES.filter(s => s.name === 'turning')
+  for (const id of FOLD) for (const seed of [20, 21, 22]) {
+    const d = grow({ family: id, seed, edition: 2 }, { detail: 0.2 }), g = { ...d, genome: { ...d.genome, genes: { ...d.genome.genes, restless: 0, wave: 0, hover: 0, roam: 0, spin: 0 } } }, half = Math.PI / 2 / (0.55 * g.genome.genes.hyper), far = t => { const Q = pose(g, { time: t }); let q = 0; for (let i = 0; i < Q.length; i++) q = Math.max(q, Math.abs(Q[i] - d.position[i])); return q / d.height }
+    assert.ok(d.genome.genes.throb === 0 && d.genome.genes.breath === 0, `${id} breathes about pivots that are not its own`); const out = far(half); assert.ok(out > 0.025 && out < 0.55, `${id} ${seed} folds by ${out.toFixed(3)}`); assert.ok(far(half * 2) < 0.02, /* what bends still leans in the air */ `${id} ${seed} does not come home`)
+    const t = tears(d, turning); assert.ok(t.worst < 0.06, `${id} ${seed} parts by ${t.worst.toFixed(3)} as it folds`)
+  }
 })
 
 test('neighbouring seeds differ in outline', () => {

@@ -54,6 +54,7 @@ export function twice(ctx, m, draw) {
   if (n !== b - a) throw new Error(`the two poses differ: ${b - a} and ${n} points`)
   let most = 0; for (let i = 0; i < b * 3; i++) most = max(most, abs(m.posA[i])) // pivots are packed in the plant's box, so none may lie outside it
   for (let i = 0; i < n; i++) reach(m, a + i, [Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]], ctx.height, most * 1.015)
+  for (let i = a; i < b; i++) if (m.roleA[i] < 0) m.roleA[i] = 0 // a stem, or finish() may take a low flat piece for a root and give it a root's pivot
 }
 
 // ---- Ways to stand that are not legs.
