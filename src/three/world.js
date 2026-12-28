@@ -77,7 +77,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
   const dial = createTuning(['shadows', 'turf', 'plants', 'reach', 'ground', 'effects']), last = { ...dial.value }; let beat = 0, none = false
   function tuned(now = false) {
     const v = dial.value, far = Object.keys(v).some(k => Math.abs(v[k] - last[k]) > 0.05 || v[k] !== last[k] && v[k] === dial.goal[k]); if (!far && !now) return; Object.assign(last, v)
-    q.budget = full.budget * v.plants ** 1.5; q.reach = full.reach * v.reach; life?.touch(); if (turf) turf.keep = v.turf; if (loose) loose.keep = v.turf * 0.8 + 0.2 * v.plants - (v.turf < 1 ? 0.1 : 0); if (stone?.fine) stone.fine.value = v.ground; if (airborne) airborne.object.visible = v.effects > 0.05 && airborne.wanted !== false; if (wet) wet.thin(v.effects * 0.7 + 0.3)
+    q.budget = full.budget * v.plants ** 1.5; q.reach = full.reach * v.reach; life?.touch(); if (turf) turf.keep = v.turf ** 1.7; if (loose) loose.keep = v.turf * 0.8 + 0.2 * v.plants - (v.turf < 1 ? 0.1 : 0); if (stone?.fine) stone.fine.value = v.ground; if (airborne) airborne.object.visible = v.effects > 0.05 && airborne.wanted !== false; if (wet) wet.thin(v.effects * 0.7 + 0.3)
   }
   /** Shadows: half the size, then only of what is near, then not in every frame, then none. */
   function shade() { if (!full.shadows) return; const s = dial.goal.shadows, map = full.map * (s < 1 ? 0.5 : 1), e = sunLight.shadow; if (q.map !== map) { q.map = map; e.mapSize.set(map, map); life?.casts(s < 1 ? 1 : full.shadows) } if (!s !== none) { none = !s; life?.casts(none ? 0 : 1); marks.children.forEach(o => { o.castShadow = !none }); e.needsUpdate = true } e.autoUpdate = s > 0.4; if (s && s <= 0.4 && ++beat % 3 === 0) e.needsUpdate = true }

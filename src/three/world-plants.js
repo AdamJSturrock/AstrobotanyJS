@@ -86,9 +86,11 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   /** Keeps to the budget of triangles: over it, the meshes that show least for what they cost become the next lighter kind, until the rest fits. Nothing you stand close to becomes a picture, and what fills a third of the view keeps its own skin. */
   function thin(lens) {
     if (thinTo(lens, 0.3, 7)) return
-    // Still too much: the front row gives up its finest meshes but for the nearest, and what is large may step down as well.
+    // Still too much: second stems go first.
+    for (const k of kinds) if (k.stems > 1) k.lists = k.lists.map(l => l.filter(q => !q[3]))
+    // Then the front row gives up its finest meshes but for the nearest, and what is large may step down as well.
     for (const k of kinds) if (k.front && k.great) { const far = k.lists[3].filter(q => q[0] > 4); k.lists[3] = k.lists[3].filter(q => q[0] <= 4); k.lists[0].push(...far) }
-    thinTo(lens, 0.75, 3.5)
+    if (!thinTo(lens, 0.75, 3.5) && quality.budget < 120000) thinTo(lens, 2, 2)
   }
   /** One pass: what is taller than `large` of the view, or of the front row and nearer than `close`, is left alone. Says whether the rest fits. */
   function thinTo(lens, large, close) {
