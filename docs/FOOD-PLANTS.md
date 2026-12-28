@@ -18,7 +18,7 @@ They came late, so no bare seed and no world's own draw lands on one: ask for th
 
 ## Cut one open
 
-<p align="center"><img src="media/food-insides.jpg" alt="Eggs, bread, cheese, dumplings, sushi, popcorn, ice cream and sausages cut in half"></p>
+<p align="center"><img src="media/food-insides.jpg" alt="The twelve foods cut open: egg, bread, cheese, dumpling, sushi, popcorn, ice cream, sausage, doughnut, pancake, noodles and floss"></p>
 
 The insides are real relief and real rooms, not pictures. Soft ones run in their own colour; dry ones leave nothing on the board. Any larder fruit may ask for one by name (`src/parts/food-insides.js`).
 
