@@ -1,5 +1,6 @@
 // What an item of the pantry is like to eat, cut and cook: words and numbers by rule from its plant, always the same for it. No meshes.
 // Read by index.js. A family may say its own: defineFamily({ ..., pantry: { kind, taste: { sweet: 1 }, texture, scent, heat, poison, ... } }).
+import { TASTES, TEXTURES } from './words.js'
 import { FAMILY_TAGS } from '../earth/tags.js'
 import { hex, lin2lab, toHex, tune } from '../core/color.js'
 import { PALETTES } from '../core/palette.js'
@@ -7,18 +8,6 @@ import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
 
 const { min, max, round, hypot, atan2, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x))
-/** Everything an item can be. */
-export const KINDS = ['fruit', 'vegetable', 'seed', 'egg', 'herb', 'spice', 'grain', 'nut', 'mushroom', 'root', 'leaf', 'flower', 'sap', 'crystal', 'meat']
-/** Five tastes we know and three nobody here has: hum is felt in the teeth like a low note, glint is cold and bright as light on water, echo comes back a minute later. */
-export const TASTES = { sweet: 'sweet', sour: 'sour', salt: 'salty', bitter: 'bitter', umami: 'savoury', hum: 'humming', glint: 'glinting', echo: 'echoing' }
-/** How it feels, what a blade does to it (cut: a word teams can act on), and what heat makes of it. hard, wet, stretch: 0..1. */
-export const TEXTURES = {
-  crisp: { hard: 0.6, wet: 0.5, stretch: 0.05, cut: 'snaps', cook: 'softens and turns sweet' }, juicy: { hard: 0.3, wet: 1, stretch: 0.1, cut: 'bursts', cook: 'collapses into a sauce' }, gooey: { hard: 0.12, wet: 0.8, stretch: 0.9, cut: 'strings', cook: 'runs, then sets as a glaze' },
-  stringy: { hard: 0.35, wet: 0.4, stretch: 0.7, cut: 'pulls into threads', cook: 'falls apart in ribbons' }, crumbly: { hard: 0.4, wet: 0.1, stretch: 0, cut: 'crumbles', cook: 'toasts and browns' }, elastic: { hard: 0.3, wet: 0.4, stretch: 1, cut: 'springs back', cook: 'puffs up' },
-  brittle: { hard: 0.9, wet: 0, stretch: 0, cut: 'cracks', cook: 'melts to clear glass' }, foamy: { hard: 0.05, wet: 0.3, stretch: 0.2, cut: 'sighs', cook: 'sets like meringue' }, molten: { hard: 0.15, wet: 0.9, stretch: 0.6, cut: 'pours', cook: 'keeps its own heat' },
-  creamy: { hard: 0.1, wet: 0.5, stretch: 0.2, cut: 'parts like butter', cook: 'browns at the edges' }, waxy: { hard: 0.35, wet: 0.15, stretch: 0.15, cut: 'curls', cook: 'turns clear and soft' }, jelly: { hard: 0.12, wet: 0.7, stretch: 0.5, cut: 'wobbles, then gives', cook: 'melts, and sets again cold' },
-  grainy: { hard: 0.55, wet: 0.15, stretch: 0, cut: 'grates', cook: 'swells to twice its size' }, layered: { hard: 0.35, wet: 0.35, stretch: 0.1, cut: 'opens in leaves', cook: 'crisps leaf by leaf' }, popping: { hard: 0.2, wet: 0.9, stretch: 0.3, cut: 'pops', cook: 'pops louder' }, silky: { hard: 0.08, wet: 0.3, stretch: 0.6, cut: 'slides', cook: 'wilts to ribbons' },
-}
 // inside -> its textures, the first the likeliest.
 const FEEL = { drupe: 'juicy stringy', pips: 'crisp juicy', locules: 'juicy jelly', kernel: 'crumbly waxy', rings: 'crisp waxy', layers: 'layered crisp', cob: 'popping grainy', grains: 'grainy crumbly', scales: 'stringy juicy', gleba: 'foamy crumbly', peas: 'popping creamy', rays: 'juicy crisp', chambers: 'crumbly brittle', geode: 'brittle', embryo: 'jelly gooey', roe: 'popping juicy', planets: 'jelly creamy', world: 'juicy stringy', nested: 'layered brittle', labyrinth: 'creamy elastic', gyroid: 'foamy elastic', heart: 'elastic juicy', maw: 'elastic juicy', arms: 'elastic silky', core: 'molten', prism: 'juicy popping', gills: 'silky foamy', nautilus: 'brittle waxy', galaxy: 'jelly silky', lantern: 'silky brittle', storm: 'jelly popping', comb: 'gooey waxy', helix: 'stringy crisp', worlds: 'layered jelly', arms2: 'layered silky', weather: 'foamy juicy' }
 const BASE = { fruit: { sweet: 0.7, sour: 0.35 }, vegetable: { umami: 0.35, sweet: 0.3, bitter: 0.25 }, seed: { bitter: 0.4, umami: 0.3 }, egg: { umami: 0.7, salt: 0.3 }, herb: { bitter: 0.4, glint: 0.4 }, spice: { hum: 0.5, bitter: 0.3 }, grain: { sweet: 0.4, umami: 0.2 }, nut: { umami: 0.4, sweet: 0.3 }, mushroom: { umami: 0.8 }, root: { sweet: 0.4, bitter: 0.2 }, leaf: { bitter: 0.5, sour: 0.2 }, flower: { sweet: 0.4, glint: 0.3 }, sap: { sweet: 0.6 }, crystal: { salt: 0.7, glint: 0.4 }, meat: { umami: 0.8, salt: 0.3 } }
@@ -33,12 +22,13 @@ export const RARITY = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythi
 const words = new Map(), wordsOf = id => { if (!words.has(id)) { const f = FAMILIES.get(id); words.set(id, `${id} ${f.name ?? ''} ${f.echo ?? ''} ${f.habitat} ${[FAMILY_TAGS[id] ?? f.tags ?? []].flat().join(' ')} ${(f.nouns ?? []).join(' ')}`.toLowerCase()) } return words.get(id) }
 /** Every fact of one item. plant: its genome, resolved; kind, organ: what it is; inside: what a knife finds (parts/harvest-table.js), if it has one. */
 export function factsOf(plant, { kind, organ, inside = null, blood = null }) {
-  const f = FAMILIES.get(plant.family), text = wordsOf(plant.family), own = f.pantry ?? {}, mine = !own.kind || own.kind === kind ? own : {}, r = new Rng(`taste:${plant.family}:${organ}`), one = new Rng(`item:${plant.family}:${plant.seed}:${organ}`)
-  const t = Object.fromEntries(Object.keys(TASTES).map(k => [k, (BASE[kind]?.[k] ?? 0) * r.range(0.6, 1.2)])); let heat = 0; for (const [w, add, hot = 0] of LEAN) if (w.test(text)) { for (const k in add) t[k] += add[k]; heat = Math.abs(hot) > Math.abs(heat) ? hot : heat }
+  const f = FAMILIES.get(plant.family), text = wordsOf(plant.family), said = `${f.id} ${f.name ?? ''} ${f.echo ?? ''}`.toLowerCase(), crop = /^(fruit|veg|nut|crop|herb|spice)/.test(f.id) || f.habitat === 'larder', // a tag names a whole order: tomatoes are nightshades, and neither hot nor deadly
+    own = f.pantry ?? {}, mine = !own.kind || own.kind === kind ? own : {}, r = new Rng(`taste:${plant.family}:${organ}`), one = new Rng(`item:${plant.family}:${plant.seed}:${organ}`)
+  const t = Object.fromEntries(Object.keys(TASTES).map(k => [k, (BASE[kind]?.[k] ?? 0) * r.range(0.6, 1.2)])); let heat = 0; for (const [w, add, hot = 0] of LEAN) if (w.test(text)) { for (const k in add) t[k] += add[k]; if (hot && w.test(said)) heat = Math.abs(hot) > Math.abs(heat) ? hot : heat }
   t[r.pick(Object.keys(TASTES))] += r.range(0.15, 0.6); const top = max(...Object.values(t)); for (const k in t) t[k] = +clamp(t[k] / max(1, top) * one.range(0.88, 1)).toFixed(2); Object.assign(t, mine.taste); const by = Object.keys(t).sort((a, b) => t[b] - t[a]), main = by.slice(0, t[by[1]] > 0.45 * t[by[0]] ? 2 : 1)
   const feel = mine.texture ?? (kind === 'sap' ? { honey: 'gooey', slime: 'gooey', goop: 'gooey', jelly: 'jelly', froth: 'foamy', lava: 'molten', metal: 'molten', tar: 'elastic', latex: 'elastic' }[blood?.liquid] ?? 'silky' : kind === 'leaf' || kind === 'herb' ? r.pick(['crisp', 'silky', 'waxy']) : kind === 'flower' ? r.pick(['silky', 'layered', 'crisp']) : kind === 'crystal' ? 'brittle' : kind === 'seed' ? r.pick(['crumbly', 'brittle', 'popping']) : r.weighted(Object.fromEntries((FEEL[inside] ?? 'crisp').split(' ').map((k, i) => [k, i ? 1 : 2.4])))), T = TEXTURES[feel] ?? TEXTURES.crisp
   const pal = (typeof plant.palette === 'string' ? PALETTES[plant.palette] : plant.palette) ?? Object.values(PALETTES)[0], ink = k => toHex(tune(hex(pal[k] ?? pal.stem), 0, 1, plant.hue ?? 0)), colours = { skin: ink(organ === 'leaf' ? 'top' : 'stem'), flesh: ink('disc'), juice: blood?.color ?? ink('disc'), glow: ink('glow') }, matter = plant.genes ?? {}
-  const bad = /datura|nightshade|poison|venom|hemlock|foxglove|toxic|deathcap|wrongshade|aconite/.test(text) ? 0.85 : 0, luck = r.next(), harm = mine.poison ?? (bad || (kind === 'mushroom' ? luck < 0.22 ? 0.6 : 0 : luck < (kind === 'seed' ? 0.12 : 0.05) ? 0.4 : 0))
+  const bad = /datura|nightshade|poison|venom|hemlock|foxglove|toxic|deathcap|wrongshade|aconite/.test(said) ? 0.85 : 0, luck = r.next(), harm = mine.poison ?? (crop ? 0 : bad || (kind === 'mushroom' ? luck < 0.22 ? 0.6 : 0 : luck < (kind === 'seed' ? 0.12 : 0.05) ? 0.4 : 0))
   let u = one.next() * (plant.genes?.hyper ? 0.6 : 1), tier = 0; const roll = 1 - u; let left = roll; while (tier < 5 && left >= CHANCE[tier]) left -= CHANCE[tier++]
   const glow = +clamp(mine.glow ?? (0.12 + 0.6 * (/glow|lamp|lantern|ember|star|lumin|storm|lava|fire/.test(text) ? 1 : r.next() * 0.7) + 0.15 * (matter.throb ?? 0))).toFixed(2), hot = +clamp(mine.heat ?? heat + r.range(-0.06, 0.08), -1, 1).toFixed(2)
   return {
@@ -46,5 +36,3 @@ export function factsOf(plant, { kind, organ, inside = null, blood = null }) {
     cutting: mine.cutting ?? `It ${T.cut}${kind === 'crystal' || kind === 'leaf' ? '' : blood && T.wet > 0.45 ? ` and ${blood.name.toLowerCase()} runs out` : ''}${glow > 0.6 ? ', and the light spills with it' : ''}.`, cooking: mine.cooking ?? `It ${T.cook}${harm >= 0.3 && harm < 0.8 ? ', and stops being poisonous' : hot > 0.5 ? ', and gets hotter' : ''}.`,
   }
 }
-/** One line about how it tastes, for a card or a menu. */
-export const tasteLine = i => `${i.tastes.map(t => TASTES[t]).join(' and ')}, ${i.texture}${i.heat > 0.4 ? ', hot' : i.heat < -0.2 ? ', cold on the tongue' : ''}. Smells of ${i.scent}.`.replace(/^./, c => c.toUpperCase())

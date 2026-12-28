@@ -47,5 +47,5 @@ export { FOURTH, still4 } from './dim/warp.js'
 export const loadDimensions = () => import('./dim/index.js')
 // Dishes made of what the plants bear (docs/KITCHEN.md), when asked for.
 export const loadKitchen = () => import('./kitchen/index.js')
-export { colourWord, ITEM_RARITY, itemOf, itemsOf, itemsWhere, KINDS as ITEM_KINDS, organsOf, plantOf, randomItem, tasteLine, TASTES, TEXTURES } from './pantry/index.js'
+export { colourWord, ITEM_RARITY, itemOf, itemsEach, itemsOf, itemsWhere, KINDS as ITEM_KINDS, organsOf, plantOf, randomItem, tasteLine, TASTES, TEXTURES } from './pantry/index.js'
 export { bodyOf, growItem } from './pantry/grow.js'
