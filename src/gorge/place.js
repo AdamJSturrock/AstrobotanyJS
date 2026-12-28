@@ -18,6 +18,19 @@ export const HABITS = {
   bell: { ny: [0.05, 1], y: [0.3, 7], n: 75, gap: 1, size: [0.4, 1.25], damp: 0.5, lean: 0.8 },
   bracket: { ny: [-0.4, 0.35], y: [0.5, 9], n: 95, gap: 0.5, size: [0.5, 1.4], damp: 0.6, lean: 0, wall: true },
   lantern: { ny: [-1, -0.2], y: [2.4, 11], n: 70, gap: 0.8, size: [0.8, 1.9], damp: 0, lean: 1 },
+  // the reef
+  table: { ny: [0.3, 1], y: [-7, 12], n: 190, gap: 0.75, size: [0.6, 1.9], damp: 0.4, lean: 0.8, keep: 0 },
+  stag: { ny: [0.05, 1], y: [-7, 11], n: 230, gap: 0.55, size: [0.6, 1.5], damp: 0.6, lean: 0.5, keep: 0 },
+  fan: { ny: [-0.5, 0.6], y: [0.4, 12], n: 170, gap: 0.8, size: [0.6, 1.9], damp: 0.3, lean: 0.25, keep: 0, across: true },
+  tube: { ny: [-0.1, 1], y: [-7, 11], n: 120, gap: 0.9, size: [0.6, 1.6], damp: 0.5, lean: 0.6, keep: 0 },
+  anemone: { ny: [0, 1], y: [-7, 9], n: 150, gap: 0.6, size: [0.6, 1.5], damp: 0.8, lean: 0.35, keep: 0 },
+  kelp: { ny: [0.35, 1], y: [-7, 7], n: 90, gap: 0.7, size: [1.6, 4.6], damp: 0, lean: 1, keep: 0 },
+  whip: { ny: [-0.4, 0.8], y: [0.6, 12], n: 130, gap: 0.6, size: [0.7, 2], damp: 0, lean: 0.35, keep: 0 },
+  feather: { ny: [-0.4, 1], y: [-7, 12], n: 300, gap: 0.38, size: [0.6, 1.4], damp: 0.7, lean: 0.3, keep: 0 },
+  cup: { ny: [-1, 0.2], y: [0.4, 12], n: 260, gap: 0.35, size: [0.7, 1.5], damp: 0.6, lean: 0, keep: 0 },
+  plate: { ny: [-0.4, 0.4], y: [0.2, 12], n: 260, gap: 0.5, size: [0.6, 1.8], damp: 0.6, lean: 0, wall: true, keep: 0 },
+  soft: { ny: [-1, -0.3], y: [1.4, 13], n: 170, gap: 0.5, size: [0.6, 1.8], damp: 0.2, lean: 1, keep: 0 },
+  turf: { ny: [0, 1], y: [-7, 10], n: 800, gap: 0.2, size: [0.6, 1.6], damp: 0.6, lean: 0.3, keep: 0 },
 }
 /** surfaceSites(mesh, rng, n) -> [{ p, n }]: points spread over a mesh by area. weight(p, n) 0..1 thins them. */
 export function surfaceSites(m, rng, n, weight = null) {
@@ -40,8 +53,8 @@ export function plantGorge(plan, rock, fillers, { quality = 1, habits = HABITS }
     const fits = (p, n) => { if (p[1] < h.y[0] || p[1] > h.y[1] || n[1] < h.ny[0] || n[1] > h.ny[1] || p[2] > 2.2 || (h.keep !== 0 && inSight(p))) return 0; const good = noise(p[0] * 0.42 + s0, p[1] * 0.42, p[2] * 0.42) + 0.5 * noise(p[0] * 1.3, p[1] * 1.3 + s0, p[2] * 1.3); return close(p) * smooth(-0.35, 0.45, good + (h.damp ? 0.1 : 0.2)) }
     for (const { p, n } of surfaceSites(rock, r, want * 5, fits)) {
       if (got >= want) break; const s = h.size[0] + (h.size[1] - h.size[0]) * r.next() ** 1.5; if (!mark(kind, p, h.gap * (0.6 + 0.4 * s))) continue
-      const l = lists[got % lists.length], hang = meshes[0].hangs, a = r.range(0, 6.283), foot = p.map((v, i) => v - n[i] * 0.025); let up, out
-      if (hang) { up = [r.range(-0.05, 0.05), 1, r.range(-0.05, 0.05)]; out = [n[0], 0, n[2]]; if (Math.hypot(...out) < 0.2) out = [Math.cos(a), 0, Math.sin(a)] } else if (h.wall) { up = [0, 1, 0]; out = n } else { up = norm(n.map((v, i) => v * (1 - h.lean) + (i === 1 ? h.lean : 0) + v * 0.12)); out = kind === 'bough' ? norm([-(p[0] - plan.axis(p[2])), 0.15, r.range(-2, 2)]) : [Math.cos(a), 0, Math.sin(a)] }
+      const l = lists[got % lists.length], hang = meshes[0].hangs, ceiling = meshes[0].ceiling, a = r.range(0, 6.283), foot = p.map((v, i) => v - n[i] * 0.025); let up, out
+      if (hang) { up = [r.range(-0.05, 0.05), 1, r.range(-0.05, 0.05)]; out = [n[0], 0, n[2]]; if (Math.hypot(...out) < 0.2) out = [Math.cos(a), 0, Math.sin(a)] } else if (ceiling) { up = [r.range(-0.15, 0.15) - n[0] * 0.4, 1, r.range(-0.15, 0.15) - n[2] * 0.4]; out = [Math.cos(a), 0, Math.sin(a)] } else if (h.wall) { up = [0, 1, 0]; out = n } else { up = norm(n.map((v, i) => v * (1 - h.lean) + (i === 1 ? h.lean : 0) + v * 0.12)); out = h.across ? norm([r.range(-0.3, 0.3), 0, 1]) : kind === 'bough' ? norm([-(p[0] - plan.axis(p[2])), 0.15, r.range(-2, 2)]) : [Math.cos(a), 0, Math.sin(a)] }
       let stretch = 1; if (hang) { let free = 0.2; while (free < s * meshes[0].size + 0.3 && plan.sd(p[0] + n[0] * 0.15, p[1] - free, p[2] + n[2] * 0.15, false) > -0.12) free += 0.2; stretch = clamp(free / (s * meshes[0].size), 0.35, 1) } // it ends where it meets rock or the river
       l.matrices.push(...matrixOf(foot, up, out, s * (hang ? Math.min(1, 0.6 + 0.2 * s) : 1), hang ? s * stretch / Math.min(1, 0.6 + 0.2 * s) : 1)); const t = 0.8 + 0.4 * r.next(); l.tints.push(t * (0.94 + 0.12 * r.next()), t, t * (0.94 + 0.12 * r.next())); got++
     }
@@ -50,4 +63,4 @@ export function plantGorge(plan, rock, fillers, { quality = 1, habits = HABITS }
   return sets
 }
 /** What glows in a planting, for the light grid: [{ p, rgb, power }]. */
-export function lampsOf(plan, sets) { const out = []; for (const s of sets) { const c = plan.colours[s.mesh.glows]; if (!c) continue; for (let i = 0; i < s.count; i++) { const M = s.matrices, j = i * 16, down = s.mesh.hangs ? -0.8 : 0.45, z = s.mesh.kind === 'bracket' ? 0.15 : 0; out.push({ p: [0, 1, 2].map(k => M[j + 12 + k] + M[j + 4 + k] * down + M[j + 8 + k] * z), rgb: c, power: { root: 0.5, bell: 0.75, bracket: 0.6, lantern: 1 }[s.kind] ?? 0.4 }) } } return out }
+export function lampsOf(plan, sets) { const out = []; for (const s of sets) { const c = plan.colours[s.mesh.glows]; if (!c) continue; for (let i = 0; i < s.count; i++) { const M = s.matrices, j = i * 16, down = s.mesh.hangs ? -0.8 : 0.45, z = s.mesh.kind === 'bracket' ? 0.15 : 0; out.push({ p: [0, 1, 2].map(k => M[j + 12 + k] + M[j + 4 + k] * down + M[j + 8 + k] * z), rgb: c, power: { root: 0.5, bell: 0.75, bracket: 0.6, lantern: 1, tube: 0.7, anemone: 0.5, cup: 0.45 }[s.kind] ?? 0.4 }) } } return out }
