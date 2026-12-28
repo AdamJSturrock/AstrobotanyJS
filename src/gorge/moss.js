@@ -15,7 +15,7 @@ export function mossTuft({ shoots = 6, seed = 1 } = {}) {
  * surface: { position, normal, index, moss? } with moss 0..1 a corner. cover(p, n) 0..1 says where it grows instead. eye: thickest within
  * `reach` metres of this point or path.
  */
-export function mossSites(surface, { count = 20000, seed = 1, cover = null, size = [0.035, 0.085], eye = null, reach = 9 } = {}) {
-  const r = new Rng('mosssites:' + seed), M = surface.moss, dist = eye && (p => typeof eye === 'function' ? eye(p) : Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2])), sites = surfaceSites(surface, r, count, dist ? p => 1 / (1 + (dist(p) / reach * 2) ** 2.4) : null), at = [], way = []
-  for (const s of sites) { let g = 1; if (cover) g = cover(s.p, s.n); else if (M) { const i = s.t * 3, I = surface.index; g = M[I[i]] * (1 - s.u - s.v) + M[I[i + 1]] * s.u + M[I[i + 2]] * s.v } if (r.next() > g * 1.25 - 0.12) continue; const far = dist ? dist(s.p) : 0; at.push(...s.p, (size[0] + (size[1] - size[0]) * r.next()) * (0.55 + 0.45 * g) * (1 + far / reach * 0.7)); way.push(...s.n, r.next()) } return { at: Float32Array.from(at), way: Float32Array.from(way), count: at.length / 4 }
+export function mossSites(surface, { count = 20000, seed = 1, cover = null, size = [0.045, 0.11], eye = null, reach = 9 } = {}) {
+  const r = new Rng('mosssites:' + seed), M = surface.moss, dist = eye && (p => typeof eye === 'function' ? eye(p) : Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2])), sites = surfaceSites(surface, r, count, dist ? p => 1 / (1 + (dist(p) / reach * 2.4) ** 3) : null), at = [], way = []
+  for (const s of sites) { let g = 1; if (cover) g = cover(s.p, s.n); else if (M) { const i = s.t * 3, I = surface.index; g = M[I[i]] * (1 - s.u - s.v) + M[I[i + 1]] * s.u + M[I[i + 2]] * s.v } if (r.next() > g * 1.25 - 0.12) continue; const far = dist ? dist(s.p) : 0; at.push(...s.p, (size[0] + (size[1] - size[0]) * r.next()) * (0.55 + 0.45 * g) * (1 + Math.min(2.2, far / reach * 0.9))); way.push(...s.n, r.next()) } return { at: Float32Array.from(at), way: Float32Array.from(way), count: at.length / 4 }
 }

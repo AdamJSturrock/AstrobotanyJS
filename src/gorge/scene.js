@@ -14,15 +14,15 @@ import { fallSheet } from './fall.js'
 
 /** What each level of quality spends. low is for phones: about 450,000 triangles in view, no second look at anything small. */
 export const GORGE_QUALITY = {
-  low: { cell: 0.3, plants: 0.55, moss: 16000, shoots: 4, detail: 0.5, triangles: 1800, step: 0.55, mirror: 0.35, shafts: 4, halos: 90, dpr: 1.25 },
-  medium: { cell: 0.24, plants: 0.85, moss: 40000, shoots: 5, detail: 0.7, triangles: 2800, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, dpr: 1.5 },
-  high: { cell: 0.18, plants: 1.15, moss: 90000, shoots: 6, detail: 1, triangles: 4500, step: 0.45, mirror: 0.75, shafts: 14, halos: 400, dpr: 2 },
+  low: { cell: 0.3, plants: 0.55, moss: 34000, shoots: 5, detail: 0.5, triangles: 1800, step: 0.55, mirror: 0.35, shafts: 6, halos: 90, dpr: 1.25 },
+  medium: { cell: 0.24, plants: 0.85, moss: 70000, shoots: 6, detail: 0.7, triangles: 2800, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, dpr: 1.5 },
+  high: { cell: 0.18, plants: 1.15, moss: 140000, shoots: 7, detail: 1, triangles: 4500, step: 0.45, mirror: 0.75, shafts: 14, halos: 400, dpr: 2 },
 }
 /** growGorge({ seed, look, liquid, medium, quality }) -> everything a renderer needs, as plain data and typed arrays. For a worker: one to a few seconds. */
 export function growGorge(options = {}, say = () => {}) {
   const q = typeof options.quality === 'object' ? options.quality : GORGE_QUALITY[options.quality] ?? GORGE_QUALITY.low, plan = gorgePlan(options); say('stone'); const rock = growRock(plan, { cell: q.cell }); say('light')
   const grid = createLight(plan, { step: q.step }); say('plants'); const sets = [...plantGorge(plan, rock, growFillers(plan, { detail: q.detail }), { quality: q.plants }), ...bigPlants(plan, rock, { quality: q.plants, triangles: q.triangles })], lamps = [...lampsOf(plan, sets), ...plan.vents.map(v => ({ p: [v.x, v.h + 0.35, v.z], rgb: plan.colours.glow, power: 2.4 }))]; for (const l of lamps) grid.add(l.p, l.rgb, l.power * 0.55); grid.settle(); say('moss')
-  const path = Array.from({ length: 9 }, (_, i) => viewAt(plan, i / 8).eye), eye = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * (e === path[0] ? 1 : 1.35)); return d }, moss = mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed: plan.seed }), tuft = mossTuft({ shoots: q.shoots, seed: plan.seed }), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = viewAt(plan, i / 40); return [...eye, ...at] })
+  const path = Array.from({ length: 9 }, (_, i) => viewAt(plan, i / 8).eye), eye = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * (e === path[0] ? 0.8 : 1.6)); return d }, moss = mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed: plan.seed }), tuft = mossTuft({ shoots: q.shoots, seed: plan.seed }), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = viewAt(plan, i / 40); return [...eye, ...at] })
   const { sd, wall, normal, bed, axis, rng, ...facts } = plan; void [sd, wall, normal, rng]; const out = { plan: facts, rock, sets, lamps: lamps.sort((a, b) => b.p[2] - a.p[2]).slice(0, q.halos), moss, tuft, light: grid.picture(), views, quality: q, axis: Float32Array.from({ length: 65 }, (_, i) => axis(4 + (-plan.long - 4) * i / 64)) }
   if (plan.medium === 'air') { out.fall = fallSheet(plan); const P = [], D = [], I = [], z0 = 4, z1 = -plan.long + 0.6, n = Math.round((z0 - z1) / 0.45), c = Math.round((plan.W + 2.2) * 2 / 0.4); for (let j = 0; j <= n; j++) for (let i = 0; i <= c; i++) { const z = z0 + (z1 - z0) * j / n, x = axis(z) + (i / c - 0.5) * (plan.W + 2.2) * 2; P.push(x, 0, z); D.push(clamp(-bed(x, z) / 1.6), clamp(sd(x, 0, z, false) / 1.2 + 0.1)); if (i < c && j < n) { const a = j * (c + 1) + i; I.push(a, a + 1, a + c + 2, a, a + c + 2, a + c + 1) } } out.river = { position: Float32Array.from(P), depth: Float32Array.from(D), index: Uint32Array.from(I) } }
   return out
