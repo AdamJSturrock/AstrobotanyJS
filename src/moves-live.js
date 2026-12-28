@@ -43,7 +43,7 @@ export const LIVE = {
   pumiceball: [0.12, { lift: 0.028, out: 1.3, rate: 0.13 }, { swell: 0.077, up: 0.8, rate: 0.17 }], // The stones settle and rise on their arch, as something hot does.
   marrowtree: [0.35, { lean: 0.041, up: 0.8, out: 0.8, rate: 0.16 }, { lift: 0.012, round: 2, rate: 0.24 }], // The lanterns nod, the bones hold still.
   lichenrosette: [0.08, { lift: 0.033, out: 1.8, rate: 0.13 }, { swell: 0.044, round: 5, rate: 0.09 }], // Its frills lift one ring at a time, from the middle out.
-  frilllichen: [0.08, { lift: 0.028, round: -4, rate: 0.19 }, { swell: 0.057, rate: 0.1 }], // A ripple runs round the frill, against the clock.
+  frilllichen: [0.08, { lift: 0.022, round: -4, rate: 0.19 }, { swell: 0.057, rate: 0.1 }], // A ripple runs round the frill, against the clock.
   kinxcathedral: [0.15, { lean: 0.033, out: 0.9, rate: 0.1 }, { swell: 0.031, up: 0.6, rate: 0.16 }], // The spires bow to each other, about once in ten seconds.
   sfprismtree: [0.15, { twist: 0.13, up: 0.35, rate: 0.06 }, { lean: 0.014, out: 0.8, rate: 0.13 }], // It turns its tips to the light, and the rainbows on the ground turn too.
   phyferrospire: [0.05, { swell: 0.09, round: 1, up: 0.5, rate: 0.28 }, { girth: 0.15, up: 3.5, rate: 0.7 }], // The spikes stand up as the field comes round, and lie down behind it.
@@ -69,7 +69,7 @@ export const LIVE = {
   argusspud: [0.1, { swell: 0.06, round: 3, up: 1.2, rate: 0.33, sharp: 0.7 }, { swell: 0.024, rate: 0.12 }], // Its eyes blink one after another round the whole of it.
 
   // ---- Meadow
-  glassgrass: [0.08, { twist: 0.16, lift: 0.014, up: 0.4, rate: 0.13 }, { lift: 0.018, up: 1.6, rate: 0.21 }], // The coil winds itself up like a spring, lets go, and the lamp on it rides up and down.
+  glassgrass: [0.08, { twist: 0.12, lift: 0.014, up: 0.4, rate: 0.13 }, { lift: 0.018, up: 1.6, rate: 0.21 }], // The glass winds itself up like a spring and lets go, and the lamps on it ride up and down.
   vegcabbage: [0.08, { swell: 0.055, lift: 0.014, round: 2, rate: 0.12 }, { swell: 0.03, up: 0.8, rate: 0.17 }], // It opens a leaf at a time to see what the weather is doing.
   vegcauliflower: [0.12, { lift: 0.037, out: 1.2, rate: 0.12 }, { swell: 0.069, up: 0.5, rate: 0.15 }], // The curds rise like dough, in the middle first.
   vegpumpkin: [0.1, { swell: 0.054, lift: 0.05, out: 1.1, rate: 0.13 }, { lean: 0.029, out: 0.9, rate: 0.19 }], // The pumpkins fill, the great leaves tip to make room.
@@ -123,4 +123,66 @@ export const LIVE = {
   kinxgearbush: [0.12, { twist: 0.16, up: 0.25, rate: 0.5, sharp: 0.9 }, { swell: 0.054, round: 6, rate: 0.5 }], // Wound up, it ticks: a small turn, a stop, a small turn.
   bmwhiskfern: [0.12, { swell: 0.065, up: 0.4, rate: 0.13 }, { lean: 0.018, up: 1, rate: 0.19 }], // The forks open and shut, wide ones first.
   silkloom: [0.12, { twist: 0.2, up: 1, rate: 0.14 }, { swell: 0.067, up: 1.5, rate: 0.2 }], // The hoops work against each other and the threads tighten and give.
+
+  // ---- Magic. The Sigil lichens keep to light: what they grow on is a stone.
+  starbriar: [0.15, { twist: 0.14, up: 0.25, rate: 0.05 }, { lift: 0.026, round: 4, rate: 0.2 }], // The figures it has hung up wheel slowly over it, as the sky does.
+  ouroborosvine: [0.12, { swell: -0.06, up: 0.4, rate: 0.1 }, { girth: 0.25, lift: 0.008, up: 1.4, rate: 0.3, sharp: 0.5 }], // It swallows, and what it swallows goes round. The wheel is a little tighter after each.
+  goldvine: [0.1, { lean: 0.045, up: 0.9, rate: 0.11 }, { lift: 0.018, round: 2, up: 0.8, rate: 0.17 }], // It works its way up towards the gold, leaf after leaf.
+  sevenmetals: [0.25, { lift: 0.04, round: 1, rate: 0.13 }, { lean: 0.018, up: 0.4, rate: 0.09 }], // The boughs dip one after another, as if each metal were weighed in turn.
+  triaprima: [0.12, { twist: 0.08, up: 0.7, rate: 0.08 }, { swell: 0.05, up: 1.2, rate: 0.15 }], // Three trunks wring themselves together and come apart again.
+  vitriolfern: [0.12, { swell: 0.075, up: 0.5, rate: 0.12 }, { lift: 0.02, out: 1.5, rate: 0.2 }], // It opens as it dries and draws in as it drinks.
+  dewcatcher: [0.4, { lift: 0.035, out: 1.6, rate: 0.14 }, { lean: 0.022, up: 0.3, rate: 0.1 }], // The net grows heavy and sags, lets its drop go, and is light again.
+  cinnabarrose: [0.4, { swell: 0.065, up: 0.3, rate: 0.1 }, { twist: 0.06, up: 0.4, rate: 0.07 }], // The rose opens a little further to see itself in its mirror.
+  volatilebush: [0.2, { swell: 0.065, up: 1.1, round: 1, rate: 0.13 }, { lift: 0.035, up: 0.5, rate: 0.1 }], // The cloud boils up, spreads, and rains itself lower.
+  elixirspring: [0.15, { lift: 0.018, up: 1.2, rate: 0.36, sharp: 0.5 }, { swell: 0.055, up: -1.1, rate: 0.17 }], // It is drawn up by gulps, and basin after basin fills on the way down.
+
+  // ---- Shells: what is in there is not to be seen, only that it is in
+  shsteeple: [0.1, { swell: 0.05, up: 2.2, rate: 0.26 }, { twist: 0.09, up: 0.5, rate: 0.08 }], // It hums: whorl after whorl takes the note up to the point.
+  shtentcone: [0.1, { lift: 0.035, round: 1, rate: 0.11 }, { swell: 0.045, up: 0.3, rate: 0.15, sharp: 0.4 }], // It lifts its hem on one side, looks out, and sets it down.
+  shconch: [0.1, { swell: 0.065, up: 0.3, rate: 0.11 }, { lean: 0.022, up: 0.3, rate: 0.08 }], // The wing opens by a hand's breadth to let the morning in.
+  shharp: [0.1, { swell: 0.016, round: 8, up: 0.6, rate: 0.7 }, { swell: 0.055, up: 0.4, rate: 0.12 }], // Its strings sound all round it, and the body breathes for the next chord.
+  shcomb: [0.1, { lean: 0.036, up: 0.8, out: 1, rate: 0.17 }, { swell: 0.045, round: 3, rate: 0.13 }], // It combs the water, all three combs, each behind the last.
+  shfrond: [0.1, { swell: 0.07, out: 1.2, rate: 0.14 }, { lean: 0.022, up: 0.6, rate: 0.1 }], // The curled leaves let go a little and clench again.
+  shpagoda: [0.1, { twist: 0.11, up: 1.1, rate: 0.08 }, { lift: 0.014, up: 1.9, rate: 0.22 }], // Each storey turns against the one below, with its roof on.
+  shstair: [0.1, { twist: 0.13, up: 0.5, rate: 0.07 }, { lift: 0.026, up: 0.9, rate: 0.14 }], // The coil winds up by a step, and down by a step.
+  shsun: [0.1, { swell: 0.08, up: 0.7, rate: 0.15 }, { lean: 0.018, up: 0.3, rate: 0.09 }], // The rays flare from the low side to the high, like a slow dawn.
+  shear: [0.1, { lift: 0.035, round: 1, rate: 0.12 }, { swell: 0.05, up: 0.5, rate: 0.16 }], // The bowl tips to one side and then to the other, listening.
+  shnest: [0.12, { lean: 0.034, up: 0.9, out: 0.8, rate: 0.18 }, { swell: 0.045, round: 2, rate: 0.14 }], // The young horns turn their mouths about, and the mother gives under them.
+  shwing: [0.08, { swell: 0.1, up: 0.3, rate: 0.16, sharp: 0.35 }, { lift: 0.014, up: 0.5, rate: 0.16 }], // The wings are about to beat. They have been about to for a long time.
+  shthorn: [0.1, { swell: 0.07, round: 2, up: 0.5, rate: 0.17, sharp: 0.6 }, { lift: 0.03, out: 0.8, rate: 0.11 }], // Thorns up, thorns down: it opens by a crack and thinks better of it.
+  shnautilus: [0.1, { swell: 0.055, up: 1, rate: 0.12 }, { lean: 0.026, up: 0.3, rate: 0.09 }], // Something goes from room to room and tries the walls.
+  shfernseam: [0.1, { swell: 0.05, round: 1, up: 0.7, rate: 0.14 }, { twist: 0.075, up: 0.4, rate: 0.07 }], // The seams ease, room by room, and close as neatly as before.
+  shcowrie: [0.08, { lean: 0.045, round: 1, rate: 0.12 }, { swell: 0.04, up: 0.6, rate: 0.2, sharp: 0.7 }], // The eggs rock on the sand, first one and then the other.
+  shtusk: [0.15, { lift: 0.034, round: 1, out: 0.7, rate: 0.19 }, { girth: 0.14, up: 1.6, rate: 0.32 }], // The pipes speak in turn: each fills, stands up, and lets its breath go.
+  shbraid: [0.1, { twist: 0.15, up: 0.8, rate: 0.08 }, { lean: 0.022, up: 0.4, rate: 0.12 }], // They hold each other tighter, and ease, and hold.
+  shknot: [0.08, { lean: 0.036, up: 0.7, out: 0.6, rate: 0.13 }, { girth: 0.18, out: 1.7, rate: 0.27, sharp: 0.5 }], // It would like to know which end it is, and feels along itself to find out.
+  shglass: [0.08, { lean: 0.036, up: 0.2, rate: 0.13 }, { lift: 0.022, round: 1, rate: 0.17 }], // It rides at anchor on a swell that is not there.
+  shpenny: [0.08, { lean: 0.042, up: 0.3, out: 0.8, rate: 0.11, sharp: 0.3 }, { swell: 0.035, up: 0.7, rate: 0.17 }], // The discs nod to each other over the sand.
+  shurchin: [0.1, { swell: 0.05, round: 5, up: 0.6, rate: 0.16 }, { lift: 0.024, out: 0.6, rate: 0.13 }], // Its five sides breathe one after another, as if there were still somebody in.
+  shstack: [0.08, { lift: 0.036, up: 1.3, rate: 0.14 }, { twist: 0.07, up: 1.3, rate: 0.09 }], // Cap after cap lifts to let the light out, from the lowest up.
+
+  // ---- Deep time
+  dtprototaxites: [0.1, { lean: 0.03, up: 0.2, rate: 0.06 }, { swell: 0.05, up: 1.6, rate: 0.15 }], // It stands as an old tower stands, not quite; the threads in it still haul water.
+  dtarchaeocyath: [0.12, { swell: 0.075, up: 0.9, rate: 0.21 }, { lift: 0.016, out: 0.7, rate: 0.13 }], // The sea is drawn in through its walls and sent out over the brim.
+  dtconophyton: [0.1, { swell: 0.05, up: 1.8, rate: 0.12 }, { lift: 0.016, out: 1.2, rate: 0.17 }], // The living film on it creeps to the light, one thin breath after another.
+  dtequisetites: [0.1, { lift: 0.034, up: 1.6, out: 0.6, rate: 0.16 }, { lean: 0.016, up: 0.4, rate: 0.1 }], // Joint slides in joint: it is still trying to grow a storey higher.
+  dtghostline: [0.2, { lean: 0.04, up: 0.8, out: 0.8, rate: 0.13 }, { lift: 0.02, round: 2, rate: 0.18 }], // The strings of beads swing where nobody ever was; the sure branches scarcely stir.
+
+  // ---- Bone
+  bovertevine: [0.1, { lean: 0.034, up: 1, rate: 0.11 }, { twist: 0.05, up: 0.7, rate: 0.07 }], // Link settles upon link, all the way over and down again.
+  boribnave: [0.08, { swell: 0.075, up: 0.15, rate: 0.13 }, { lift: 0.016, up: 0.4, rate: 0.13 }], // The ribs spread and sink. There is no chest, but it breathes.
+  bosuture: [0.1, { swell: 0.05, round: 3, up: 0.6, rate: 0.24, sharp: 0.8 }, { lean: 0.028, up: 0.5, rate: 0.1 }], // A creak along one seam, a rest, and a creak along the next.
+  bohornspiral: [0.12, { twist: 0.095, up: 0.6, rate: 0.07 }, { lean: 0.024, up: 0.5, rate: 0.12 }], // The horns screw themselves up by a ring, slowly, and slip back.
+  boshieldparasol: [0.35, { lift: 0.032, round: 1, rate: 0.12 }, { swell: 0.045, out: 0.8, rate: 0.16 }], // The shields shift on their ribs, as plates do on a back that is carrying something.
+  boscuteagave: [0.08, { swell: 0.08, up: 0.4, rate: 0.12 }, { lean: 0.03, up: 0.3, rate: 0.09 }], // The armoured leaves flex, and close ranks again.
+}
+
+// Stones keep still. In most of them the light already wanders from grain to grain; in these it went on and off all at once, so it is told
+// a way to go: how many of its lengths it needs from the foot to the top, and from the axis to the rim.
+export const WANDER = {
+  bismuthstair: [0.5, 0.6], // up the steps, and out along each
+  pyritestack: [0.7, 0.3], // from cube to cube
+  needleburst: [0, 0.8], // from the heart out to the points
+  hoodoo: [0.7, 0], // up the pillar to the cap
+  stromatolite: [0.9, 0.2], // layer by layer, oldest first
 }

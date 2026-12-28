@@ -17,7 +17,7 @@ scene.add(gorge.group)
 camera.layers.enable(1)                                                   // small things the river does not mirror
 
 const { eye, at } = gorge.at(0)                                           // 0..1 along the path
-gorge.update(camera)                                                      // each frame
+gorge.update(camera, renderer.domElement.height)                         // each frame, with the picture's height in pixels
 gorge.day = 0                                                             // night
 ```
 
@@ -37,7 +37,24 @@ Under water the stone wears living crusts, the floor is coral rubble, and polyps
 
 All light comes from a small three-dimensional picture that is worked out once, so there are no lamps and no shadow maps to pay for.
 
-`gorge.tune(step)` thins moss, small plants, distant large ones, light shafts and the river's mirror while you look, for a [governor](GAMES.md#hold-the-frame-rate): the example page uses it, and `?stats` shows the numbers.
+`gorge.tune(step)` gives the place fewer triangles, light shafts and a smaller mirror in the river while you look, for a [governor](GAMES.md#hold-the-frame-rate): the example page uses it, and `?stats` shows the numbers.
+
+## What it costs
+
+| Quality `low`, upright phone, seed 4 and reef 2 | Triangles in a frame, all along the path |
+| --- | --- |
+| where a phone starts | at most 270,000 |
+| the governor's lowest step | at most 150,000 |
+
+The place itself holds over a million. `src/gorge/less.js` works out, while it grows, how to show it for less, and `src/three/gorge-crowd.js` chooses as you go:
+
+- **By size on screen.** Each plant is a whole mesh, a coarser one or a picture on a card. Moss is real tufts near by, and handfuls on cards beyond. The rock lies in blocks of five metres at three levels that share their points, so no crack opens.
+- **By sight.** The path is cut into sixteen stretches, and each thing knows from which it can be seen. What an arch or a bend hides is not drawn. Leave the path, and everything is drawn again.
+- **By budget.** Over it, everything steps down together. `quality` may be an object, a copy of `GORGE_QUALITY.low` with another `budget`.
+
+All cards are one draw and so is the rock. `gorge.stats()` says what was chosen.
+
+In a worker of your own, `gorgeInSteps(options)` hands out each large plant it wants instead of growing it, and `plantsFor(options)` lists them beforehand: [`examples/gorge/worker.js`](../examples/gorge/worker.js) fetches only the code of those plants, and grows them in two workers.
 
 ## Moss on anything
 
