@@ -24,7 +24,7 @@ export { dishParts } from './parts.js'
 
 const FORMS = { ...FIRST, ...LATE, ...MORE }
 /** Forms that still need work: they cook when asked for by name, but no list shows them and no seed draws them. */
-export const DRAFTS = ['skewers', 'bento', 'boat', 'tacos', 'buns', 'stack', 'jars', 'cheese', 'cake']
+export const DRAFTS = ['nigiri', 'skewers', 'bento', 'boat', 'tacos', 'buns', 'stack', 'jars', 'cheese', 'cake']
 export const DISHES = Object.fromEntries(Object.entries(FORMS).filter(([id]) => !DRAFTS.includes(id)).map(([id, f]) => [id, { name: f.name, course: f.course }]))
 export const COURSES = [...new Set(Object.values(DISHES).map(f => f.course))]
 /** What each place in a dish may hold: insides a knife finds (parts/harvest-table.js) or kinds of plant, and the known heroes of the larder. */
