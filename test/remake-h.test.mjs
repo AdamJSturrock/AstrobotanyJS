@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { FAMILIES, grow, pose, resolve, sawPlant, seedOf, youngOf } from '../src/index.js'
+import { FAMILIES, grow, pose, readSeed, resolve, sawPlant, seedOf, youngOf } from '../src/index.js'
 import { bodyFor, growYoung, planOf } from '../src/seeds/young.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
@@ -62,3 +62,7 @@ test('neighbouring seeds differ in outline', () => {
 })
 
 test('a genome of it is plain and grows the same twice', () => { for (const id of IDS.filter((_, i) => i % 4 === 0)) { const g = resolve({ family: id, seed: 12 }); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.equal(print(grow(g, { detail: 0.2 })), print(grow(g, { detail: 0.2 }))) } })
+
+test('a seed code sent while the new drawing stood in place of the old one opens as that drawing', () => {
+  const g = readSeed('teadaisy.5.eyJlZGl0aW9uIjoyLCJoZWlnaHQiOjEuMDYsInNraW4iOiJtb3R0bGVkIiwicGFsZXR0ZSI6IlZvaWQgYmxvb20iLCJodWUiOi0xNi41ODEzMjk3NTIyOTA2MiwiZ2VuZXMiOiI2aDRoLHB5a2Usd2MwLG4wcG4sN3Q4ZCx6Nzc1LH5mbGFzaH4tdjYsMzJiaSxkazE4ZCxneWN2LGpuZWUsY2tpMix0MzAsaWM0eix1c2E4LHQwODEseWUxaWsseTZnNSwyZWI4LDZzZXEwLGM1dWgsYnQxMHosNWJlYSxncDgzZSJ9.m3wt'); assert.equal(g.family, 'standingchain'); assert.equal(g.height, 1.06); assert.ok(g.genes.studs > 0 && g.genes.hyper > 0); assert.equal(grow(g, { detail: 0.1 }).folds, true)
+})
