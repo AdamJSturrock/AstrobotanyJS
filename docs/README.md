@@ -26,6 +26,8 @@
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
 - [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
+- [Vessels](VESSELS.md): 28 kinds of alien dish, and tools to eat with
+- [The kitchen](KITCHEN.md): dishes made of what the plants bear, from a seed
 - [The slow knife](KNIFE.md): matters, how each answers a slow blade, and how to use them
 - [Gorges and reefs](GORGE.md): one dense place to walk or swim through, with moss, gusts and light you can use anywhere
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do

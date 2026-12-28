@@ -36,7 +36,8 @@ const RELEASES = { pillowlava: [{ kind: 'embers', amount: 0.6 }], coreburst: [{ 
 const habits = (first, table, hosts) => ({ turns: true, form: Object.fromEntries(['single', ...Object.keys(table)].map(k => [k, 1])), build: grown(first, table, hosts) })
 const rock = ({ id, name, echo, about, nouns, height, poster = 101, palettes, build, dials = [], genes = {}, ...rest }) => {
   const g = {}; for (const d of dials) { const [k, lo, hi] = Array.isArray(d) ? d : [d], D = DIALS[k]; g[k] = lo === undefined ? D : [lo, hi, (lo + hi) / 2, D[3], D[4]] }
-  return defineFamily({ id, name, habitat: 'stone', late: true, poster, echo, about, nouns, height, ...(palettes ? { palettes } : {}), form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, build, releases: RELEASES[id] ?? [], ...rest })
+  const draw = rest.build ?? build
+  return defineFamily({ id, name, habitat: 'stone', late: true, poster, echo, about, nouns, height, ...(palettes ? { palettes } : {}), form: { single: 1 }, skins: { plain: 1 }, genes: { ...STILL, ...g, ...genes }, releases: RELEASES[id] ?? [], ...rest, build: (ctx, m) => { m.gems = []; m.rims = []; draw(ctx, m) } })
 }
 const GEMS = ['gemSize', 'gemCount', 'clarity', 'metal', 'weather', 'coat', 'seams']
 

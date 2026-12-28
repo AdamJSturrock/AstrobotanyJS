@@ -1,7 +1,7 @@
 // Stones with something inside: geodes broken open, a cathedral, sawn agate and a dragon's egg.
 // The layers of a broken rim (rind, bands, then crystals that point at the middle) follow the geode of ProcThreeTree's
 // src/rocks/minerals/geometry.js, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md. The bodies are our fields.
-import { add, asWas, blend, clamp, crackle, cross, crystal, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, spots, stone, sub, TAU, tie, through, UP } from './geology-kit.js'
+import { add, asWas, blend, clamp, crackle, cross, crystal, dot, facets, chips as flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, rocky, scree, smooth, spots, stone, sub, TAU, tie, through, UP } from './geology-kit.js'
 
 /** The bands of agate of this plant, by depth 0 rind .. 1 cavity: sharp layers of a few related colours with white and dark lines between. */
 export const agate = ctx => ctx.once('agate', r => {

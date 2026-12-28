@@ -45,6 +45,8 @@ export { BIOMES as WORLD_BIOMES, CHUNK as WORLD_CHUNK, chunkMesh, climateOf, cre
 // Plants in four dimensions and more: turn or slice any plant (still4, FOURTH); the rest of the mathematics comes when asked for.
 export { FOURTH, still4 } from './dim/warp.js'
 export const loadDimensions = () => import('./dim/index.js')
+// Dishes made of what the plants bear (docs/KITCHEN.md), when asked for.
+export const loadKitchen = () => import('./kitchen/index.js')
 export { colourWord, ITEM_RARITY, itemOf, itemsOf, itemsWhere, KINDS as ITEM_KINDS, organsOf, plantOf, randomItem, tasteLine, TASTES, TEXTURES } from './pantry/index.js'
 export { bodyOf, growItem } from './pantry/grow.js'
 // An alien gorge or reef from one seed, as plain data: await loadGorge(), then growGorge({ seed, medium: 'air' | 'water' }). createGorge() in three.js draws it.

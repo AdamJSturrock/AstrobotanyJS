@@ -15,7 +15,7 @@ import { createOutbreak } from '../afflict/outbreak.js'
 import { BROKEN, CHAR, FIRE, GONE, ICE, SCAR, SICK, STATE } from '../afflict/sim.js'
 import { LOOK } from '../afflict/skin.js'
 import { createEffects } from './fx.js'
-import { plantMaterial, world } from './material.js'
+import { named, plantMaterial, world } from './material.js'
 import { dataOf, toGeometry } from './plant.js'
 
 const WIDE = 1024, ROWS = 8, NAMES = Object.keys(STRAINS), ss = (a, b, x) => { const t = x.sub(a).div(b - a).saturate(); return t.mul(t).mul(float(3).sub(t.mul(2))) }, V = a => vec3(...a)
@@ -111,7 +111,7 @@ export class Afflictions extends THREE.Group {
   #kit() {
     if (this.kit) return this.kit; const data = new Uint8Array(WIDE * ROWS * (this.most + 1) * 4), state = new THREE.DataTexture(data, WIDE, ROWS * (this.most + 1)), tall = Math.max(4, Math.ceil(this.rows / 256) + 4), rows = new Uint8Array(256 * tall * 4), table = new THREE.DataTexture(rows, 256, tall); state.needsUpdate = table.needsUpdate = true
     const linkMap = new THREE.DataTexture(new Float32Array(WIDE * 4), WIDE, 1, THREE.RGBAFormat, THREE.FloatType), links = texture(linkMap), tints = uniformArray(NAMES.flatMap(k => { const T = STRAINS[k]; return [new THREE.Vector4(...T.skin, T.soft), new THREE.Vector4(...T.deep, T.gloss), new THREE.Vector4(...T.front, 0), new THREE.Vector4(...T.glow, 0)] }), 'vec4'), sets = new Map(), of = (play, growth) => { // plants in play keep what their layer does to them: one more set of materials for each layer
-      let q = sets.get(play); if (!q) sets.set(play, q = []); return q[+growth] ??= (h => ['solid', 'thin', 'glass'].map(k => { const m = plantMaterial(k, false, null, null, null, play, h); m.name = `afflicted ${k}`; return m }))(hooks(texture(state), texture(table), links, tints, growth)) }
+      let q = sets.get(play); if (!q) sets.set(play, q = []); return q[+growth] ??= (h => named(['solid', 'thin', 'glass'].map(k => { const m = plantMaterial(k, false, null, null, null, play, h); m.name = `afflicted ${k}`; return m })))(hooks(texture(state), texture(table), links, tints, growth)) }
     this.kit = { data, state, rows, table, links, used: 0, sets, of }
     // Flames and the rest: the plants' own effects, told by the state texture how strong each point is.
     const at = this.kit.state, gate = (patch, slot, channel) => { const i = patch.add(0.5).toInt().mul(2), s = textureLoad(texture(at), ivec2(i.mod(WIDE), i.div(WIDE).add(slot.add(0.5).toInt().mul(ROWS)))), g = textureLoad(texture(at), ivec2(i.mod(WIDE).add(1), i.div(WIDE).add(slot.add(0.5).toInt().mul(ROWS)))); return channel.lessThan(1.5).select(smoothstep(0.08, 0.75, s.y), channel.lessThan(2.5).select(smoothstep(0.35, 0.8, s.z).mul(0.5), smoothstep(0.5, 0.9, s.w).mul(0.7))).mul(g.x.greaterThan(0.95).select(0, 1)) }

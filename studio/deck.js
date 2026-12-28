@@ -43,12 +43,14 @@ export function createDeck({ api, small, side, onRoom }) {
     if (!again) { if (was) { scrolls.set(was.panel.id, f.host.scrollTop); was.leave?.() } live[f.name] = { panel: p, mine }; f.host.dataset.panel = p.id; f.host.setAttribute('role', 'tabpanel'); f.host.setAttribute('aria-labelledby', `tab-${p.id}`); f.host.replaceChildren(); f.host.classList.add('waiting') }
     const me = live[f.name]
     try {
-      const got = await p.build(f.host, api); if (live[f.name] !== me) return
+      const got = await p.build(f.host, api, () => live[f.name] === me)
+      if (live[f.name] !== me) { got?.leave?.(); const now = live[f.name]; if (now?.ready) mount(f, now.panel, true); return } // it came late and may have drawn over the panel opened since
       Object.assign(me, typeof got === 'function' ? { refresh: got } : got?.refresh || got?.leave ? { refresh: got.refresh, leave: got.leave, focus: got.focus } : { refresh: null }, { ready: true, stale: false })
       f.host.scrollTop = at; if (focus >= 0) [...f.host.querySelectorAll(FOCUS)][focus]?.focus({ preventScroll: true })
     } catch (e) {
       console.error(e); if (live[f.name] !== me) return
-      f.host.replaceChildren(el('p', { className: 'hint', textContent: 'This panel did not load. Check the connection.' }), button('Try again', () => mount(f, p), { className: 'small' }))
+      // A browser does not ask twice for a script that failed, so only a fresh page helps. The address holds the plant: nothing is lost.
+      f.host.replaceChildren(el('p', { className: 'hint', textContent: navigator.onLine === false ? 'You are offline, so this panel could not be fetched.' : 'This panel could not be fetched. The Studio may have been updated while it was open.' }), button('Reload, and keep this plant', () => location.reload(), { className: 'small' }))
     } finally { if (live[f.name] === me) f.host.classList.remove('waiting') }
   }
   function fillFrame(f) {
@@ -115,6 +117,10 @@ export function createDeck({ api, small, side, onRoom }) {
     f.edge.addEventListener('keydown', e => { const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); set(S.width[n] + d * (n === 'left' ? 1 : -1)); save() } })
   }
 
+  // With the keyboard up there is little room: the sheet takes it all, and what is being typed in stays in sight.
+  const TYPE = 'input:not([type=range], [type=checkbox], [type=radio], [type=color], [type=button]), textarea', typing = () => { const e = document.activeElement; return e?.matches?.(TYPE) && e.closest('.host') ? e : null }
+  document.addEventListener('focusin', () => { if (small.matches && !side.matches && open && level !== 'tall' && matchMedia('(pointer: coarse)').matches && typing()) { level = 'tall'; lay() } })
+  addEventListener('resize', () => requestAnimationFrame(() => { const e = small.matches && typing(); if (e) e.scrollIntoView({ block: 'center' }) }))
   const relay = () => { lay(true); for (const f of [F.left, F.right]) if (seen(f)) fillFrame(f) }
   for (const m of [small, side]) m.addEventListener('change', () => { if (small.matches) open = null; relay() })
   return {

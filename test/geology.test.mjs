@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { FAMILIES, footprintOf, genesOf, grow, HABITATS, PLANETS, pose, resolve, speciesOf, splice, tagsOf, worldOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
 import { crystal, facets, HABITS, solid, stone } from '../src/parts/geology-kit.js'
+import { gemBuffers } from '../src/gem.js'
 import { PlantMesh } from '../src/core/mesh.js'
 import { Rng } from '../src/core/rng.js'
 import { inspect } from '../tools/check.mjs'
@@ -124,4 +125,12 @@ test('every habit of every stone is sound, light enough far away, and the poster
 test('only families marked for it take turns, and a form asked for by name is kept', () => {
   assert.deepEqual([...FAMILIES.values()].filter(f => f.turns).map(f => f.id).sort(), [...IDS].sort()); assert.equal(resolve({ family: 'swordspar', seed: 3, form: 'ball' }).form, 'ball')
   const s = [1, 2, 3, 4, 5, 6, 7, 8].map(seed => resolve({ family: 'swordspar', seed }).form); assert.equal(new Set(s).size, 8); assert.equal(resolve({ family: 'swordspar', seed: 'a word' }).form, resolve({ family: 'swordspar', seed: 'a word' }).form)
+})
+
+test('a stone remembers how its crystals were cut, and only a stone does', () => {
+  const plain = grow({ family: 'swordspar', seed: 3 }, { detail: 0.3 }), b = gemBuffers(plain), n = plain.count
+  assert.equal(b.data.length, n * 8); assert.equal(b.index.length, plain.index.length); assert.equal(b.groups.reduce((s, g) => s + g[1], 0), plain.index.length); assert.ok(b.groups.some(g => g[2] === 'gem' && g[1] > 100))
+  assert.deepEqual([...b.index].sort((a, c) => a - c), [...plain.index].sort((a, c) => a - c), 'the same triangles in another order')
+  for (const [from, count, name] of b.groups) if (name === 'gem' || name === 0) for (let i = from; i < from + count; i++) assert.equal(b.data[b.index[i] * 8 + 7] !== 0, name === 'gem')
+  assert.equal(gemBuffers(grow({ family: 'oak', seed: 3 }, { detail: 0.2 })), null); assert.equal(gemBuffers({ ...plain, count: n - 1 }), null, 'a mesh that was cut keeps the plain look')
 })

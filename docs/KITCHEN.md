@@ -1,0 +1,51 @@
+# The kitchen
+
+[← README](../README.md) · [All docs](README.md)
+
+![Twelve dishes made of alien fruit, noodles, roots and leaves](media/kitchen.jpg)
+
+Dishes made of what the plants here bear. A seed picks the dish, the ingredients and the colours. Every piece is a real cut of a real [fruit, root, nut or leaf](HARVEST.md), served on a [living vessel](VESSELS.md).
+
+**[Open the kitchen](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/)**: cook another, choose a dish, tap any part to see which plant gave it, watch it made step by step.
+
+```js
+import 'astrobotanyjs'
+import { DISHES, growDish, resolveDish } from 'astrobotanyjs/kitchen/index'
+
+const recipe = resolveDish({ seed: 12, form: 'noodles' }) // plain JSON: name, menu, vessel, slots, scheme
+const mesh = growDish(recipe, { detail: 0.6 })            // mesh data like grow()'s, with mesh.parts
+```
+
+In three.js:
+
+```js
+import { createDish, dishLight } from 'astrobotanyjs/three/kitchen'
+
+const dish = createDish(mesh)                             // a group, one child a part, in metres
+dish.scale.setScalar(10); scene.add(dish)
+const lights = dishLight(scene, renderer, mesh.scheme)    // light, room and table; lights.dispose() takes them away
+```
+
+## Asking for a dish
+
+| Option | What it does |
+| --- | --- |
+| `seed` | The same seed gives the same dish. |
+| `form` | Which dish: a key of `DISHES`, such as `noodles`, `heart` or `boat`. |
+| `course` | `starter`, `main`, `side`, `dessert` and so on, when you do not name a form. |
+| `from` | Item ids that must go in, such as `['bloodmango/fruit/7']`. Each goes where it suits. |
+| `vessel` | The id of a vessel to serve it on. |
+| `scheme` | 0 to 7: the planned colours, `SCHEMES[n]`. |
+
+## What comes back
+
+- `mesh.parts`: one entry a part, in the order a cook works: `{ id, name, slot, item, step, from, to }`. `item` is the pantry id, `from` and `to` are its vertices.
+- `dishParts(mesh)`: the parts as meshes of their own.
+- `mesh.vesselData`: the vessel on its own, `mesh.vapour`: where it steams, `mesh.pools`: where broth stands.
+
+`src/kitchen/worker.js` cooks off the main thread, as the page does. A dish takes about one to seven seconds of work, by its form and detail.
+
+## Limits
+
+- Steam and the look into the broth are drawn in three.js. A mesh from `growDish()` alone has a plain broth and no steam.
+- Pieces rest on a height map of what is below them, so a piece can touch the next one a little.

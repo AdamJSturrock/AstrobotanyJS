@@ -28,7 +28,8 @@ let G = null, D = null, W = null, stage, wall, field, mode = 'grow', scene = 'St
 let lights = (() => { try { const v = sessionStorage.getItem('astrobotany.lights'); return v == null ? true : v !== 'false' && v !== '0' } catch { return true } })(), settled = null, base = null, said = ''
 
 // One sheet and five tabs below 900 px or on a phone on its side, where the tabs stand at the right; panels at both sides above that. Shared with studio.css.
-const compact = matchMedia('(max-width: 900px), (max-width: 960px) and (max-height: 540px) and (orientation: landscape)'), landscape = matchMedia('(max-width: 960px) and (max-height: 540px) and (orientation: landscape)')
+// A phone on its side is wide. Its orientation is not asked: an open keyboard makes an upright phone's page wider than it is tall.
+const compact = matchMedia('(max-width: 900px), (min-width: 500px) and (max-width: 960px) and (max-height: 540px) and (min-aspect-ratio: 3/2)'), landscape = matchMedia('(min-width: 500px) and (max-width: 960px) and (max-height: 540px) and (min-aspect-ratio: 3/2)')
 const memory = { get(k) { try { return localStorage.getItem('astrobotany.' + k) } catch { return null } }, set(k, v) { try { localStorage.setItem('astrobotany.' + k, v) } catch { /* private: forget */ } } }
 let deck = null
 
@@ -391,6 +392,7 @@ const store = () => { try { localStorage.setItem('astrobotany.shelf', JSON.strin
 
 // ---- modes
 async function setMode(m, set, family) {
+  if (m === 'field' && !stage.renderer.backend.isWebGPUBackend) return say('The forest needs WebGPU, which this browser does not have. A current Chrome or Edge does.', 6000) // its plants live on the graphics card
   fruits?.leave()
   const was = mode; mode = m; document.body.dataset.mode = m
   if (m !== was && (m === 'review' || m === 'field')) deck.close()

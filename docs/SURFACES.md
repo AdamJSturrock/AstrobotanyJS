@@ -34,6 +34,8 @@ A part takes a name or a recipe of your own. A family can choose for itself: `de
 
 `pored` `veined` `chitin` `horn` `livingmetal` `ceramic` `crackle` `waxbloom` `velvet` `weave` `shingle` `druse` `slime` `frost` `barklight` `circuit` `labyrinth` `reticulate` `crust` `nacre` `papillae` `sparkice` `fibre` `sinew`
 
+And four of stone, which the host rock of every stone family wears by itself: `brokenstone` (chips and a vein), `bedded` (thin beds), `graincut` (grains of three minerals), `scoria` (pitted lava).
+
 See them all in [examples/surfaces.html](../examples/surfaces.html), on a ball, a trunk and a leaf.
 
 ## A recipe is plain data
