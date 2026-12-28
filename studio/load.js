@@ -13,3 +13,7 @@ export const cutWhenLoaded = async job => { const t = performance.now(), d = cut
 export const cookWhenLoaded = async ({ menu, ask, detail }, told) => { const { dishJob, loose } = await import('../src/kitchen/cook.js'); if (menu) return dishJob({ menu }); const recipe = dishJob({ order: ask }); told?.(recipe); const d = dishJob({ cook: recipe, detail }); return { d, buffers: loose(d) } }
 /** Runs a job that calls grow() itself, such as an export with several levels of detail. */
 export const growing = async run => { await loadLeaves(); return run() }
+/** On the built site descriptions come after the first plant (load-page.js, load-split.js). Here they are all present. */
+export const words = async () => {}, tell = () => {}, aboutOf = () => null
+/** The words of the kitchen, nothing cooked: { menu }, { order: ask } or { into: item id } of src/kitchen/cook.js. */
+export const orderWhenLoaded = async job => (await import('../src/kitchen/cook.js')).dishJob(job)
