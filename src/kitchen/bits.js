@@ -51,6 +51,8 @@ export function cut(any, how = 'whole', { size = 0.03, detail = 0.16, thick, lon
       const L = long ?? (how === 'slab' ? 0.86 : how === 'stick' ? 0.8 : 0.42), wd = wide ?? (how === 'slab' ? 0.44 : how === 'stick' ? 0.2 : 0.42), a = s[1] > s[0] ? 1 : 0, b = 1 - a, base = min(s[0], s[1]), t = (thick ?? (how === 'slab' ? 0.12 : how === 'stick' ? 0.2 : 0.42)) * (how === 'cube' ? base : min(base, s[2])), z = c[2] + off * half[2] * 0.55, l = L * (how === 'cube' ? base : s[a]) / 2, w = wd * base / 2
       const b0 = turned(go([...band(2, z - t / 2, z + t / 2), ...band(a, c[a] - l, c[a] + l), ...band(b, c[b] - w, c[b] + w)]), 'z'); return fitted(a === 1 ? spin90(b0) : b0, size)
     }
+    // A segment standing as it grew: its axis up, its skin outward (+x), for things that open like a flower.
+    if (how === 'petal') { const a = PI / n, p = [sin(a), 0, cos(a)], q = [sin(a), 0, -cos(a)], o = c[0] + half[0] * 0.12; return fitted(go([[...p, p[0] * o + p[2] * c[2]], [...q, q[0] * o + q[2] * c[2]]]), size, 'any') }
     if (how === 'wedge') { const a = PI / n, A = [cos(a), 0, sin(a)], B = [cos(a), 0, -sin(a)]; void A; const p = [sin(a), 0, cos(a)], q = [sin(a), 0, -cos(a)]; void B; return fitted(lean(go([[...p, p[0] * c[0] + p[2] * c[2]], [...q, q[0] * c[0] + q[2] * c[2]]])), size, 'any') }
     throw new Error(`No cut called "${how}"`)
   })

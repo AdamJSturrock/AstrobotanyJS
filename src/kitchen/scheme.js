@@ -2,7 +2,7 @@
 // accent. Every item keeps its own pattern, its lights and its darks; only its hues are led to the part it plays.
 import { hex, lab2lin, lin2lab } from '../core/color.js'
 import { clamp } from '../core/math.js'
-const S = (name, back, clay, main, second, accent, leaf, light) => ({ name, back, clay, main, second, accent, leaf, light })
+const S = (name, back, clay, main, second, accent, leaf, light) => ({ name, back, clay, main, second, accent, leaf, light, pale: '#fff0d8' })
 /** back: the room, clay: the vessel, main: broth, grain, the large quiet food, second: the hero, accent: the ten per cent, leaf: greens (seldom green), light: what glows. */
 export const SCHEMES = [
   S('Ember lagoon', '#063038', '#0d3a44', '#ffa62e', '#ff4f5e', '#7dffc4', '#2fb890', '#ffc65a'), S('Violet tide', '#1a0f45', '#22165a', '#46dcd0', '#c06bff', '#ffd23a', '#3a8cff', '#7affea'), S('Moss and rose', '#10291a', '#1b3a26', '#c4e84a', '#ff6fa8', '#6fd6ff', '#4fae3c', '#e8ff7a'),

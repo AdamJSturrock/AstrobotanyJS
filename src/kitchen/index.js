@@ -51,7 +51,7 @@ export function resolveDish(ask = 1) {
     used.add(item.family); got[name] = item; order.push(name)
   }
   const says = { say: k => say(got[k]) }, cap = s => s.replace(/^./, c => c.toUpperCase())
-  return { kind: 'dish', seed, form, course: F.course, name: cap(F.title(says)), menu: [cap(F.title(says)), F.line(says)], vessel: { tone: r.fork('tone').weighted(TONES) }, scheme: o.scheme ?? r.fork('scheme').int(0, SCHEMES.length - 1), slots: Object.fromEntries(order.map(k => [k, got[k].plant ? got[k] : got[k].id])) }
+  return { kind: 'dish', seed, form, course: F.course, name: cap(F.title(says)), menu: [cap(F.title(says)), F.line(says)], vessel: { tone: r.fork('tone').weighted(TONES), ...(F.vessels ? { id: r.fork('vessel').pick(F.vessels) } : {}) }, scheme: o.scheme ?? r.fork('scheme').int(0, SCHEMES.length - 1), slots: Object.fromEntries(order.map(k => [k, got[k].plant ? got[k] : got[k].id])) }
 }
 /** The part a slot plays in the colours, by what it asks of the pantry. A form may say otherwise: tones: { slot: 'accent' }. */
 const TONE = { grain: 'main', juicy: 'main', root: 'main', sweet: 'main', flesh: 'second', heart: 'second', round: 'second', egg: 'main', small: 'second', roe: 'accent', hot: 'accent', ringed: 'accent', leaf: 'leaf', nut: 'main', living: 'clay' }
