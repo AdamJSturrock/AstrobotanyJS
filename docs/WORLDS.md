@@ -29,7 +29,7 @@ world.stats()                      // triangles, draws and times, by part
 | Part | What it is |
 | --- | --- |
 | `terrain`, `water`, `sky`, `plants`, `rocks`, `weather` | the world itself. `water` includes waterfalls |
-| `turf` | grass and tufts close by, in the ground's own colours |
+| `turf` | the low cover close by, in the ground's own colours |
 | `ground` | this planet's living ground within some twenty metres, baked beside the page |
 | `litter` | fallen leaves of the commonest tree, baked into the ground under the crowns (some trees have none to drop) |
 | `effects` | spores, embers, scent and drips from the plants nearest to you |
@@ -73,7 +73,15 @@ plan.chunk(cx, cz, level)
 3. Where a river comes down fast it drops in one go: `plan.falls` has every waterfall.
 4. The arrival is chosen by looking round from ninety places, as wide as an upright phone sees: ground at your feet, a gleam of water that does not fill the picture, land behind land. The first landmark is set to fill a good third of that view, a great tree stands to its other side, plants grow on both sides of your feet, and the first trail leads to the landmark. Two more trails take the easiest way to others; `plan.door` stands on one of them.
 
+### Never Earth
+
+Four things say "Earth" at a glance: a blue sky, white clouds, green ground, blue water. `earthly(plan.climate)` says which of them a world has. Every world keeps at most one of the four, and its first view holds something our sky never could, `plan.omen`: a ringed or broken moon, two moons that touch, a dying star close by, a ring from side to side, or a reef of islands. Leaves that would be green get another pigment, and `plan.why` says so. Only `planet: 'Second Earth'` looks like ours, and a seed never draws it.
+
+What covers the ground is not grass either: pins, loops, cups, curls, plates or forks, one kind to a world.
+
 ### Who lives where
+
+Plants are cast by their outline. `alienOf(family)` is 3 when nobody could put an Earth name to the grey shape, 2 when it is strange but leans on something we know, 1 for kin of an Earth plant. Only 2 and 3 stand anywhere near you; on planets that are written to have kin of Earth's plants, those fill the far woods. The scores are in `src/world/alien.js`.
 
 Each world has a cast: tall trees, a tree for dry slopes, a shrub of the shade, one of the edges, a pioneer, herbs of the clearings and of the forest floor, shore plants, stones. `plan.species[i].why` says what each one does.
 
@@ -87,7 +95,7 @@ Each world has a cast: tall trees, a tree for dry slopes, a shrub of the shade, 
 ```js
 import { exportWorldGLB, exportWorldKit, heightsOf, heightPNG, heightRAW, splatOf, placements } from 'astrobotanyjs'
 exportWorldGLB(plan, { x, z, metres: 128, step: 2, triangles: 800 })   // land, liquid, landmarks and plants, as bytes
-exportWorldKit(plan)   // a ZIP: height.png (16 bit), height.raw, splat.png, extra.png, placements.json, world.json, world.glb
+exportWorldKit(plan)   // a ZIP (world.download() makes the same beside the page): height.png (16 bit), height.raw, splat.png, extra.png, placements.json, world.json, world.glb
 ```
 
 - GLB: plants of one species share one mesh. `instancing: 'nodes'` (default) writes a node for each plant, which every program reads; `'gpu'` writes `EXT_mesh_gpu_instancing`, which is far lighter but not known everywhere.
