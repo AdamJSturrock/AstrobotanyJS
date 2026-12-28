@@ -96,9 +96,9 @@ export function turnOf(yaw, tx, tz) {
   return [a[0] * c - a[2] * s, a[3] * s, a[2] * c + a[0] * s, a[3] * c]
 }
 
-/** Everything an engine's importer wants, in one ZIP: height.png, height.raw, splat.png, extra.png, placements.json and world.glb round the arrival. */
+/** Everything an engine's importer wants, in one ZIP: height.png, height.raw, splat.png, extra.png, placements.json and world.glb round the arrival (without the herbs, which would be most of its weight: glb: { layers: [0, 1, 2, 3] } puts them in). */
 export async function exportWorldKit(plan, { size = 513, glb = {} } = {}) {
   const h = heightsOf(plan, { size }), s = splatOf(plan, { size: size - 1 }), name = `world-${plan.seed}`
   const facts = { seed: plan.seed, metres: h.metres, size: h.size, lowest: h.min, highest: h.max, height: 'height = lowest + value / 65535 * (highest - lowest), row 0 at z = -metres / 2', splat: ['rock', 'green', 'sand', 'snow'], extra: ['wet', 'trail', 'cracks', 'light'], colours: plan.climate.colours }
-  return buildZip([{ name: `${name}/height.png`, data: await heightPNG(h) }, { name: `${name}/height.raw`, data: heightRAW(h) }, { name: `${name}/splat.png`, data: await encodePNG(s.splat, s.size, s.size) }, { name: `${name}/extra.png`, data: await encodePNG(s.extra, s.size, s.size) }, { name: `${name}/world.json`, data: text(facts) }, { name: `${name}/placements.json`, data: text(placements(plan)) }, ...(glb ? [{ name: `${name}/world.glb`, data: exportWorldGLB(plan, glb) }] : [])])
+  return buildZip([{ name: `${name}/height.png`, data: await heightPNG(h) }, { name: `${name}/height.raw`, data: heightRAW(h) }, { name: `${name}/splat.png`, data: await encodePNG(s.splat, s.size, s.size) }, { name: `${name}/extra.png`, data: await encodePNG(s.extra, s.size, s.size) }, { name: `${name}/world.json`, data: text(facts) }, { name: `${name}/placements.json`, data: text(placements(plan)) }, ...(glb ? [{ name: `${name}/world.glb`, data: exportWorldGLB(plan, { layers: [0, 1, 3], ...glb }) }] : [])])
 }

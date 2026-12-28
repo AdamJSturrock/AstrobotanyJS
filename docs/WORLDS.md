@@ -99,6 +99,7 @@ exportWorldKit(plan)   // a ZIP (world.download() makes the same beside the page
 ```
 
 - GLB: plants of one species share one mesh. `instancing: 'nodes'` (default) writes a node for each plant, which every program reads; `'gpu'` writes `EXT_mesh_gpu_instancing`, which is far lighter but not known everywhere.
+- Low plants are most of a square's weight, so the kit's `world.glb` leaves them out (`glb: { layers: [0, 1, 2, 3] }` puts them in), as `placements.json` does.
 - What a GLB cannot hold: the ground's fine pattern (it gets one colour per point), waves, clouds and weather, and the plants' movement. Glowing plants get an even, weak light. For plants with all their movement, export the species with `exportGLB` and place them by `placements.json`.
 - `height = lowest + value / 65535 * (highest - lowest)`, both in `world.json`.
 
