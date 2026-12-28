@@ -3,8 +3,6 @@ import { Rng } from '../core/rng.js'
 import { hex, oklch, tune, toHex } from '../core/color.js'
 import { clamp, mix, smooth } from '../core/math.js'
 import { PLANETS, pigmentsOf, worldOf } from '../planet.js'
-import { encodePNG } from '../pipeline/png.js'
-import { buildZip } from '../pipeline/zip.js'
 import { GROUNDS } from './kinds.js'
 
 export { bakeGround } from './bake.js'
@@ -46,19 +44,7 @@ export function groundSet(planet, { seed = 1, ...kinds } = {}) {
   return { flat: pick('flat'), slope: pick('slope'), low: pick('low'), patch: pick('patch'), litter: pick('litter') }
 }
 
-const grey = a => { const o = new Uint8Array(a.length * 4); for (let i = 0; i < a.length; i++) { o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = a[i]; o[i * 4 + 3] = 255 } return o }
-/** groundPNGs(maps) -> [{ name, data }]: colour, normal, roughness, height, occlusion, metal and glow as PNG files, named after their kind. */
-export async function groundPNGs(maps, name = maps.recipe.kind) {
-  const out = []; for (const k of ['colour', 'normal', 'roughness', 'height', 'occlusion', 'metal', 'glow']) out.push({ name: `${name}-${k}.png`, data: await encodePNG(maps[k].length === maps.size ** 2 ? grey(maps[k]) : maps[k], maps.size, maps.size) })
-  return out
-}
-/** groundZip([maps, ...] | maps) -> Uint8Array: the PNG sets with their recipes and a short note on how to use them. */
-export async function groundZip(list, title = 'Alien ground') {
-  const files = [], all = [].concat(list), seen = {}
-  for (const m of all) { const n = seen[m.recipe.kind] = (seen[m.recipe.kind] ?? 0) + 1, name = m.recipe.kind + (n > 1 ? `-${n}` : ''); for (const f of await groundPNGs(m, name)) files.push({ name: `${name}/${f.name}`, data: f.data }); files.push({ name: `${name}/${name}.json`, data: JSON.stringify(m.recipe, null, 2) }) }
-  files.push({ name: 'README.txt', data: `${title}\n\n${all.map(m => `${m.recipe.name}: one tile is ${m.metres} m wide, its height map spans ${m.relief} m, ${m.size} pixels.`).join('\n')}\n\nEvery map repeats without a seam. Colour and glow are sRGB; load the others as linear (non-colour) data.\nNormals are OpenGL style (+Y up). For Unreal or other DirectX style engines, flip the green channel.\nMade with AstrobotanyJS: https://github.com/AdamJSturrock/AstrobotanyJS (the textures are yours to use).\n` })
-  return buildZip(files)
-}
+export { ENGINE_MAPS, groundPNGs, groundZip } from './files.js'
 export { rootNetwork } from './roots.js'
 export { groundStains } from './stains.js'
 export { layGround } from './lay.js'

@@ -28,7 +28,7 @@ export const TWIST = 0.42, twistOf = i => Math.sin(5.13 * (i + 0.6)) * TWIST
 export const placeOf = (u, v, i) => { const a = twistOf(i), c = Math.cos(a), s = Math.sin(a), o = offsetOf(i); return [u * c - v * s + o[0], u * s + v * c + o[1]] }
 
 /**
- * layGround(set, { mask, wet, steep, patches, shift }) -> { weights(x, z, y, ny), slotAt(x, z, y, ny), rise(x, z, y, ny) }, for the same options as groundMaterial.
+ * layGround(set, { mask, wet, steep, patches, shift }) -> { weights(x, z, y, ny), slotAt(x, z, y, ny), roughAt(x, z, y, ny), rise(x, z, y, ny) }, for the same options as groundMaterial.
  * y and ny are your terrain's height and the upward part of its normal there. rise: metres the drawn surface stands over (or under) it when displaced.
  */
 export function layGround(set, { mask = null, wet = null, steep = [0.16, 0.36], patches = 0.4, shift = [0, 0], blur = 0.05 } = {}) {
@@ -43,6 +43,8 @@ export function layGround(set, { mask = null, wet = null, steep = [0.16, 0.36], 
   return {
     slots, weights, clouds,
     slotAt(x, z, y, ny) { const { w } = weights(x, z, y, ny); return Object.keys(w).reduce((p, q) => w[q] > w[p] ? q : p) },
+    /** How rough the ground is just there, 0..1: under 0.1 it is still water, ice or glass. */
+    roughAt(x, z, y, ny = 1) { const { w, a, b } = weights(x, z, y, ny), m = set[Object.keys(w).reduce((p, q) => w[q] > w[p] ? q : p)], spot = (a * 0.5 + b) * 9, i = Math.floor(spot), [u, v] = placeOf(x / m.metres, z / m.metres, spot - i > 0.5 ? i + 1 : i), n = m.size, at = q => Math.min(n - 1, Math.floor((q - Math.floor(q)) * n)); return m.roughness[at(v) * n + at(u)] / 255 },
     rise(x, z, y, ny = 1) {
       const { w, a, b, marks } = weights(x, z, y, ny), top = Object.entries(w).sort((p, q) => q[1] - p[1]), third = top[2]?.[1] ?? 0, spot = (a * 0.5 + b) * 9, i = Math.floor(spot), swap = smooth(0.05, 0.95, spot - i), at = m => { const u = x / m.metres, v = z / m.metres, h = heights(m), p = placeOf(u, v, i), q = placeOf(u, v, i + 1); return mix(sample(h, ...p, 0), sample(h, ...q, 0), swap) }
       const A = set[top[0][0]], ha = at(A), wa = top[0][1] - third, wb = (top[1]?.[1] ?? 0) - third, sum = Math.max(1e-4, wa + wb); let h = (ha - 0.5) * A.relief
