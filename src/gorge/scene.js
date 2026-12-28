@@ -27,7 +27,7 @@ export const GORGE_QUALITY = {
 /**
  * The growing itself, as a generator: it yields { genome, options } for every large plant it wants and is given back what grow() makes of it, or null. So whoever runs it may fetch a plant's code first
  * (examples/gorge/worker.js); growGorge() in index.js grows them on the spot. send, if given, gets the place as soon as one can stand in it, { first }, then large plants a few at a time, { more }, and at the end
- * their light, { light, lamps }. { under: true, things } grows the reef below the river of that gorge, measured from the river's surface, and the flight through both; things: the gorge's own, to fly round. The whole of it comes back in the end either way. What was sent may be handed over: it is not read again.
+ * their light, { light, lamps }, for a reef with { glow }, what shines there by itself. { under: true, things } grows the reef below the river of that gorge, measured from the river's surface, and the flight through both; things: the gorge's own, to fly round. The whole of it comes back in the end either way. What was sent may be handed over: it is not read again.
  */
 export function* gorgeInSteps(options = {}, say = () => {}, send = null) {
   const q = typeof options.quality === 'object' ? options.quality : GORGE_QUALITY[options.quality] ?? GORGE_QUALITY.low, plan = planOf(options); say('stone'); const rock = growRock(plan, { cell: q.cell }); say('light')
@@ -41,7 +41,7 @@ export function* gorgeInSteps(options = {}, say = () => {}, send = null) {
   say('far'); const { less, more } = lessOf(out, L ? { ...grid, lo: low(grid.lo) } : grid), light = [], few = []; out.less = less; out.parts = []; send?.({ first: { ...out, parts: [] } }); say('plants')
   const part = () => { if (!few.length) return; const p = more(few.splice(0)); if (send) send({ more: p }); out.parts.push(p) }
   yield* bigPlants(plan, rock, { quality: q.plants, triangles: q.triangles, hero: q.hero, spots, flown, placed(set) { light.push(...lampOf([set], [])); sink(set.matrices.subarray(12), 16); few.push(set); if (few.length >= (out.parts.length ? 9 : 4)) part() } }); part()
-  const late = shine([...light]).slice(0, Math.round(q.halos * 0.4)), picture = lit(); if (send) { send({ light: picture, lamps: late }); return null } out.light = picture; out.lamps.push(...late); out.sets = [...small, ...out.parts.flatMap(p => p.sets)]; return out
+  const late = shine([...light]).slice(0, Math.round(q.halos * 0.4)), picture = lit(); let glow = null; if (L) { grid.settle({ skyPower: 0, bounce: 0 }); glow = lit() } if (send) { send({ light: picture, lamps: late, ...(glow && { glow }) }); return null } out.glow = glow; out.light = picture; out.lamps.push(...late); out.sets = [...small, ...out.parts.flatMap(p => p.sets)]; return out
 }
 /** The skins of the stone, as pictures that repeat: broken rock, and under water two living crusts and the coral rubble of the floor. { size, layers: RGBA8, one after another (slopes, height, light: see src/surface/tile.js), names, ground? }. */
 export function growSkins(plan, size = 256) {

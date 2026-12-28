@@ -104,7 +104,7 @@ export function createGorge(g, { mirror = true, shafts = true, halos = true, war
 
   // ---- what glows in the reef below, seen through the river from the air: its light, asked at two depths along the bent line of sight. Nothing until glimpse() brings it.
   const dark = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); dark.needsUpdate = true; const deepLo = uniform(new THREE.Vector3()), deepBox = uniform(new THREE.Vector3(1, 1, 1)), deepOn = uniform(0), deepA = texture3D(dark), deepB = texture3D(dark)
-  const below = (p, d, w) => { const r = vec3(d.x.mul(0.6).add(w.x.mul(1.6)), -1, d.z.mul(0.6).add(w.y.mul(1.6))), at = (T, k) => { const a = T.sample(p.add(r.mul(k)).sub(deepLo).div(deepBox)).level(0); return a.xyz.mul(a.xyz) }; return at(deepA, 3.2).mul(1.5).add(at(deepB, 5.8).mul(1.9)).mul(deepOn) }
+  const below = (p, d, w) => { const r = vec3(d.x.mul(0.6).add(w.x.mul(1.6)), -1, d.z.mul(0.6).add(w.y.mul(1.6))), at = (T, k) => { const a = T.sample(p.add(r.mul(k)).sub(deepLo).div(deepBox)).level(0); return a.xyz.mul(a.xyz) }; return at(deepA, 3.2).mul(1.6).add(at(deepB, 5.8).mul(2.2)).mul(deepOn) }
   // ---- the river and its falls
   const flow = fallOf(F), run = time.mul(flow.speed)
   if (g.river) {
@@ -129,7 +129,7 @@ export function createGorge(g, { mirror = true, shafts = true, halos = true, war
 
   // ---- under a gorge: the river from below. Straight up it is a bright round window with the gorge trembling in it; aslant it is a mirror of the deep.
   if (plan.under) {
-    const P = [], I = [], z0 = 1, z1 = -plan.long + 2, n = 40, c = 6; for (let j = 0; j <= n; j++) for (let i = 0; i <= c; i++) { const z = z0 + (z1 - z0) * j / n, k = Math.max(0, Math.min(63.99, (4 - z) / (plan.long + 8) * 64)), a = Math.floor(k), x = g.axis[a] + (g.axis[Math.min(64, a + 1)] - g.axis[a]) * (k - a); P.push(x + (i / c - 0.5) * 7, 0, z); if (i < c && j < n) { const o = j * (c + 1) + i; I.push(o, o + 1, o + c + 2, o, o + c + 2, o + c + 1) } }
+    const P = [], I = [], z0 = 1, z1 = -plan.long + 2, n = 40, wide = 6; for (let j = 0; j <= n; j++) for (let i = 0; i <= wide; i++) { const z = z0 + (z1 - z0) * j / n, k = Math.max(0, Math.min(63.99, (4 - z) / (plan.long + 8) * 64)), a = Math.floor(k), x = g.axis[a] + (g.axis[Math.min(64, a + 1)] - g.axis[a]) * (k - a); P.push(x + (i / wide - 0.5) * 7, 0, z); if (i < wide && j < n) { const o = j * (wide + 1) + i; I.push(o, o + 1, o + wide + 2, o, o + wide + 2, o + wide + 1) } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(P, (_, i) => i % 3 === 1 ? 1 : 0), 3)); geo.setIndex(I); const m = basic({ side: THREE.DoubleSide }), O = plan.over ?? C, sky = V3(O.haze), moss = V3(O.moss), high = V3(O.sky); m.positionNode = Fn(() => { vLight.assign(lightAt(positionLocal.sub(vec3(0, 0.6, 0)))); return positionLocal })()
     m.colorNode = Fn(() => {
       const p = positionWorld.xz, a = texture(maps.soft, p.mul(0.17).add(time.mul(vec2(0.011, -0.03)))).xy, b = texture(maps.soft, p.mul(0.47).add(time.mul(vec2(-0.02, -0.045)))).xy, w = a.sub(0.5).mul(0.42).add(b.sub(0.5).mul(0.3)).toVar(), d = positionWorld.sub(cameraPosition).normalize().toVar(), up = d.y.add(w.x.mul(d.x)).add(w.y.mul(d.z)).add(w.x.mul(0.35)), open = smoothstep(0.57, 0.71, up).toVar(), out = vec2(d.x, d.z).add(w.mul(1.7)), side = soft(out.mul(0.5).add(0.3)).x
@@ -167,7 +167,7 @@ export function createGorge(g, { mirror = true, shafts = true, halos = true, war
     add(part) { add(part); return this },
     /** The light once more, when all that glows has come, and the soft rounds about the new lamps. */
     relight(light, lamps = []) { L.data.set(light.data); vol.needsUpdate = true; if (halos && lamps.length) halo(lamps); others = 0; return this },
-    /** Lets the river show what glows in the reef below: light, as gorgeInSteps({ under: true }) sends it. */
+    /** Lets the river show what glows in the reef below: `glow`, as gorgeInSteps({ under: true }) sends it with the light. */
     glimpse(l) { const t = new THREE.Data3DTexture(l.data.slice(), ...l.size); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; if (deepA.value !== dark) deepA.value.dispose(); deepA.value = deepB.value = t; deepLo.value.set(...l.lo); deepBox.value.set(...l.size.map(n => n * l.step)); deepOn.value = l.most * 0.5; return this },
     /** The visitor is in this one now, of two that share a scene. */
     enter(on = true) { group.visible = on; if (on) { gusts.swell.value = under ? 1 : 0; crowd.touch() } return this },

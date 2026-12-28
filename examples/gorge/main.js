@@ -32,13 +32,13 @@ async function run(sorry) {
   /** The reef below this gorge: grown after it, so nobody waits for it. */
   async function reefBelow() {
     const mine = grown; let made = null; try {
-      await grow({ ...mine.options, under: true, things: mine.things, quality }, part => { if (mine !== grown) return; if (part.first) { made = part.first; deepGrown = made; deep = createGorge(made, { warm }); if (now) deep.tune(now, true); deep.enter(false); scene.add(deep.group); place.enter(true) } if (part.more) { made.parts.push(part.more); deep.add(part.more) } if (part.light) { made.light = part.light; made.lamps.push(...part.lamps); deep.relight(part.light, part.lamps) } })
-      if (mine !== grown || !deep) return; place.glimpse(made.light); if (!await ready(deep) || mine !== grown) return; below(mine, made)
+      await grow({ ...mine.options, under: true, things: mine.things, quality }, part => { if (mine !== grown) return; if (part.first) { made = part.first; deepGrown = made; deep = createGorge(made, { warm }); if (now) deep.tune(now, true); deep.enter(false); scene.add(deep.group); place.enter(true) } if (part.more) { made.parts.push(part.more); deep.add(part.more) } if (part.light) { made.light = part.light; made.glow = part.glow; made.lamps.push(...part.lamps); deep.relight(part.light, part.lamps) } })
+      if (mine !== grown || !deep) return; place.glimpse(made.glow); if (!await ready(deep) || mine !== grown) return; below(mine, made)
     } catch (e) { console.error(e) }
   }
   function below(g, r) { dives = true; pilot.widen(joinPlans(gorgePlan(g.options), planOf(r.options)), r.flight); $('dive').disabled = false; if (mode === 'fly' && pilot.t < 3) pilot.fly({ from: pilot.t, calm }); window.deep = true; if (ask.has('fly')) fly(+ask.get('fly') || 0, true); drawn = Math.min(drawn, 1); say() }
   async function show(again = null) {
-    if (again) { const r = deepGrown, was = dives; stage(again, true); if (was) { deep = createGorge(r, { warm }); if (now) deep.tune(now, true); deep.enter(false); scene.add(deep.group); place.enter(true); place.glimpse(r.light); if (await ready(deep)) { dives = true; $('dive').disabled = false } } return } $('new').disabled = making = true; try {
+    if (again) { const r = deepGrown, was = dives; stage(again, true); if (was) { deep = createGorge(r, { warm }); if (now) deep.tune(now, true); deep.enter(false); scene.add(deep.group); place.enter(true); place.glimpse(r.glow); if (await ready(deep)) { dives = true; $('dive').disabled = false } } return } $('new').disabled = making = true; try {
       await grow({ seed, liquid: liquid || undefined, look: ask.get('look') ?? undefined, medium: reef ? 'water' : 'air', quality }, part => {
         if (part.first) { stage(part.first); for (const j of jobs.values()) j.standing = true; say(); return } if (part.more) { grown.parts.push(part.more); place.add(part.more) } if (part.light) { grown.light = part.light; grown.lamps.push(...part.lamps); place.relight(part.light, part.lamps) } drawn = Math.min(drawn, 1)
       })
