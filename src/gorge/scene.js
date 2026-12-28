@@ -96,8 +96,8 @@ export const BIG = {
 }
 /** What grows in the reef below a gorge, by the part it plays: hero (one at each stop of the flight, whole and alive), group (gardens round them), far (great shapes against open water), low (single ones on the sand), hang. Chosen for shapes one can read from far. */
 BIG.deep = {
-  hero: ['surgespire', 'flutedanemone', 'abyciliacrown', 'sfcovetree', 'bivalveflora', 'medusatree', 'mazevault', 'heartcage', 'sfbulbbush', 'kinxtoroidloop'],
-  group: ['tubesponge', 'organpipe', 'staghorn', 'coralbloom', 'cupcolony', 'gyroidsponge', 'dtarchaeocyath', 'filamentcup', 'bmcoralline', 'bmbladderwort', 'needlefan', 'driftcoral', 'netwood', 'spongepump', 'veilcorals', 'bmsargassum', 'dtcharnia'],
+  hero: ['surgespire', 'flutedanemone', 'abyciliacrown', 'sfcovetree', 'bivalveflora', 'medusatree', 'mazevault', 'sfbulbbush', 'kinxtoroidloop'],
+  group: ['tubesponge', 'organpipe', 'staghorn', 'coralbloom', 'gyroidsponge', 'dtarchaeocyath', 'filamentcup', 'bmcoralline', 'bmbladderwort', 'needlefan', 'driftcoral', 'netwood', 'spongepump', 'veilcorals', 'bmsargassum', 'dtcharnia'],
   far: ['seafan', 'capillaryfan', 'softree', 'lacecrown', 'shelfreef', 'bowlcoral', 'dtconophyton', 'frilledcolumn', 'rufflekelp', 'sugarkelp'],
   low: ['braindome', 'hexacoral', 'discanemone', 'braincoral', 'dtcrinoid', 'discpolyp', 'frothcoral'], hang: ['softree', 'bmbladderwort', 'synapsefan', 'needlefan', 'bmcoralline'],
 }
