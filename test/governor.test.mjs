@@ -47,3 +47,10 @@ test('the line says what is worth sending', () => { const { g } = run(() => 20, 
 test('a lost card: rebuilt once each time, watched again, and given up after the third', async () => {
   const warn = console.warn; console.warn = () => {}; try { const said = [], a = {}, b = {}, c = {}, g = createGovernor(), next = [b, c]; surviveLoss(a, { governor: g, rebuild: async () => next.shift(), say: t => said.push(t) }); await Promise.all([a.onDeviceLost({ api: 'WebGPU' }), a.onDeviceLost({ api: 'WebGPU' })]); assert.equal(g.losses, 1); assert.ok(b.onDeviceLost); assert.match(said[1], /^Started again/); await b.onDeviceLost({}); await c.onDeviceLost({}); assert.match(said.at(-1), /keeps stopping/); assert.equal(g.index, 5) } finally { console.warn = warn }
 })
+
+test('a phone with room climbs above the plain steps, to its screen and no further, and comes down when it is too much', async () => {
+  const { sharperSteps } = await import('../src/three/governor.js'), a = sharperSteps(1.5, 3); assert.deepEqual(a.steps.slice(0, 4).map(s => s.pixels), [2, 1.67, 1.33, 1]); assert.equal(a.full, 3); assert.deepEqual(sharperSteps(1.5, 2.6).steps.slice(0, 4).map(s => s.pixels), [1.733, 1.67, 1.33, 1]); assert.equal(sharperSteps(1.5, 1.5).full, 0); assert.equal(sharperSteps(2, 1).full, 0)
+  const easy = run(() => wobble(16.7), 90, { steps: a.steps, start: a.full }); assert.equal(easy.g.index, 0); assert.ok(easy.log.at(-1).s < 60, `at the top after ${easy.log.at(-1).s} s`)
+  const cost = [26, 19, 13, 8, 7, 6, 5, 4, 3], some = run((s, i) => vsync(cost[i]), 600, { steps: a.steps, start: a.full }); assert.equal(some.g.index, 2, 'it rests on the best it can hold'); assert.ok(some.log.filter(e => e.why === 'ease' && e.index === 1).length <= 4)
+  const warm = run((s, i) => vsync(cost[i] * (s > 120 ? 1.6 : 0.6)), 400, { steps: a.steps, start: a.full }); assert.ok(warm.log.some(e => e.index === 0)); assert.ok(warm.g.index >= 3, `warm, it rests at ${warm.g.index}`)
+})

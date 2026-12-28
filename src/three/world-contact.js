@@ -70,7 +70,7 @@ export function createScatter(plan, { set, life, air, stone, sets = false, plain
       const lean = [(plan.height(x - d, z) - plan.height(x + d, z)) / d / 2, (plan.height(x, z - d) - plan.height(x, z + d)) / d / 2]
       if (other) { if (v > 0.03 + 0.7 * g ** 1.6) continue; const k = 3 + (w > 0.81 && kinds.length > 4 ? 1 : 0), [a, b] = kinds[k].size, size = a + (b - a) * u ** 2.2; out.push(k, x, h - size * 0.1, z, size, rand2(i, j, S + 5) * 6.283, ...lean); continue }
       // Few large, many small, as a hammer breaks them: twice the size, a third as many. The large ones start a group, and small ones lie in its lee.
-      if (v > 0.022 + 0.5 * g ** 1.5 * (0.4 + noise2(x / 1.3, z / 1.3, S + 8))) continue; const size = Math.min(e > 0.25 ? 0.14 : 0.85, 0.075 * (1 - u * 0.985) ** -0.62), sunk = 0.3 + 0.25 * rand2(i, j, S + 6), k = Math.floor(w / 0.62 * 3) % 3; out.push(k, x, h + size * [0.39, 0.47, 0.21][k] * (1 - sunk * 2), z, size, rand2(i, j, S + 5) * 6.283, lean[0] * 0.7 + (rand2(i, j, S + 7) - 0.5) * 0.5, lean[1] * 0.7 + (rand2(i, j, S + 9) - 0.5) * 0.5)
+      if (v > 0.07 + 1.15 * g ** 1.4 * Math.max(0.12, 0.42 + noise2(x / 1.3, z / 1.3, S + 8))) continue; const size = Math.min(e > 0.25 ? 0.14 : 0.85, 0.075 * (1 - u * 0.985) ** -0.62), sunk = 0.3 + 0.25 * rand2(i, j, S + 6), k = Math.floor(w / 0.62 * 3) % 3; out.push(k, x, h + size * [0.39, 0.47, 0.21][k] * (1 - sunk * 2), z, size, rand2(i, j, S + 5) * 6.283, lean[0] * 0.7 + (rand2(i, j, S + 7) - 0.5) * 0.5, lean[1] * 0.7 + (rand2(i, j, S + 9) - 0.5) * 0.5)
     } const q = { rows: new Float32Array(out), used: clock }; tiles.set(`${I},${J}`, q); return q
   }
   const up = new THREE.Vector3(0, 1, 0), lean = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion()

@@ -77,7 +77,7 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
     ground.assign(mix(ground, rock, stone)); ground.assign(mix(ground, col(c.snow).mul(a.x.mul(0.12).add(0.9)), snow))
     const wet = E.x.max(u.wet.mul(smoothstep(0.75, 0.35, h).mul(0.55).add(0.35))).mul(snow.oneMinus()).toVar(); ground.mulAssign(mix(1, 0.66, wet)); ground.mulAssign(mix(0.5, 1, E.w))
     // Up close: grains finer than the baked pictures, at two sizes, one for a stride away and one for a hand.
-    const hand = smoothstep(11, 3, near).mul(steep.oneMinus()).mul(fine).toVar(), speck = vec2(0).toVar(); if (sets) If(hand.greaterThan(0.01), () => { const f = look(R, turned, turn(gx.xz), turn(gy.xz), 1.7).toVar(), g = look(R, xz, gx.xz, gy.xz, 0.47).toVar(); speck.assign(f.xy.add(g.xy).sub(1).mul(hand).mul(0.55)); ground.mulAssign(f.z.add(g.z).sub(1).mul(hand).mul(0.5).add(1).clamp(0.4, 1.6)) })
+    const hand = smoothstep(11, 3, near).mul(steep.oneMinus()).mul(fine).toVar(), speck = vec2(0).toVar(); if (sets) If(hand.greaterThan(0.01), () => { const f = look(R, turned, turn(gx.xz), turn(gy.xz), 1.7).toVar(), g = look(R, xz, gx.xz, gy.xz, 0.47).toVar(); speck.assign(f.xy.add(g.xy.mul(1.3)).sub(1.15).mul(hand).mul(0.8)); ground.mulAssign(f.z.mul(0.8).add(g.z.mul(1.2)).sub(1).mul(hand).mul(0.62).add(1).clamp(0.45, 1.6)) })
     // Crevices, the shade of small things, and the dark where something stands on the ground.
     ground.mulAssign(mix(1, feel.y.mul(feel.y).mul(0.65).add(0.35), close.mul(snow.mul(0.6).oneMinus()))); ground.mulAssign(dark.mul(0.42).mul(snow.oneMinus()).oneMinus()); ground.mulAssign(feet.x.mul(0.72).oneMinus())
     // Light in the cracks: lava where it is hot, something living where it is not.

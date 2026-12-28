@@ -16,7 +16,7 @@ import { smooth } from '../core/math.js'
 // Triangles of the near and middle mesh of a tree, understorey, herb and stone; and metres each layer is drawn to, all times the quality's own numbers.
 /** Triangles of a plant of the front row, those set at your feet: it takes the place of the near mesh within FRONT metres. */
 const FRONT = 9, FINE = [0, 6500, 4200, 0]
-const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1100, 420, 170, 420], FAR = [620, 130, 46, 260], TILE = [96, 80, 80, 64]
+const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1900, 620, 200, 420], FAR = [620, 130, 46, 260], TILE = [96, 80, 80, 64]
 /** Room for copies: near, middle, card. */
 const ROOM = [[80, 600, 5200], [140, 800, 2600], [420, 900, 2400], [70, 300, 1400]]
 const SQUARE = 32
@@ -63,7 +63,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function add(s, { raw, near, middle, full: great }, live = false) {
     const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], high = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height), real = L === 1 || L === 2 ? spreadOr(high, near) : high
     // It stands in the plan by the height it was cast with, whatever its genes made of it; what sprawls, by its spread, or it would lie across the path.
-    const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []] }
+    const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, L < 2 ? full : light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []] }
     if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); const paint = impostorMaterial(pic, copy); paint.metalnessNode = float(pic.pearl * 0.12); k.card = crowd(pic.geometry, paint, own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
     k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
@@ -146,9 +146,9 @@ function tuftGeometry(kind, far = false) {
     const a = b * 2.4 + 0.6, c = Math.cos(a), s = Math.sin(a), d = 0.08 + 0.3 * ((b * 5) % 7) / 6, tall = 0.55 + 0.45 * ((b * 7) % 5) / 4, X = c * d, Z = s * d
     if (kind === 'blades') { const bend = 0.18 + 0.34 * ((b * 5) % 4) / 3; ribbon([0, 0.33, 0.66, 1].map(t => [c * (d * 0.4 + bend * t * t), tall * (t - 0.08 * t ** 3), s * (d * 0.4 + bend * t * t)]), u => 0.021 * fat * (1 - u ** 1.7), c, s) }
     if (kind === 'pins') { const lean = 0.12 * (b % 3 - 1); ribbon([[X, 0, Z], [X + c * lean, tall, Z + s * lean]], 0.007 * fat, c, s, 0, 0.75); bead(X + c * lean, tall + 0.03, Z + s * lean, (0.035 + 0.03 * (b % 2)) * fat) }
-    if (kind === 'loops') { const w = 0.16 + 0.12 * (b % 3) / 2, k = far ? 4 : 8; ribbon(Array.from({ length: k + 1 }, (_, i) => { const q = i / k * Math.PI; return [X * 0.6 - s * Math.cos(q) * w, tall * 0.85 * Math.sin(q) ** 0.8, Z * 0.6 + c * Math.cos(q) * w] }), 0.02 * fat, c, s, 0, 1) }
+    if (kind === 'loops') { const w = 0.16 + 0.12 * (b % 3) / 2, k = far ? 7 : 14; ribbon(Array.from({ length: k + 1 }, (_, i) => { const q = i / k * Math.PI; return [X * 0.6 - s * Math.cos(q) * w, tall * 0.85 * Math.sin(q) ** 0.8, Z * 0.6 + c * Math.cos(q) * w] }), u => 0.011 * fat * (0.7 + 0.5 * Math.sin(u * Math.PI)), c, s, 0, 1) }
     if (kind === 'cups') { const h = tall * 0.62, R = 0.075 * fat, k = far ? 4 : 6, foot = at(X, 0, Z, [0, 0.4, 0], 0, 0), hole = at(X, h * 0.78, Z, [0, 1, 0], 0, 0.2), rim = Array.from({ length: k }, (_, i) => { const q = i / k * TAU; return at(X + Math.cos(q) * R, h * (1 + 0.12 * (i % 2)), Z + Math.sin(q) * R, [Math.cos(q), 0.5, Math.sin(q)], 0, 1) }); for (let i = 0; i < k; i++) { const p = rim[i], q = rim[(i + 1) % k]; I.push(foot, q, p, hole, p, q) } }
-    if (kind === 'curls') { const k = far ? 5 : 11; ribbon(Array.from({ length: k + 1 }, (_, i) => { const u = i / k, q = Math.max(0, u - 0.45) / 0.55 * 5.2, r = 0.13 * (1 - u * 0.55); return u < 0.45 ? [X, tall * 0.7 * u / 0.45, Z] : [X + c * (r - Math.cos(q) * r), tall * 0.7 + Math.sin(q) * r, Z + s * (r - Math.cos(q) * r)] }), u => 0.024 * fat * (1 - u * 0.6), c, s) }
+    if (kind === 'curls') { const k = far ? 9 : 18; ribbon(Array.from({ length: k + 1 }, (_, i) => { const u = i / k, q = Math.max(0, u - 0.45) / 0.55 * 5.2, r = 0.13 * (1 - u * 0.55); return u < 0.45 ? [X, tall * 0.7 * u / 0.45, Z] : [X + c * (r - Math.cos(q) * r), tall * 0.7 + Math.sin(q) * r, Z + s * (r - Math.cos(q) * r)] }), u => 0.012 * fat * (1.15 - u * 0.95), c, s) }
     if (kind === 'plates') { const h = tall * 0.5, w = 0.13 * fat, v = [[-0.35, 0], [0.35, 0], [1, 0.55], [0.55, 1], [-0.55, 1], [-1, 0.55]].map(([p, q]) => at(X - s * w * p + c * 0.05 * q, h * q, Z + c * w * p + s * 0.05 * q, [c * 0.7, 0.6, s * 0.7], p, q)); I.push(v[0], v[1], v[2], v[0], v[2], v[5], v[5], v[2], v[3], v[5], v[3], v[4]) }
     if (kind === 'forks') { ribbon([[X, 0, Z], [X, tall * 0.5, Z]], 0.016 * fat, c, s, 0, 0.5); for (const q of [-1, 1]) ribbon([[X, tall * 0.5, Z], [X - s * 0.1 * q, tall * 0.68, Z + c * 0.1 * q], [X - s * 0.11 * q, tall, Z + c * 0.11 * q]], u => 0.015 * fat * (1 - u * 0.5), c, s, 0.5, 1) }
   }
@@ -169,7 +169,7 @@ export function createWorldTurf(plan, { quality, air }) {
   })()
   // The same patches the ground has, so a tuft is the ground's own colour at its foot and a lighter one at its tip.
   const patch = texture(soft, vec2(at.x.mul(0.8).sub(at.z.mul(0.6)), at.x.mul(0.6).add(at.z.mul(0.8))).div(61)).x, tone = mix(col(c.green), col(c.green2), smoothstep(0.38, 0.66, patch.mul(0.85).add(0.07)))
-  m.colorNode = vec4(mix(tone.mul(0.55), mix(tone, col(c.green2), 0.6).mul(1.55), smoothstep(0, 0.9, t)).mul(how.z.mul(0.45).add(0.78)).mul(how.w), 1); m.normalNode = cameraViewMatrix.mul(vec4(normalGeometry.normalize(), 0)).xyz
+  m.colorNode = vec4(mix(tone.mul(0.32), mix(tone, col(c.green2), 0.45).mul(1.2), smoothstep(0.05, 1, t)).mul(how.z.mul(0.45).add(0.78)).mul(how.w), 1); m.normalNode = cameraViewMatrix.mul(vec4(normalGeometry.normalize(), 0)).xyz
   m.emissiveNode = col(c.glow).mul(smoothstep(0.78, 0.95, t)).mul(how.z.greaterThan(0.72).select(1, 0)).mul(air.uniforms.day.oneMinus()).mul(head ? 1.6 : 0.35)
   for (const r of rings) {
     const n = Math.ceil(Math.PI * r.to * r.to / (r.cell * r.cell) * 1.05), g = r.geo; r.at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); r.how = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)

@@ -40,7 +40,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
   climate.azimuth ??= -P.spawn.yaw - 0.75; const air = createAir(climate), { uniforms: u } = air
   if (P.land.sky) u.base.value = 0
   const { sunLight, fill } = air; group.add(sunLight, sunLight.target, fill)
-  if (q.shadows) { sunLight.castShadow = true; const c = sunLight.shadow.camera, r = q.shadows > 1 ? 60 : 38; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 420 }); sunLight.shadow.mapSize.set(q.map, q.map); sunLight.shadow.bias = -0.0006; sunLight.shadow.normalBias = 0.09 }
+  if (q.shadows) { sunLight.castShadow = true; const c = sunLight.shadow.camera, r = q.shadows > 1 ? 60 : 38; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 420 }); sunLight.shadow.mapSize.set(q.map, q.map); sunLight.shadow.bias = -0.0006; sunLight.shadow.intensity = 0.68; sunLight.shadow.normalBias = 0.09 }
   // Growing and baking happen beside the page, so walking never waits for them.
   const crew = createCrew(worker === false ? null : worker ?? new URL('../world/worker.js', import.meta.url), hands), ask = q => crew.ask(q); let gone = false
   // Landmarks darken towards the ground they stand on.
