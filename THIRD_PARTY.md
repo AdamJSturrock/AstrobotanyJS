@@ -120,7 +120,7 @@ SOFTWARE.
 
 ## GroundsJS
 
-`src/ground/press.js` is adapted from GroundsJS (https://github.com/maxliebscher/GroundsJS), Copyright 2026 Max Liebscher, under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0; its text is also in the GroundsJS repository). It follows `src/reactive/field.js`, `stamp.js`, `terrain.js` and `history.js`: the hash and noise, the sole and its tread, broken edges, the rim raised from the volume pressed down, the slide of steep sides, the grid that wraps as a ring, and pages that keep what left it. The file was changed: its head says what is new. None of its shaders, textures, films or pictures are used. Its NOTICE:
+`src/ground/press.js` is adapted from GroundsJS (https://github.com/maxliebscher/GroundsJS), Copyright 2026 Max Liebscher, under the Apache License, Version 2.0 ([its text](src/ground/LICENSE-APACHE-2.0.txt)). It follows `src/reactive/field.js`, `stamp.js`, `terrain.js` and `history.js`: the hash and noise, the sole and its tread, broken edges, the rim raised from the volume pressed down, the slide of steep sides, the grid that wraps as a ring, and pages that keep what left it. The file was changed: its head says what is new. None of its shaders, textures, films or pictures are used. Its NOTICE:
 
 ```
 GroundsJS
