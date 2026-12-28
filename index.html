@@ -6,7 +6,7 @@
 <meta name="description" content="Grow alien trees, corals, flowers and stranger plants in your browser, and take them into three.js.">
 <meta name="theme-color" content="#171412">
 <link rel="stylesheet" href="studio/studio.css">
-<link rel="modulepreload" href="studio/grow-7d146710dd/table.js">
+<link rel="modulepreload" href="studio/grow-dc7e491e1a/table.js">
 </head>
 <body data-mode="grow">
 <img id="first" alt="" hidden>
@@ -34,7 +34,7 @@
 { let f = 'skerry'; const h = new URLSearchParams(location.hash.slice(1)); try { f = h.get('g') ? JSON.parse(decodeURIComponent(escape(atob(h.get('g').replace(/-/g, '+').replace(/_/g, '/'))))).family : h.get('family') || f } catch {} const p = document.getElementById('first'); if (/^\w+$/.test(f) && !h.has('review') && !h.has('field')) { p.onload = () => { p.hidden = false }; p.src = `studio/thumbs/family-${f}.webp` } }
 </script>
 <script type="module">
-for (const f of ["studio/grow-7d146710dd/core.js"].concat(location.hash.length > 1 ? [] : ["studio/grow-7d146710dd/adrift.js"])) fetch(f).then(r => r.arrayBuffer()).catch(() => {})
+for (const f of ["studio/grow-dc7e491e1a/core.js"].concat(location.hash.length > 1 ? [] : ["studio/grow-dc7e491e1a/adrift.js"])) fetch(f).then(r => r.arrayBuffer()).catch(() => {})
 const tries = +(sessionStorage.getItem('astrobotany.tries') ?? 0)
 import('./studio/main.js').then(() => sessionStorage.removeItem('astrobotany.tries')).catch(e => { console.error(e); if (tries < 1) { sessionStorage.setItem('astrobotany.tries', tries + 1); setTimeout(() => location.reload(), 1500) } else { sessionStorage.removeItem('astrobotany.tries'); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 1rem;text-align:center;color:#eee">The Studio did not load. Please reload the page in a minute.</p>') } })
 </script>
