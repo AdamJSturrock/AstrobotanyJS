@@ -27,6 +27,7 @@ export { createSlicer, sliceIn } from './slice-view.js'
 export { createWorld, WORLD_QUALITY } from './world.js'
 export { createGorge } from './gorge.js'
 export { createGovernor, governorLine, GOVERNOR_STEPS, showStats, surviveLoss } from './governor.js'
+export { createWarm } from './warm.js'
 export { createMoss } from './moss.js'
 export { gustNode, useGusts } from './gusts.js'
 // Downloads (exportGLB, exportGLTF, exportFBX, exportOBJ, exportUSDZ, exportPLY, exportSTL, exportLODBundle, exportEngineKit, bakeLoop) live in ./export.js, so exporters load only when asked for.
