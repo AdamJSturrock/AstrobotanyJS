@@ -274,7 +274,7 @@ export function impostorMaterial(k, copy = null) {
     viewZ.assign(far.xyz.dot(P.add(w.mul(reach.div(all)))).add(far.w).add(fade.lessThan(1).select(k.deep * 0.04, 0))) // while it fades in, just in front of the mesh
     // How see-through the plant is there, and how many of the pictures agree that it is there at all, are two things. Glass keeps
     // the first; the second is cut sharp, or solid parts would be speckled.
-    const clear = square.div(all).toVar(), agree = all.div(trust).div(clear.max(1 / 255)); return vec4(sum.xyz.div(all), clear.mul(agree.smoothstep(...AGREE)))
+    const clear = square.div(all).toVar(), agree = all.div(trust).div(clear.max(1 / 255)); return vec4(sum.xyz.div(all), (k.edges === 'cut' ? agree.smoothstep(...AGREE) : clear.mul(agree.smoothstep(...AGREE)))) // a hard outline takes glass for solid, or it would be all dots
   }); m.seen = ink
 
   // Colour as the plant's: Clay and the light-only views too, so the Studio's ways of looking hold far away.
