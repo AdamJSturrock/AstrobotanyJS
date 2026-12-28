@@ -133,7 +133,9 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions.jpg" alt="Thirty plants before and after they were drawn again"></p>
 
-The 60 plainest plants have been drawn again. Add `edition: 2` to a genome to grow the new one. Leave it out, and every old link grows the plant it always did. Details: [API](API.md#second-editions).
+<p align="center"><img src="media/second-editions-2.jpg" alt="Abstract plants before and after: arcs that really strike, comets, foam, folded paper"></p>
+
+The 100 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 
@@ -327,6 +329,18 @@ createPlant({ family: 'vaultpear', seed: 101 })
 ```
 
 `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife. Details: [The larder](LARDER.md).
+
+## Pantry
+
+<p align="center"><img src="media/pantry.jpg" alt="The pantry on a phone: a vegetable whole, cut open, its plant, and the shelves to browse"></p>
+
+One list of everything a plant gives: fruit, vegetables, seeds, eggs, herbs, spices and more. Start from any of them and get to its plant, or from a plant to all it gives. `itemsOf(genome)`, `plantOf(item)`, `itemsWhere({ kind: 'spice', taste: 'sour' })` and `growItem(item)` share one model, so the fruit on the plant is the fruit you cut. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/pantry/).
+
+## Satisfying cuts
+
+<p align="center"><img src="media/cuts.jpg" alt="Six materials under a glass knife: curling soap, honeycomb with strings, layered glass over a molten core, jelly, kinetic sand, chocolate over a liquid"></p>
+
+Draw a knife slowly through six alien materials. Each answers in its own way: it curls, strings, chimes, wobbles, crumbles or pours. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/cut/). Details: [The slow knife](KNIFE.md).
 
 ## Seeds
 

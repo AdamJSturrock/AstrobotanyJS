@@ -26,9 +26,15 @@ export const ROUTES = {
   crystal: { bend: 0, hug: 0, window: 0.55, low: 0.08, slim: 0.24, head: 0.1, roots: 'none' }, // stone: point by point, each out of the last
   drop: { bend: 0.25, hug: 0.2, window: 0.75, low: 0.22, slim: 0.4, head: 0.45, roots: 'hold' }, // goo: a drop that swells
 }
+/** Second editions (src/families/editions.js) that come up another way than their name or home says, because of how they are drawn now. */
+const AGAIN = {
+  caltrop: 'drop', // a heavy burr on runners that end in burrs: uncoiling like a fern, those were flung about like flails
+  foambush: 'drop', physoapcluster: 'drop', kinxklein: 'drop', // foam, soap and blown glass swell; they never were rolled up
+}
 /** Which of them a plant takes, by where it lives, what it is made of and whether it stands on anything. */
 export function routeOf(genome, floats = false) {
   const f = FAMILIES.get(genome.family), g = genome.genes ?? {}, h = f?.habitat, s = `${f?.id} ${f?.name} ${f?.echo ?? ''}`.toLowerCase()
+  if (genome.edition === 2 && AGAIN[genome.family]) return AGAIN[genome.family]
   if (h === 'stone' || g.crystal > 0.6 || /crystal|geode|quartz|mineral|obelisk/.test(s)) return 'crystal'
   if (floats || h === 'adrift' || rootless(g)) return 'lift'
   if (h === 'rot' || /mushroom|fung|toadstool|mycel|morel/.test(s)) return 'pin'
