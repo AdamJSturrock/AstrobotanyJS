@@ -17,7 +17,7 @@ The first release.
 - **Plants that grow food**: 24 new families, from noodle vines to living honeycomb, with seventeen new insides. A gene `keeps` holds a plant's fruit open in every season.
 - **Stones**: brighter bismuth, phantoms you can see inside a crystal, cleaner faces, splinters round broken rock.
 - **The alien gorge**: a canyon you can walk, thick with moss and with plants that look back, lean and light up as you come near. Its moss, gusts of wind and light work in any scene. Built with ideas from Ravine (MIT). Try `/gorge/`.
-- **The kitchen**: 24 kinds of alien meal from a seed, made of what the plants bear, on 28 kinds of living plate and bowl. Pick a course and one of six cuisines, share a link that keeps its ingredients, or save the dish as a GLB. Try `/kitchen/`.
+- **The kitchen**: 30 kinds of alien meal from a seed, made of what the plants bear, on 28 kinds of living plate and bowl. Pick a course and one of six cuisines, share a link that keeps its ingredients, or save the dish as a GLB. Try `/kitchen/`.
 - **Better stones**: 17 weaker shapes drawn again, geodes lined with real crystals, and no more straight cuts across the host rock. Rocks change shape a little.
 - **8 to 32 dimensions**: `foldShape({ seed, dims })` mirrors one point through up to 32 dimensions and keeps the shadow. Ten families grow on such shadows, from mirror roses to nested trees, chain vines and arches. `/dimensions/` has a button, 8 to 32, that invents another.
 - **Crystals you can see into**: veils, needles and younger crystals inside, light bent at every facet, broken host rock and real metal. `features: { gems: false }` gives the plain look. Small crystals sit in new places.
