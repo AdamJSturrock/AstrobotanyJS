@@ -11,20 +11,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font: 
 p { position: fixed; left: 16px; right: 16px; top: max(12px, env(safe-area-inset-top)); margin: 0; color: #fff; text-shadow: 0 1px 4px #000, 0 0 12px #0008; pointer-events: none; max-width: 60ch } p b { display: block; font-size: 18px }
 nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap }
 select, button { font: inherit; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #ffffff40; background: #10151ccc; color: #fff } button:active { background: #2b3644 } button:disabled { opacity: 0.5 } select { max-width: 46vw }
-@media (max-width: 480px) { nav { gap: 6px } select, button { padding: 0 10px; font-size: 14px } select { flex: 1 1 44% } #save { flex: 1 1 100% } button { flex: 1 1 auto } }
+@media (max-width: 480px) { nav { gap: 6px } select, button { padding: 0 10px; font-size: 14px } select { flex: 1 1 44% } #save { flex: 1 1 100% } dialog button { flex: 1 1 100% } button { flex: 1 1 auto } }
+dialog { border: 1px solid #ffffff30; border-radius: 14px; background: #10151cf4; color: #fff; padding: 18px; width: min(360px, calc(100vw - 32px)); box-sizing: border-box } dialog::backdrop { background: #0008 } dialog h2 { font-size: 18px; margin: 0 0 12px } dialog label { display: block; margin: 0 0 12px } dialog select { display: block; width: 100%; max-width: none; margin-top: 4px } dialog div { display: flex; gap: 8px } dialog button { flex: 1 }
 </style>
 <script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
 </head>
 <body>
 <p id="hud">Waking the ground…</p>
 <nav><select id="planet" aria-label="Planet"></select><select id="kind" aria-label="Ground"></select><button id="other">New place</button><button id="way">Walk</button><button id="night">Night</button><button id="save">Download ground textures</button></nav>
+<dialog id="files" aria-labelledby="filesTitle"><h2 id="filesTitle">Download ground textures</h2>
+<label>Which<select id="which"><option value="one">This ground</option><option value="all">All five of this place</option></select></label>
+<label>Named and packed for<select id="engine"><option value="any">Any program</option><option value="unity">Unity</option><option value="unreal">Unreal Engine</option><option value="godot">Godot</option><option value="blender">Blender</option></select></label>
+<label>Size<select id="big"><option value="512">512 pixels</option><option value="1024" selected>1024 pixels</option><option value="2048">2048 pixels (slow on a phone)</option></select></label>
+<div><button id="close">Close</button><button id="make">Download</button></div></dialog>
 <script type="module">
 import * as THREE from 'three/webgpu'
 import { emissive, mix, mrt, output, pass, positionWorldDirection, smoothstep, uniform, vec4 } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { createLoose, createPlant, createRoots, grow, groundFacts, groundMask, groundMaterial, groundOf, groundSet, groundStains, groundZip, GROUNDS, looseThings, PLANETS, rootNetwork, speciesOf, world, worldOf } from '../src/three/index.js'
+import { createLoose, createPlant, createRoots, grow, groundFacts, groundMask, groundMaterial, groundOf, groundSet, groundStains, GROUNDS, looseThings, PLANETS, rootNetwork, speciesOf, world, worldOf } from '../src/three/index.js'
 import { clock, release, touch } from '../src/three/material.js'
 import { Rng } from '../src/core/rng.js'
 import { fbm } from '../src/core/noise.js'
@@ -39,8 +45,8 @@ scene.backgroundNode = vec4(mix(low, high, smoothstep(0, 0.5, positionWorldDirec
 for (const k of Object.keys(PLANETS)) if (!groundFacts(PLANETS[k]).gas) $('planet').add(new Option(k, k)); $('kind').add(new Option('Its own ground', '')); for (const k of Object.values(GROUNDS)) $('kind').add(new Option(k.name, k.id))
 
 // Textures are baked in a worker, so the page never stops.
-let jobs = new Map(), id = 0; const worker = new Worker(new URL('../src/ground/worker.js', import.meta.url), { type: 'module' }), baked = new Map(); worker.onmessage = ({ data }) => { jobs.get(data.id)(data.maps); jobs.delete(data.id) }
-const bake = recipe => { const key = JSON.stringify(recipe); if (!baked.has(key)) baked.set(key, new Promise(ok => { jobs.set(++id, ok); worker.postMessage({ id, recipe, size }) })); return baked.get(key) }
+let jobs = new Map(), id = 0; const worker = new Worker(new URL('../src/ground/worker.js', import.meta.url), { type: 'module' }), baked = new Map(), packs = new Map(); worker.onmessage = ({ data }) => { if (packs.has(data.id)) return packs.get(data.id)(data); const job = jobs.get(data.id); jobs.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.maps) }
+const bake = recipe => { const key = JSON.stringify(recipe); if (!baked.has(key)) baked.set(key, new Promise((ok, no) => { jobs.set(++id, { ok, no }); worker.postMessage({ id, recipe, size }) })); return baked.get(key) }
 
 let place = null, seed = +(query.get('seed') ?? 1), run = 0
 async function build(planet, kind) {
@@ -59,7 +65,7 @@ async function build(planet, kind) {
   const big = kinds.filter(d => d.height > 1.5), small = kinds.filter(d => d.height <= 1.5); big.forEach(d => put(d, 4, 4.6)); small.forEach(d => put(d, 7, 1.5))
   say(planet, 'Letting the roots find each other…'); await pause(); const net = rootNetwork(plants, { height: hills, rocks }, { seed }), paths = bare ? [] : [[[-14, 7], [-7, 7.6], [-1, 5.4], [3, 1.5], [9, -1.5], [15, -1]]], mask = groundMask(plants, net, { size: 34, res: RES, paths }); await pause(); if (mine !== run) return
   net.settle(mask.lift); const land = (x, z) => hills(x, z) + mask.lift(x, z), group = new THREE.Group(), roots = createRoots(net, { chunk: 9 }), stains = groundStains({ size: 34, res: RES }), n = strong ? 460 : 300
-  const material = groundMaterial(maps, { mask, roots, stains, wet: { level: hills(5.5, 5) + 0.3, fade: 0.3 }, displace: on('relief', true) ? 1 : 0, step: 16 / n * 2, patches: kind ? 0.12 : 0.36, shift: [r.range(0, 500), r.range(0, 500)] }), lay = material.userData.ground, geo = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2), P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const f = u => u * 16 + u ** 7 * 110, x = f(P.getX(i)), z = f(P.getZ(i)); P.setXYZ(i, x, land(x, z), z) } geo.computeVertexNormals(); geo.computeBoundingSphere()
+  const material = groundMaterial(maps, { mask, roots, stains, wet: { level: hills(5.5, 5) + 0.3, fade: 0.3 }, quality: on('fast', matchMedia('(pointer: coarse)').matches && !renderer.backend.isWebGPUBackend) ? 'low' : 'high', displace: on('relief', true) ? 1 : 0, step: 16 / n * 2, patches: kind ? 0.12 : 0.36, shift: [r.range(0, 500), r.range(0, 500)] }), lay = material.userData.ground, geo = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2), P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const f = u => u * 16 + u ** 7 * 110, x = f(P.getX(i)), z = f(P.getZ(i)); P.setXYZ(i, x, land(x, z), z) } geo.computeVertexNormals(); geo.computeBoundingSphere()
   const ground = new THREE.Mesh(geo, material); ground.receiveShadow = ground.castShadow = true; group.add(ground, roots)
   for (const k of rocks) { const g = mergeVertices(new THREE.IcosahedronGeometry(1, 22).deleteAttribute('uv').deleteAttribute('normal')), Q = g.attributes.position; for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), y = Q.getY(i), z = Q.getZ(i), s = 0.97 + fbm(x * 1.6 + k.x, y * 1.6, z * 1.6 + k.z, 4) * 0.16; Q.setXYZ(i, x * k.r * s, y * k.h * s, z * k.r * s) } g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < Q.count; i++) { const q = new THREE.Vector3(Q.getX(i) / k.r ** 2, Q.getY(i) / k.h ** 2, Q.getZ(i) / k.r ** 2).normalize(); N.setXYZ(i, ...q.lerp(new THREE.Vector3().fromBufferAttribute(N, i), 0.55).normalize()) } const m = new THREE.Mesh(g, material); m.position.set(k.x, k.y, k.z); m.castShadow = m.receiveShadow = true; m.userData.displace = 0; group.add(m) }
   const things = looseThings(maps, lay, { seed, radius: strong ? 12 : 9.5, density: strong ? 1.2 : 0.8, height: land, clear: (x, z) => rocks.some(k => Math.hypot(k.x - x, k.z - z) < k.r * 1.02) }), loose = createLoose(things); group.add(loose)
@@ -101,7 +107,15 @@ addEventListener('keydown', e => held.add(e.code)); addEventListener('keyup', e 
 
 const go = () => build($('planet').value, $('kind').value).catch(e => { console.error(e); say('The ground did not come up', String(e.message ?? e)) })
 $('planet').onchange = $('kind').onchange = go; $('other').onclick = () => { seed = 1 + Math.floor(Math.random() * 9999); go() }; $('night').onclick = () => light(!night); $('way').onclick = () => { walking = !walking; step(true) }
-$('save').onclick = async () => { if (!place) return; const b = $('save'), was = b.textContent; b.disabled = true; b.textContent = 'Packing…'; await pause(); try { const zip = await groundZip([...new Set(Object.values(place.maps))], `The ground of ${place.planet}`), a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([zip], { type: 'application/zip' })), download: `${place.planet} ground.zip`.replace(/\s+/g, '-').toLowerCase() }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); say('Ground textures saved', `${new Set(Object.values(place.maps)).size} sets of seamless PNGs, ${size} pixels each: colour, normal, roughness, height, occlusion, metal and glow. ${(zip.length / 1e6).toFixed(1)} MB.`) } finally { b.disabled = false; b.textContent = was } }
+$('save').onclick = () => $('files').showModal(); $('close').onclick = () => $('files').close()
+$('make').onclick = async () => {
+  if (!place) return; const b = $('make'), engine = $('engine').value, size = +$('big').value, recipes = $('which').value === 'one' ? [place.set.flat] : [...new Set(Object.values(place.set))], title = `The ground of ${place.planet}`; b.disabled = true; b.textContent = 'Baking…'
+  try {
+    const n = ++id, bytes = await new Promise((ok, no) => { packs.set(n, d => d.zip ? (packs.delete(n), ok(d.zip)) : d.error ? (packs.delete(n), no(new Error(d.error))) : (b.textContent = d.done < d.of ? `Baked ${d.done} of ${d.of}…` : 'Packing…')); worker.postMessage({ id: n, recipes, size, zip: { title, engine } }) })
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([bytes], { type: 'application/zip' })), download: `${place.planet} ${recipes.length > 1 ? '' : place.set.flat.kind + ' '}ground ${engine === 'any' ? '' : engine + ' '}${size}.zip`.replace(/\s+/g, '-').toLowerCase() }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000)
+    $('files').close(); say('Ground textures saved', `${recipes.length === 1 ? place.set.flat.name : recipes.length + ' grounds'}, ${size} pixels, ${(bytes.length / 1e6).toFixed(1)} MB. README.txt inside says how to load them.`)
+  } catch (e) { say('The textures did not come out', String(e.message ?? e)) } finally { b.disabled = false; b.textContent = 'Download' }
+}
 
 // Light blooms: ground, roots and plants write it to a second target.
 let draw = () => renderer.render(scene, camera); if (on('bloom', true)) { const pipeline = new THREE.RenderPipeline(renderer), view = pass(scene, camera, { samples: strong ? 4 : 0 }); view.setMRT(mrt({ output, emissive })); pipeline.outputNode = view.getTextureNode('output').add(bloom(view.getTextureNode('emissive'), 0.45, 0.55, 0)); draw = () => pipeline.render() }
