@@ -49,7 +49,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 import * as THREE from 'three/webgpu'
 import { emissive, mrt, output, pass } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import { createWorld, exportWorldKit } from '../src/three/index.js'
+import { createWorld } from '../src/three/index.js'
 
 const $ = id => document.getElementById(id), ask = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), veil = $('veil')
 const stop = text => { veil.classList.remove('off'); veil.innerHTML = '<b></b>'; veil.firstChild.textContent = text; throw new Error(text) }
@@ -101,7 +101,7 @@ $('next').onclick = () => open(1 + Math.floor(Math.random() * 99999)); $('hour')
 $('more').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('more').setAttribute('aria-expanded', !p.hidden); if (!p.hidden) facts() }; $('time').oninput = e => { goal = hour = +e.target.value; world.setTime(hour) }; $('time').onchange = () => history.replaceState(null, '', link())
 $('weather').onchange = e => world.setWeather(e.target.value); $('quality').onchange = e => { quality = e.target.value; sharp = 1; open(seed, { keep: true }) }
 $('share').onclick = async () => { try { await navigator.clipboard.writeText(link()); say('Link copied.') } catch { say(link(), 12) } }
-$('save').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Packing…'; await new Promise(r => setTimeout(r, 60)); try { const z = await exportWorldKit(world.plan), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z], { type: 'application/zip' })); a.download = `world-${seed}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4); say('Saved: a GLB of the land round the arrival, heights, ground maps and every plant’s place.') } catch (x) { console.error(x); say('That did not work. Try again with a smaller quality.') } b.disabled = false; b.textContent = 'Download for a game engine' }
+$('save').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Packing…'; await new Promise(r => setTimeout(r, 60)); try { const z = await world.download(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z], { type: 'application/zip' })); a.download = `world-${seed}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4); window.saved = z.length; say('Saved: a GLB of the land round the arrival, heights, ground maps and every plant’s place.') } catch (x) { console.error(x); say('That did not work. Try again with a smaller quality.') } b.disabled = false; b.textContent = 'Download for a game engine' }
 const facts = () => { const s = world.stats(), p = world.plan; $('facts').textContent = `World ${seed}. ${p.landmarks.length} landmarks, ${s.plants.species} species, ${s.plants.copies.toLocaleString('en')} plants in view. ${Math.round((s.plants.triangles + s.land.triangles + s.land.water + s.turf + s.landmarks) / 1000).toLocaleString('en')} thousand triangles, ${renderer.info.render.drawCalls} draws.` }
 
 await open(seed)
