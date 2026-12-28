@@ -41,7 +41,6 @@ export const LIVE = {
 
   // ---- Dryland
   pumiceball: [0.12, { lift: 0.028, out: 1.3, rate: 0.13 }, { swell: 0.077, up: 0.8, rate: 0.17 }], // The stones settle and rise on their arch, as something hot does.
-  padcactus: [0.12, { swell: 0.073, up: 1.5, rate: 0.22, sharp: 0.5 }, { lean: 0.039, up: 0.3, rate: 0.08 }], // Water goes up it, pad by pad.
   marrowtree: [0.35, { lean: 0.041, up: 0.8, out: 0.8, rate: 0.16 }, { lift: 0.012, round: 2, rate: 0.24 }], // The lanterns nod, the bones hold still.
   lichenrosette: [0.08, { lift: 0.033, out: 1.8, rate: 0.13 }, { swell: 0.044, round: 5, rate: 0.09 }], // Its frills lift one ring at a time, from the middle out.
   frilllichen: [0.08, { lift: 0.028, round: -4, rate: 0.19 }, { swell: 0.057, rate: 0.1 }], // A ripple runs round the frill, against the clock.
