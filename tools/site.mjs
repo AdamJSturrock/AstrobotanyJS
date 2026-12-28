@@ -59,6 +59,7 @@ for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards
 await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
 await cp(join(root, 'examples/elements'), join(out, 'elements/elements'), { recursive: true }) // the pictures in the alien periodic table
 
+await build({ ...common, entryPoints: { worker: join(root, 'src/world/worker.js') }, outdir: join(out, 'world') }) // grows a world's plants beside the page; src/three/world.js asks for it as ../world/worker.js, which is this place on the site too
 await build({ ...common, entryPoints: [join(root, 'src/ground/worker.js')], outfile: join(out, 'src/ground/worker.js') }) // bakes the ground example's textures; the page asks for it by this same path
 
 // Every file a script asks for beside itself (its worker, a picture) must be on the site, or the page would open and never do anything.
