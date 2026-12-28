@@ -32,6 +32,8 @@ export function createPress(options = {}) {
     stamp(mark) { const r = field.stamp(mark); if (!r) return null; if (r.answer.run) { echoes[next].set(r.x, r.z, field.time, Math.min(1, (mark.pressure ?? 1) * (mark.echo ?? 1))); latest.value = field.time; next = (next + 1) % ECHOES } for (const f of heard) f(r, mark); return r },
     step(dt) { const n = field.step(dt); time.value = field.time; return n },
     move(x, z) { const moved = field.move(x, z); if (moved) centre.value.set(field.x, field.z); return moved },
+    /** Fills the press slot of a landMaterial (world-ground.js): { map, centre, size }, whose values it sets. The window goes on being shared: no need to do it again when it moves. */
+    into(slot) { slot.map.value = map; slot.centre.value = centre.value; slot.size.value = size; return press },
     at: field.at, on(f) { heard.push(f); return press },
     /** Sends what changed. -> bytes sent. */
     update(renderer) {

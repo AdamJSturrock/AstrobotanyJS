@@ -40,7 +40,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
 - [Grove](#grove): `createGrove`, `suitsMeshlets`
 - [Features](#features): `FEATURES`, `addFeature`, `packFeatures`, `readFeatures`, `estimateExport`, and `hook` for what goes into files
-- [Ground and roots](#ground-and-roots): `groundOf`, `groundSet`, `bakeGround`, `groundZip`, `layGround`, `looseThings`, `groundStains`, `rootNetwork`, `groundMask`, and for three.js `groundMaterial`, `createLoose`, `createRoots`, `groundFor`
+- [Ground and roots](#ground-and-roots): `groundOf`, `groundSet`, `bakeGround`, `groundZip`, `layGround`, `looseThings`, `groundStains`, `rootNetwork`, `groundMask`, and for three.js `groundMaterial`, `createLoose`, `createRoots`, `groundFor`, and for footprints `createPress`, `createCrumbs`, `pressWhere`, `createPressField`
 - [Downloads](#downloads): `exportGLB`, `exportGLTF`, `exportUSDZ`, `bakeLoop`
 
 ## Species
@@ -1393,6 +1393,10 @@ Ground a planet grows for itself: seamless textures from its chemistry, a materi
 What this world's ground is made of: `{ kind, name, size, relief, colours, frost, dust, wet, ... }`, plain JSON. Without `kind` the planet chooses, by its water, heat, cold, carbon and pigments; `role` limits the choice to `'flat'`, `'slope'`, `'low'`, `'patch'` or `'litter'`. `size` is the metres one tile covers and `relief` the metres from its lowest to its highest point; any field can be set, and `colours` takes single hex colours (`{ glow: '#ff8800' }`).
 
 `GROUNDS` holds the kinds: `glowclay`, `crystalsand`, `breathmoss`, `slimefilm`, `emberash`, `veinflesh`, `lumice`, `combcrust`, `fungalmat`, `metalscale`, `bonegravel`, `tar`, `saltpolygon`, `biosilt`, `peat`, `coralrubble`, `scalehide`, `glassshingle`, `lichenpave`, `hoarfrost`, `rootcarpet`, `sporedust`, `goo`, `basalttiles`, `emberveil`, `saltpan`, `oilmud`, `crystalscree`, `sporecarpet`, `chitinplate`, `rimpools`, `obsidian`, `agatefloor`, `silkfloor` and `litter`. [GROUND.md](GROUND.md) says what each one is.
+
+### `createPress({ ground, hold, size = 7 }) -> press`, `createPressField(...)`, `answerOf(kind, own)`
+
+Ground that gives way where something stands, each kind in its own way (`GROUND_ANSWERS`), and keeps the mark for as long as it would. Give it to `groundMaterial(maps, { press })`; `createPressField` is the same without three.js. All of it, with the table of answers and what it costs, is in [PRESS.md](PRESS.md).
 
 ### `bakeGround(recipe, { size = 512 }) -> maps`
 

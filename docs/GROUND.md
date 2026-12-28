@@ -68,3 +68,5 @@ Heights are 16 bit where the engine reads that (Godot gets 8). README.txt in the
 ## In three.js
 
 [API.md](API.md#ground-and-roots) has the whole of it: `groundMaterial` lays several kinds over a terrain by slope, wetness and patches, with relief that stands up, roots that carry light, and spills that soak in.
+
+Ground that gives way under feet, wheels and fingers, each kind in its own way: [PRESS.md](PRESS.md).
