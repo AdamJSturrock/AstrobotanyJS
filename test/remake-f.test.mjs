@@ -31,7 +31,7 @@ test('sound at every size, under 200,000 triangles close by and 45,000 from afar
 })
 
 test('nothing floats, nor does anything hang in the air once sawn', () => {
-  for (const id of IDS) for (const seed of [5, 6, 7]) { const d = grow({ family: id, seed, edition: 2 }, { detail: 0.2 }), was = joins(d); assert.equal(was.floating, 0, `${id} ${seed}: ${was.floating} pieces float`); const e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) continue; const now = joins({ ...e, height: d.height }); assert.ok(now.floatShare <= 0.01, `${id} ${seed}: ${(now.floatShare * 100).toFixed(1)}% of it hangs after the cut`) }
+  for (const id of IDS) for (const seed of [5, 6, 7]) { const d = grow({ family: id, seed, edition: 2 }, { detail: 0.2 }), was = joins(d); assert.equal(was.floating, 0, `${id} ${seed}: ${was.floating} pieces float`); const e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) continue; const now = joins({ ...e, height: d.height }); if (d.genome.genes.hover > 0) { assert.ok(now.floating <= 1, `${id} ${seed}: it hovers, so one part may stay up, not ${now.floating}`); continue } assert.ok(now.floatShare <= 0.01, `${id} ${seed}: ${(now.floatShare * 100).toFixed(1)}% of it hangs after the cut`) }
 })
 
 test('they move, and the lyre strings swing to both sides and come home', () => {
