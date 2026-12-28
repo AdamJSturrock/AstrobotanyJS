@@ -52,9 +52,33 @@ pilot.free()                                                           // now `t
 pilot.fly()                                                            // and back, joined where the curve is nearest
 ```
 
-Each place comes with one closed flight of 74 to 90 seconds, `grown.flight`: low over the water, close past the large plants, under the arches, up at the falls and home higher up. It keeps its distance from the rock, and plants keep theirs from it. `poseAt(flight, seconds)` reads it without a pilot. In free flight stone is soft: you slide along it and never go through. `pilot.fly({ calm: true })` is slower and does not bank, for `prefers-reduced-motion`.
+Each place comes with one closed flight of 74 to 90 seconds (up to 115 with the dive), `grown.flight`: low over the water, close past the large plants, under the arches, up at the falls and home higher up. It keeps its distance from the rock, and plants keep theirs from it. `poseAt(flight, seconds)` reads it without a pilot. In free flight stone is soft: you slide along it and never go through. `pilot.fly({ calm: true })` is slower and does not bank, for `prefers-reduced-motion`.
 
 On the [example page](../examples/gorge.html) it takes off by itself after a few seconds. Touch the picture to take over: drag to look, hold to fly ahead, or use the stick. **Walk** brings the slider back.
+
+## Dive into the reef below
+
+The river has two deep pools and a trench between them, and under it lies a reef of the same seed, colours and bends. Grow it after the gorge, so nobody waits for it:
+
+```js
+import { createSurface } from 'astrobotanyjs/three'
+const { growGorge, joinPlans, planOf } = await loadGorge()
+
+const below = growGorge({ ...grown.options, under: true, things: grown.things, quality: 'low' })
+const reef = createGorge(below); reef.enter(false); scene.add(reef.group)
+gorge.glimpse(below.glow)                                              // the river shows what glows down there
+pilot.widen(joinPlans(gorgePlan(grown.options), planOf(below.options)), below.flight)   // the next round dives, once
+pilot.through()                                                        // or go now: to the nearest pool, and down or up through it
+
+const { liquid, foam, haze } = grown.plan.colours, skin = createSurface({ water: liquid, foam, light: haze }); scene.add(skin.mesh)
+// each frame
+const down = camera.position.y < 0; gorge.enter(!down); reef.enter(down); (down ? reef : gorge).update(camera, height)
+skin.update(camera.position.y, seconds)                                // the water crossing the glass, bubbles, drops afterwards
+```
+
+Heights are measured from the river, so both share one world. Only one of the two is ever drawn: they change places while water covers the glass. Seen from below the river is a bright round window straight up, and a mirror aslant.
+
+On the example page **Dive** goes down and **Come up** brings you back, wherever you are. The flight dives once a round. **Sound** makes the river, the falls and the dull hush under water. `&dry` leaves the reef out.
 
 ## What it costs
 
