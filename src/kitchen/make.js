@@ -1,8 +1,10 @@
 // The cook's hands: puts bits down so that they rest, pours sauces that find the hollows, and makes by hand what no plant gives ready
 // made: plates, rice, noodles, wrappers, spun sugar, steam. Written with the kit of the spice families. Everything goes into one mesh.
 import { abs, add, aim, bell, blend, clamp, cord, cos, cross, curve, exp, fbm, flat, floor, frame, GOLDEN, lathe, leaf, len, mad, max, min, mix, mul, noise, norm, nub, PI, ROLE, round, sheet, sin, smooth, splay, sub, surface, TAU, tune, UP, W, wisp } from '../parts/spice-kit.js'
-import { boundsOf, cut, hues, S } from './bits.js'
+import { bitOf, boundsOf, cut, hues, S } from './bits.js'
 import { toned } from './scheme.js'
+import { growVessel, resolveVessel, vesselFacts } from './vessels.js'
+import { hex, toHex } from '../core/color.js'
 import { spun, Tray, turn } from './tray.js'
 
 export const FACE = norm([sin(0.5), 0.75, cos(0.5)]) // where a guest sits: pictures are taken from there
@@ -14,6 +16,8 @@ export class Hands {
   part(id, about, f) { const { m } = this, from = m.n; m.at().bind(0, 0.3).flex(0).glow(); const out = f(); if (m.n > from) { m.markRole(from, ROLE.TUBER); this.parts.push({ id, ...about, from, to: m.n }) } return out }
   /** Stamp what f writes into the tray (not what is see-through). */
   stamp(f) { const { m } = this, a = m.solid.length, b = m.veil.length, out = f(); this.tray.stamp(m.posA, m.solid.slice(a)); this.tray.stamp(m.posA, m.veil.slice(b)); return out }
+  /** The bare vessel's height a hair above the truth: a sauce never dips under a curved plate. */
+  high(x, z) { const b = this.base, e = b.c * 0.6; return max(b.at(x, z), b.at(x + e, z), b.at(x - e, z), b.at(x, z + e), b.at(x, z - e)) + 0.0003 }
   /** The empty vessel is known apart: sauces lie on it, food on both. */
   bare() { this.base = Object.assign(new Tray(this.tray.R, this.tray.n), { h: this.tray.h.slice() }); return this }
 
@@ -31,6 +35,13 @@ export class Hands {
     m.flex(0); for (let i = 0; i < n; i++) Q[i * 3 + 1] += dy; if (stamp) { tray.stamp(Q, b.solid); tray.stamp(Q, b.thin) } return { p: at, M, top: boundsOf(Q).hi[1] }
   }
 
+  /** A living vessel (vessels.js) in the dish's colours. The drawing of it that three.js shows is its own mesh, awake; ours stands in for it. */
+  vessel(ask) {
+    const p = this.plan, t = (c, L, k = 1) => toHex(tune(hex(c), L, k)), palette = { base: t(p.clay, -0.1), stem: p.clay, top: t(p.clay, 0.12, 1.1), disc: t(p.clay, 0.2, 1.2), throat: t(p.back, 0, 1), rim: t(p.main, -0.1, 0.9), tip: p.accent, thread: t(p.accent, 0.05, 0.8), glow: p.light, glow2: p.accent }
+    const spec = resolveVessel({ seed: this.recipe.seed, palette, hue: 0, ...ask }), f = vesselFacts(spec), d = this.vesselData = growVessel(spec, { detail: min(0.7, this.fine) }); this.put(bitOf(d, { strays: true }), { y: 0, rock: false }); for (let j = 0; j < this.tray.n; j++) for (let i = 0; i < this.tray.n; i++) { const y = f.heightAt((i + 0.5) * this.tray.c - this.tray.R, (j + 0.5) * this.tray.c - this.tray.R); this.tray.h[j * this.tray.n + i] = Number.isFinite(y) ? y : 0 } this.bare(); d.spec = spec
+    /** How far liquid at height y reaches from the middle, the least over every way. */
+    const at = y => { let best = 1; for (let a = 0; a < 24; a++) { let q = 0.004; while (q < 0.2 && f.heightAt(Math.cos(a / 24 * TAU) * q, Math.sin(a / 24 * TAU) * q) < y) q += 0.0015; best = min(best, q) } return best }; return { ...f, spec, at, room: f.R * 0.8 }
+  }
   // ---- Vessels. Each leaves its shape in the tray and says how much room it has: { room, floor (height of its bottom), rim }.
   /** A thrown plate: wide rim, a pool of glaze, a bare foot. */
   plate({ R = 0.13, deep = 0.012, glaze, body, line, lobes = 0, wave = 0 } = {}) {
@@ -107,13 +118,13 @@ export class Hands {
   // ---- Sauces.
   /** A pool on the plate, thin at the rim, standing up a little against what is in it. */
   pool(x, z, R, { film = 0.0016, ink, glow = null, light = 0.1, wander = 0.25, stretch = [1, 1], yaw = 0, clear = false } = {}) {
-    const { m, base, ctx } = this, s = this.r.range(0, 60), rim = a => R * (0.9 + wander * noise(cos(a) * 1.3 + s, sin(a) * 1.3, 2) + wander * 0.4 * noise(cos(a) * 4 + s, sin(a) * 4, 7)), n = ctx.k(80, 36), rows = [0, 0.4, 0.7, 0.86, 0.94, 0.985, 1]
-    this.stamp(() => { m.at(); surface(m, n, 6, (u, v) => { const a = -u * TAU, q = rows[round(v * 6)], d = rim(a) * q, lx = cos(a) * d * stretch[0], lz = sin(a) * d * stretch[1], X = x + lx * cos(yaw) + lz * sin(yaw), Z = z - lx * sin(yaw) + lz * cos(yaw); return [X, base.at(X, Z) + film * (q < 1 ? Math.sqrt(1 - q ** 4) : 0) + 0.00015, Z] }, { loop: true, glass: clear, paint: (u, v) => { const e = rows[round(v * 6)]; m.root([x, 0, z], UP).skin(clear ? 0.7 : 0.5, 1).ink(ink(clamp(0.25 + 0.6 * e ** 3))).glow(glow, light * (0.5 + 0.6 * e ** 4) * ctx.lit) } }) })
+    const { m, ctx } = this, s = this.r.range(0, 60), rim = a => R * (0.9 + wander * noise(cos(a) * 1.3 + s, sin(a) * 1.3, 2) + wander * 0.4 * noise(cos(a) * 4 + s, sin(a) * 4, 7)), n = ctx.k(80, 36), rows = [0, 0.4, 0.7, 0.86, 0.94, 0.985, 1]
+    this.stamp(() => { m.at(); surface(m, n, 6, (u, v) => { const a = -u * TAU, q = rows[round(v * 6)], d = rim(a) * q, lx = cos(a) * d * stretch[0], lz = sin(a) * d * stretch[1], X = x + lx * cos(yaw) + lz * sin(yaw), Z = z - lx * sin(yaw) + lz * cos(yaw); return [X, this.high(X, Z) + film * (q < 1 ? Math.sqrt(1 - q ** 4) : 0) + 0.00015, Z] }, { loop: true, glass: clear, paint: (u, v) => { const e = rows[round(v * 6)]; m.root([x, 0, z], UP).skin(clear ? 0.7 : 0.5, 1).ink(ink(clamp(0.25 + 0.6 * e ** 3))).glow(glow, light * (0.5 + 0.6 * e ** 4) * ctx.lit) } }) })
   }
   /** A spoon drawn through sauce: a round head and a tail that thins along an arc, with the marks of the spoon in it. */
   swoosh(pts, w0, { film = 0.0024, ink, glow = null, light = 0.08 } = {}) {
-    const { m, base, ctx } = this, P = curve(pts, ctx.k(52, 24)), N = P.length - 1, wide = t => w0 * (Math.sqrt(clamp(t / 0.09)) * (1 - 0.86 * smooth(0.08, 1, t) ** 0.7)), nu = 22
-    this.stamp(() => { m.at(); surface(m, nu, N, (u, v) => { const i = round(v * N), p = P[i], d = norm(sub(P[min(N, i + 1)], P[max(0, i - 1)])), sd = [-d[2], 0, d[0]], q = u * 2 - 1, x = p[0] + sd[0] * q * wide(v), z = p[2] + sd[2] * q * wide(v), groove = 0.35 * abs(sin(q * 7 + 0.6)) * smooth(0.12, 0.3, v), dome = Math.sqrt(max(0, 1 - q ** 4)); return [x, base.at(x, z) + 0.0002 + film * dome * (1 - 0.55 * v) * (1 - groove) * (abs(q) > 0.8 ? 1.25 : 1), z] }, { paint: (u, v) => { const q = u * 2 - 1, g = abs(sin(q * 7 + 0.6)); m.root([P[0][0], 0, P[0][2]], UP).skin(0.45, 0.92).ink(ink(clamp(0.3 + 0.3 * v + 0.3 * (1 - g) * smooth(0.1, 0.3, v) + 0.2 * abs(q)))).glow(glow, light * ctx.lit) } }) })
+    const { m, ctx } = this, P = curve(pts, ctx.k(52, 24)), N = P.length - 1, wide = t => w0 * (Math.sqrt(clamp(t / 0.09)) * (1 - 0.86 * smooth(0.08, 1, t) ** 0.7)), nu = 22
+    this.stamp(() => { m.at(); surface(m, nu, N, (u, v) => { const i = round(v * N), p = P[i], d = norm(sub(P[min(N, i + 1)], P[max(0, i - 1)])), sd = [-d[2], 0, d[0]], q = u * 2 - 1, x = p[0] + sd[0] * q * wide(v), z = p[2] + sd[2] * q * wide(v), groove = 0.35 * abs(sin(q * 7 + 0.6)) * smooth(0.12, 0.3, v), dome = Math.sqrt(max(0, 1 - q ** 4)); return [x, this.high(x, z) + 0.0002 + film * dome * (1 - 0.55 * v) * (1 - groove) * (abs(q) > 0.8 ? 1.25 : 1), z] }, { paint: (u, v) => { const q = u * 2 - 1, g = abs(sin(q * 7 + 0.6)); m.root([P[0][0], 0, P[0][2]], UP).skin(0.45, 0.92).ink(ink(clamp(0.3 + 0.3 * v + 0.3 * (1 - g) * smooth(0.1, 0.3, v) + 0.2 * abs(q)))).glow(glow, light * ctx.lit) } }) })
   }
   /** Sauce poured over what stands at x, z: it lies on top, runs over the edge in tongues and stops where it cools. */
   pour(x, z, R, { film = 0.0016, ink, glow = null, light = 0.12, tongues = 6, reach = 0.75, clear = false } = {}) {
