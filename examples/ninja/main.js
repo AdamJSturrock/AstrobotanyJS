@@ -5,7 +5,7 @@ import { createHands } from './hands.js'
 import { matterFor } from './matter.js'
 import { BOMB, BOSS_EVERY, CAST, CHAIN_GAP, createRun, dice, FLOOR, GRAVITY, KIND, learn, LIQUIDS, LIVES, today } from './rules.js'
 import { createSound } from './sound.js'
-import { Body, createStage, geometryOf, THREE, volumeTexture } from './stage.js'
+import { Body, createStage, geometryOf, THREE, volumeTexture, warmFaces } from './stage.js'
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k) }, { sin, cos, hypot, abs, PI, random } = Math, rnd = (a, b) => a + (b - a) * random()
 const kept = (() => { const blank = { best: 0, days: {}, seen: [], met: [], sound: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { return { ...blank, ...JSON.parse(localStorage.getItem('pith') ?? '{}') } } catch { return blank } })(), keep = () => { try { localStorage.setItem('pith', JSON.stringify(kept)) } catch { /* a private window: the best score lasts as long as the page */ } }
@@ -26,7 +26,7 @@ function growKind(k, rank) {
 wanted.forEach((k, i) => growKind(k, 100 - i))
 // The guests of the next run and of today, asked for while the title is up. A crop: { seed, list, ready }.
 const crops = new Map(), cropFor = seed => { let c = crops.get(seed); if (!c) { c = { seed, list: [], done: false }; crops.set(seed, c); c.ready = pantry.ask(0, { op: 'crop', seed, n: 18 }, { rank: 900 }).then(d => { c.done = true; c.list = d.crop ?? []; return c }) } return c }
-const stock = c => c.ready.then(() => { learn(c.list); c.list.forEach((k, i) => { kinds[k.id] ??= { k, ready: false }; growKind(k, 80 - i * 3) }) }), newSeed = () => query.get('seed') ?? String(Math.floor(random() * 1e9))
+const stock = c => c.ready.then(() => { warmFaces(); learn(c.list); c.list.forEach((k, i) => { kinds[k.id] ??= { k, ready: false }; growKind(k, 80 - i * 3) }) }), newSeed = () => query.get('seed') ?? String(Math.floor(random() * 1e9))
 /** Let go of guests nobody will meet again. */
 const tidy = keepList => { const stay = new Set(keepList.map(k => k.id)); for (const [id, e] of Object.entries(kinds)) if (e.k.guest && !stay.has(id) && e.ready && !pieces.some(p => p.e === e)) { e.geo.free?.(); e.volume?.dispose?.(); for (const g of e.loose) g.free?.(); pictures.delete(id); delete kinds[id] } }
 let nextSeed = newSeed()

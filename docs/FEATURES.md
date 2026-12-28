@@ -299,7 +299,7 @@ Cut a plant and it bleeds what its species would: sap that sets into gems, honey
 
 <p align="center"><img src="media/pith-and-fury.jpg" alt="Alien fruit cut in the air, their insides showing"></p>
 
-A one-finger arcade game. Old Sternuta sneezes alien fruit, you cut it exactly where you swiped, and what lives inside gets out. [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/).
+A one-finger arcade game. Old Sternuta sneezes alien fruit, you cut it exactly where you swiped, and what lives inside gets out. Guests from every plant come apart as [the slow knife](KNIFE.md) knows them: honey draws threads, meringue snaps, jelly shivers. [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/).
 
 ## Burn, freeze, infect
 

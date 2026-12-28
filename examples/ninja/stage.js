@@ -95,6 +95,8 @@ void main() {
 #endif
 }`
 
+/** Bakes the noise that fresh faces are painted with: a tenth of a second, best spent on the title. */
+export const warmFaces = () => void noiseTexture()
 /** What the worker sends -> geometry. The body and the glass share their buffers. */
 export function geometryOf(m) {
   const c = new THREE.InterleavedBuffer(m.col, 12), part = k => new THREE.InterleavedBufferAttribute(c, 4, k, true), at = { position: new THREE.BufferAttribute(m.pos, 3), facing: new THREE.BufferAttribute(m.nor, 4, true), ink: part(0), glow: part(4), skin: part(8) }, index = new THREE.BufferAttribute(m.index, 1)

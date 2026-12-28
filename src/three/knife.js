@@ -117,7 +117,7 @@ const growHere = async job => (await import('../parts/harvest-call.js')).cutJob(
 export function createCutting({ matter = 'soap', seed = 1, few = false, grow = growHere, detail = few ? 0.12 : 0.2, budget = few ? 36000 : 58000 } = {}) {
   const group = new THREE.Group(), loafs = new THREE.Group(), hooks = {}, say = (type, force = 0.5, more) => hooks[type]?.forEach(f => f({ type, force, matter: m, ...more })), tint = uniform(new THREE.Color('#ffffff')), knife = bladeMesh(), board = boardMesh(tint); group.add(board, loafs, knife); board.name = 'board'; knife.name = 'blade'
   const guide = uniform(new THREE.Vector2(0, 0)), shelf = new THREE.Group(); group.add(shelf); shelf.visible = false
-  let want = null, moved = -9, lays = 0, byHand = false, chosen = false, onward = false, early = 0, picks = [], kept = [], show = null // want: the place under the blade while a hand slides the thing; picks: how thick its slices were; kept: every slice, for the end
+  let want = null, moved = -9, lays = 0, byHand = false, chosen = false, onward = false, atStop = false, early = 0, picks = [], kept = [], show = null // want: the place under the blade while a hand slides the thing; picks: how thick its slices were; kept: every slice, for the end
   let m, body, blade, mat, rng, cut, slice, whole, piece, old = [], flow = null, threads = null, crumbs = null, held = [], go = 0, drained = 0, cracked = 0, slide = 0, slideTo = 0, wait = 0, back = null, nth = 0, now = 0, script = 0, taken = 0, first = true, pours = false, thing = null, laying = false, run = 0, live = null, sit = 0, sitTo = 0, tale = null, told = null, over = false
   const free = o => { o.mesh?.removeFromParent(); if (!o.mesh?.geometry.userData.kept) o.mesh?.geometry.dispose(); o.parts?.forEach(p => { p.mesh.removeFromParent(); p.mesh.geometry.dispose() }); o.bits?.then?.(l => l.forEach(b => { if (!b.used) b.geometry.dispose() }), () => {}) }
   const place = (g, k = numbers()) => { const mesh = new THREE.Mesh(g, mat); mesh.userData.cut = k; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; loafs.add(mesh); return mesh }, put = (d, k) => place(geometryOf(d), k)
@@ -173,19 +173,19 @@ export function createCutting({ matter = 'soap', seed = 1, few = false, grow = g
   /** Slide the thing along under the blade, by so many metres to the right: that is how thick the next slice will be. Only while the edge is off it. Says whether it moved. */
   function slideBy(dx) {
     if (over || show || api.auto || !body) return false; if (!piece || blade.state === 'done') { early += dx; return byHand = true } /* the last one is still falling: it goes on as soon as it can */ if (blade.state !== 'above') return false; const f = piece.to, thick = m.ends === 'roll' ? 0.2 : 1.1; if (want === null) want = cut
-    want = clamp(want - dx, Math.max(thing ? thing.least : -body.half * 0.72, f - thick), f); moved = now; byHand = true; onward = false; guide.value.y = 0.9; return true
+    const stop = Math.max(thing ? thing.least : -body.half * 0.72, f - thick); want = clamp(want - dx * (m.ends === 'roll' ? 0.5 : 1), stop, f); atStop = want === stop && f - stop >= THIN; moved = now; byHand = true; onward = false; guide.value.y = 0.9; return true
   }
   const THIN = 0.045
   /** A hand has slid it: when it rests, or comes down, the cut is made there. */
   function handle(dt) {
     const f = piece ? piece.to : cut, down = blade.hand !== null; if (!piece || blade.state !== 'above') return; if (early) { const e = early; early = 0; slideBy(e); return }
     if (f - want < THIN || onward) { if (!down && !onward) return; onward = blade.wait = true; want += (cut - want) * (1 - Math.exp(-dt * 12)); if (Math.abs(want - cut) < 0.006) { want = null; onward = false; if (!laying) blade.wait = false } return } // pressed without sliding: it moves on by itself, and that one does not count
-    if (down) blade.wait = true; if (!down && now - moved < 0.18) return; const at = want; chosen = true; want = null; if (Math.abs(at - cut) < 0.004) { slide += cut - at; if (!laying) blade.wait = false; return }
+    if (down) blade.wait = true; if (!down && now - moved < 0.18) return; const at = want; chosen = !atStop /* as far as it goes is no choice */; want = null; if (Math.abs(at - cut) < 0.004) { slide += cut - at; if (!laying) blade.wait = false; return }
     slide += cut - at; if (!laying) nth--; slideTo = thing ? -at * 0.75 : -at; if (thing) { thing.move(nth, at); layNext(run) } else { drop(piece); free(whole); cut = at; slab(f, null); blade.wait = false }
   }
   /** The end: all its slices again, in their order, drawn a little apart. api.turn() turns them and closes them up into the whole thing. */
   function open() {
-    const all = [{ g: whole.mesh.geometry, from: -body.half, to: whole.at ?? cut, was: whole }, ...kept.slice().reverse()], n = all.length, gap = clamp(2.4 / n, 0.12, 0.36), long = all.at(-1).to + body.half + gap * (n - 1); show = { t: 0, open: 0, to: 1, yaw: 0, yawTo: 0, gap, size: Math.min(1, 2.05 / long), mid: (all.at(-1).to - body.half) / 2, list: [] }; shelf.visible = true
+    const all = [{ g: whole.mesh.geometry, from: -body.half, to: whole.at ?? cut, was: whole }, ...kept.slice().reverse()], n = all.length, gap = clamp(2.4 / n, 0.12, 0.36), long = all.at(-1).to + body.half + gap * (n - 1); show = { t: 0, open: 0, to: 1, yaw: 0, yawTo: 0, gap, size: Math.min(1, 1.9 / long), mid: (all.at(-1).to - body.half) / 2, list: [] }; shelf.visible = true
     all.forEach((q, i) => { const mesh = new THREE.Mesh(q.g, mat), k = mesh.userData.cut = numbers(), p = new THREE.Vector3(), r = new THREE.Quaternion(), s = new THREE.Vector3(), w = q.was, c = V((q.from + q.to) / 2, 0, 0); k.a.set(9, 1, q.from, 0); k.b.set(0.5, 0, 0.1, body.high); k.c.set(0, 0.1, 0, 0); k.d.set(0, 0, 0, 0); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false
       // Each comes from where it lay; those that were cleared away come down from above.
       if (w === whole || old.includes(w)) { w.mesh.updateMatrix(); w.mesh.matrix.decompose(p, r, s); p.copy(c).applyMatrix4(w.mesh.matrix); p.x += loafs.position.x } else { p.set(c.x * 0.5 + 0.4, 2.6, 0) } shelf.add(mesh); show.list.push({ mesh, c, p, r, i, late: (n - 1 - i) * Math.min(0.09, 0.7 / n) }) }); loafs.visible = false; say('land', 0.35)

@@ -36,6 +36,19 @@ const c2 = createCutting({ matter: item, grow })   // grow(job): one job of src/
 - **Weight.** A quick hand is heavier: it dents less, sinks harder, throws more crumbs and is louder. `blade.quick` is how quick.
 - **A budget.** A thing and the slices that lie about stay under 58,000 triangles together (`budget`). What is finer is simplified as it is cut, by `lighten()`, so the caviar and the aspic fit too.
 
+## Your own slices
+
+Drag sideways to slide the thing along under the blade, or do it with a second finger while the first holds the knife. A thread of light shows where the edge will land. The arrow keys do it too.
+
+```js
+c.slide(0.1)     // 0.1 m to the right: the next slice gets thicker. false while the edge is in it
+c.picks, c.even  // how thick the slices were that a hand chose, and how even: 0 to 100, null for fewer than three
+c.shelves = true // when all is cut, its slices stand together until c.again() or c.set()
+c.turn(0.3, -1)  // turns them, and closes them up into the whole thing
+```
+
+The page says the evenness once, at the end, and only if you chose at least three. A slice as thick as it goes does not count.
+
 ## Slices go to the kitchen
 
 The link carries what you cut: which thing, across which side, and where the knife went. The [kitchen](KITCHEN.md) grows the thing again and cuts it at those very places, so the dish holds the same slices. They fall in from above.
@@ -69,4 +82,4 @@ growItem(item, { cuts: planesOf(c.tale, 1) }) // the second slice again, anywher
 
 ## On a phone
 
-One finger is the knife. Where the phone allows it, a small tap in the hand says when the skin gives, when a layer goes and when the edge is through. The page holds fifty frames a second with the [governor](GAMES.md): pixels go first, then every other shadow, then the glow. `?stats` writes the numbers along the foot, `?step=1..5` keeps one step. `few: true` makes lighter meshes, `?webgl` draws with WebGL2, `?bloom=0` leaves the glow out.
+One finger is the knife. The camera leans in as the edge bites, and time slows for the last of the way. Where the phone allows it, a small tap in the hand says when the skin gives, when a layer goes and when the edge is through. The page holds fifty frames a second with the [governor](GAMES.md): pixels go first, then every other shadow, then the glow. `?stats` writes the numbers along the foot, `?step=1..5` keeps one step. `few: true` makes lighter meshes, `?webgl` draws with WebGL2, `?bloom=0` leaves the glow out.
