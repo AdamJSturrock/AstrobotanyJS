@@ -1,7 +1,7 @@
 // The cook's hands: puts bits down so that they rest, pours sauces that find the hollows, and makes by hand what no plant gives ready
 // made: plates, rice, noodles, wrappers, spun sugar, steam. Written with the kit of the spice families. Everything goes into one mesh.
 import { abs, add, aim, bell, blend, clamp, cord, cos, cross, curve, exp, fbm, flat, floor, frame, GOLDEN, lathe, leaf, len, mad, max, min, mix, mul, noise, norm, nub, PI, ROLE, round, sheet, sin, smooth, splay, sub, surface, TAU, tune, UP, W, wisp } from '../parts/spice-kit.js'
-import { bitOf, boundsOf, cut, hues, S } from './bits.js'
+import { bitOf, boundsOf, cut, fillet, hues, S } from './bits.js'
 import { toned } from './scheme.js'
 import { growVessel, resolveVessel, vesselFacts } from './vessels.js'
 import { hex, toHex } from '../core/color.js'
@@ -12,6 +12,8 @@ export class Hands {
   constructor(ctx, m, recipe) { this.ctx = ctx; this.m = m; this.r = ctx.rng; this.recipe = recipe; this.tray = new Tray(); this.parts = []; this.fine = ctx.detail; m.head(false) }
   /** A cut of what lies in a slot, its hues led to the part it plays in the dish. */
   cut(slot, how, o) { const b = cut(this.items[slot], how, o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
+  /** A fillet of what lies in a slot, in the dish's colours. */
+  fillet(slot, o) { const b = fillet(this.items[slot], o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** What f makes is one part of the dish: { id, name, item, step }. */
   part(id, about, f) { const { m } = this, from = m.n; m.at().bind(0, 0.3).flex(0).glow(); const out = f(); if (m.n > from) { m.markRole(from, ROLE.TUBER); this.parts.push({ id, ...about, from, to: m.n }) } return out }
   /** Stamp what f writes into the tray (not what is see-through). */
