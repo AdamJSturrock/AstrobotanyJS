@@ -1,7 +1,7 @@
 // Moss on any mesh: thousands of small tufts rooted on its surface, in one draw. src/gorge/moss.js says where they stand.
 // After shaders/moss.wgsl and src/cushion.rs of Ravine (https://github.com/diffusionstudio/procedural-webgpu-vegitation), MIT, (c) 2026 Diffusion Studio Inc.
 import * as THREE from 'three/webgpu'
-import { attribute, color, cos, cross, float, Fn, mix, positionGeometry, sin, uniform, varying, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraViewMatrix, color, cos, cross, float, Fn, mix, modelWorldMatrix, positionGeometry, sin, uniform, varying, vec3, vec4 } from 'three/tsl'
 import { mossSites, mossTuft } from '../gorge/moss.js'
 import { gustNode } from './gusts.js'
 
@@ -21,6 +21,6 @@ export const mossPoint = grown => Fn(() => {
 export function createMoss(surface, { count = 12000, seed = 1, cover = null, size = [0.03, 0.08], shoots = 5, colors = ['#3b1230', '#ff8a5c'], glow = 0, eye = null } = {}) {
   const g = surface.isMesh ? surface.geometry : surface, data = g.isBufferGeometry ? { position: g.attributes.position.array, normal: g.attributes.normal.array, index: g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i) } : g
   const sites = mossSites(data, { count, seed, size, eye, cover: cover ?? (data.moss ? null : (_, n) => Math.min(1, Math.max(0, n[1] * 1.3 + 0.15))) }), geometry = mossGeometry(sites, mossTuft({ shoots, seed })), grown = uniform(1), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.95 }), tip = varying(attribute('tip', 'float')), way = varying(attribute('way', 'vec4')), c0 = color(colors[0]), c1 = color(colors[1])
-  m.positionNode = mossPoint(grown); m.normalNode = varying(vec3(attribute('way', 'vec4').xyz)).transformDirection ? undefined : undefined; const tone = mix(c0, c1, tip.mul(0.75).add(way.w.mul(0.25))).mul(tip.mul(0.75).add(0.35)); m.colorNode = vec4(tone, 1); m.emissiveNode = c1.mul(glow).mul(tip.pow(3))
+  m.positionNode = mossPoint(grown); m.normalNode = varying(cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(attribute('way', 'vec4').xyz, 0))).xyz).normalize(); const tone = mix(c0, c1, tip.mul(0.75).add(way.w.mul(0.25))).mul(tip.mul(0.75).add(0.35)); m.colorNode = vec4(tone, 1); m.emissiveNode = c1.mul(glow).mul(tip.pow(3))
   const mesh = new THREE.Mesh(geometry, m); mesh.name = 'moss'; mesh.frustumCulled = false; mesh.receiveShadow = true; Object.defineProperty(mesh, 'amount', { get: () => geometry.instanceCount / Math.max(1, sites.count), set: v => { geometry.instanceCount = Math.round(sites.count * Math.min(1, Math.max(0, v))) } }); return mesh
 }

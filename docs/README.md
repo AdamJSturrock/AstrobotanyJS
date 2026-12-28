@@ -26,6 +26,7 @@
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
 - [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
+- [Gorges and reefs](GORGE.md): one dense place to walk or swim through, with moss, gusts and light you can use anywhere
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do
 - [Dimensions](DIMENSIONS.md): plants in four, five, six and eight dimensions, and any plant turned or sliced through a fourth
 - [Holograms](HOLOGRAMS.md): anything here drawn as light, in 24 looks
