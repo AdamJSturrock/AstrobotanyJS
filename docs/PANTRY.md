@@ -22,6 +22,20 @@ growItem(item, { detail: 0.4, cuts: [[1, 0, 0, 0]] })    // mesh data, cut in ha
 
 `index.js` is words only: no meshes and no three.js. `grow.js` brings the cutting engine, so call it in a worker.
 
+## From a thing to a dish, and back
+
+A [dish](KITCHEN.md) is made of things from here, so the way runs both ways.
+
+```js
+import { dishesFor, resolveDish } from './src/kitchen/index.js'
+
+dishesFor('bloodmango/fruit/7')                                     // [{ form: 'heart', name, course, slot }, ...]
+const dish = resolveDish({ form: 'heart', seed: 4, from: ['bloodmango/fruit/7'] })
+Object.values(dish.slots).map(itemOf).map(plantOf)                  // every plant in it
+```
+
+About six plants in ten go into some dish. Only what a plant bears is cooked so far (not its leaf or sap), and never anything that stays poisonous when cooked. On the page: *Goes into* on a thing's card, and *Start from a dish*, which lays out what the dish is made of on the table. Links: `#d=heart/4` and `#d=heart/4&with=bloodmango/fruit/7`.
+
 ## Asking for things
 
 `itemsWhere` and `randomItem` take the same filters. Leave them all out for the whole pantry.

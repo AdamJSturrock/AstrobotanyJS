@@ -71,3 +71,11 @@ export function growDish(ask, { detail = 1 } = {}) {
 }
 // A dish keeps none of the moods and matters a plant draws at random: every dial at rest.
 const QUIET = { ...Object.fromEntries(Object.entries(GENES).map(([k, g]) => [k, g[2]])), iridescence: 0, restless: 0.35, shy: 0, run: 0.3, veins: 0, flash: 0 }
+
+/** The dishes a thing of the pantry can go into: [{ form, name, course, slot }], slot being the place it takes. resolveDish({ form, from: [item.id] })
+ *  makes one with it. Only what a plant bears is cooked so far, and nothing that is poisonous however it is cooked. */
+export function dishesFor(thing) {
+  const i = itemOf(thing); if (i.organ !== 'fruit' || i.safe === 'never') return []
+  const pick = (role, more = {}) => ({ role, ...more }), suits = role => listOf(role).includes(i.family) || !!ROLES[role].heroes?.split(' ').includes(i.family)
+  return Object.entries(DISHES).flatMap(([form, d]) => { const at = Object.entries(FORMS[form].slots({ pick })).find(([, s]) => suits(s.role)); return at ? [{ form, ...d, slot: at[0] }] : [] })
+}
