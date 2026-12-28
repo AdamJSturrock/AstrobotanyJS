@@ -45,3 +45,11 @@ test('the search finds planets, skies, settings and things to do in plain words'
 test('no panel sets a name nobody declared', () => { // a strict module only notices when it runs
   for (const f of readdirSync(new URL('../studio/panels/', import.meta.url))) { const text = read(`panels/${f}`); for (const [, name] of text.matchAll(/; ([a-z]\w*) = [^=]/g)) assert.match(text, new RegExp(`\\b(let|const|var)\\b[^;\\n]*\\b${name}\\b *[,=;\\n]`), `${f}: ${name}`) }
 })
+
+test('a keyboard does not turn the phone on its side: the page and its styles agree on what a phone on its side is', () => {
+  const js = readFileSync(new URL('../studio/main.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../studio/studio.css', import.meta.url), 'utf8'), rule = /landscape = matchMedia\('([^']+)'\)/.exec(js)[1]
+  assert.equal(css.split(rule).length - 1, 2); assert.doesNotMatch(js + css, /orientation: ?landscape/)
+  const at = (w, h) => rule.split(' and ').every(q => { const [, k, v] = /\(([\w-]+): ([^)]+)\)/.exec(q), n = v.includes('/') ? v.split('/').reduce((a, b) => a / b) : parseFloat(v), has = k.includes('aspect') ? w / h : k.includes('width') ? w : h; return k.startsWith('min') ? has >= n : has <= n })
+  for (const [w, h] of [[568, 320], [740, 360], [915, 412], [844, 390]]) assert.ok(at(w, h), `${w} by ${h} is a phone on its side`)
+  for (const [w, h] of [[360, 290], [360, 330], [412, 380], [430, 310], [600, 420], [360, 740], [820, 1180]]) assert.ok(!at(w, h), `${w} by ${h} is an upright one`)
+})
