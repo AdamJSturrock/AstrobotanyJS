@@ -1,6 +1,6 @@
 // What the second drawings of remake-h share: bodies that are not plants. A hose whose thickness is any function, a jointed leg, a skin stretched
 // between two edges, a plank with an outline, and a closed hoop. The rest comes from remake-f-kit.js.
-import { FR, OUTLINES, PI, TAU, UP, abs, add, blend, chance, clamp, cos, cross, dist, even, exp, facing, frames, gem, hypot, lerp, mad, max, min, mix, mul, norm, pod, ramp, rich, round, shade, sin, smooth, sqrt, still, sub, surface } from './remake-f-kit.js'
+import { FR, OUTLINES, PI, TAU, UP, abs, add, blend, chance, clamp, cos, cross, dist, even, exp, facing, frame, frames, gem, hypot, lathe, lerp, mad, max, min, mix, mul, norm, pod, ramp, rich, round, shade, sin, smooth, sqrt, still, sub, surface } from './remake-f-kit.js'
 export * from './remake-f-kit.js'
 export { paper } from './remake-d-kit.js'
 
@@ -68,8 +68,12 @@ export function seat(ctx, m, p, r, h, look, { n = 11, key = 0 } = {}) {
   const k = ctx.detail < 0.45 ? round(n * 0.7) : n; for (let i = 0; i < k; i++) { const a = i / k * TAU + key, o = 0.45 + 0.55 * chance(i, key + 1), e = [cos(a), 0, sin(a)], l = h * mix(0.55, 1.1, chance(i, key + 2)); gem(ctx, m, add([p[0], -h * 0.04, p[2]], mul(e, r * o)), norm(add(UP, mul(e, 0.25 + 0.5 * o * chance(i, key + 3)))), l * 0.16, l, look, { key: key * 40 + i }) }
 }
 /** Roots that flow: tongues of something that ran out over the ground and set, thick where they leave the body. */
-export function flow(ctx, m, p, r, long, thick, { ink, glow = ctx.pal.glow, n = 7, key = 0, lit = 0.5 } = {}) {
-  for (let i = 0; i < n; i++) { const a = i / n * TAU + key, e = [cos(a), 0, sin(a)], t = [-e[2], 0, e[0]], l = long * mix(0.65, 1.15, chance(i, key + 1)), b = (chance(i, key + 2) - 0.5) * 0.8, P = Array.from({ length: ctx.k(26, 10) }, (_, k, A) => { const u = k / (ctx.k(26, 10) - 1); return add([p[0], thick * 0.5 * (1 - u) ** 1.5 + p[1] * (1 - u) ** 6, p[2]], add(mul(e, r * 0.55 + l * u), mul(t, l * b * sin(u * 2.6) * u))) }); hose(ctx, m, P, u => thick * (1.05 - 0.85 * u ** 0.8) * (1 + 0.55 * exp(-(((u - 0.88) / 0.1) ** 2))) * (u >= 1 ? 0.2 : 1), { sides: 12, hint: UP, wide: u => 1.4 + 0.9 * u, ink: (u, q) => blend(ink(0.55 - 0.3 * u + 0.15 * sin(q)), glow, 0.35 * smooth(0.75, 0.9, u)), lit: (u, q) => lit * exp(-(((u - 0.88) / 0.1) ** 2)) * max(0, sin(q)) }) }
+export function flow(ctx, m, p, r, long, thick, { ink, glow = ctx.pal.glow, n = 7, key = 0, lit = 0.5, swell = 0.12, wild = 1.2 } = {}) {
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + key, e = [cos(a), 0, sin(a)], t = [-e[2], 0, e[0]], l = long * mix(0.9 - 0.31 * wild, 0.9 + 0.31 * wild, chance(i, key + 1)), b = (chance(i, key + 2) - 0.5) * wild, P = Array.from({ length: ctx.k(26, 10) }, (_, k, A) => { const u = k / (ctx.k(26, 10) - 1); return add([p[0], thick * 0.5 * (1 - u) ** 1.5 + p[1] * (1 - u) ** 6, p[2]], add(mul(e, r * 0.55 + l * u), mul(t, l * b * sin(u * 2.6) * u))) }); hose(ctx, m, P, u => thick * (1.05 - 0.85 * u ** 0.8) * (1 + swell * exp(-(((u - 0.88) / 0.1) ** 2))) * (u >= 1 ? 0.2 : 1), { sides: 12, hint: UP, wide: u => 1.4 + 0.9 * u, ink: (u, q) => blend(ink(0.55 - 0.3 * u + 0.15 * sin(q)), glow, 0.35 * smooth(0.75, 0.9, u)), lit: (u, q) => lit * exp(-(((u - 0.88) / 0.1) ** 2)) * max(0, sin(q)) }) }
+}
+/** A holdfast: the knuckle of root a body is moored by, and what runs out of it over the ground. r: how thick the body is there. */
+export function holdfast(ctx, m, p, r, { ink, n = 7, key = 0, long = 1.9, thick = 0.42, tall = 0.8, lit = 0.5 } = {}) {
+  lathe(ctx, m, frame([p[0], 0, p[2]], UP), r, [[1.3, 0], [1.12, tall * 0.25], [0.95, tall * 0.6], [0.8, tall], [0, tall]], { sides: 36, rows: 14, part: false, section: (a, v) => 1 + 0.09 * cos((a - key) * n) * (1 - 0.6 * v), paint: (v, a) => m.bind(0, 0.3).skin(0.4, 0.6).ink(ink(0.2 + 0.35 * v + 0.12 * cos((a - key) * n)), 0.65 + 0.35 * v).glow(ctx.pal.glow, 0.3 * smooth(0.2, 0.04, abs(sin((a - key) * n / 2))) * v * ctx.lit) }); m.at().glow(); flow(ctx, m, [p[0], r * 0.2, p[2]], r * 0.9, r * long, r * thick, { ink, n, key, lit: lit * 0.5, swell: 0, wild: 1.5 })
 }
 /** Lines that are pulled tight from points of a body to pegs in the ground. */
 export function stays(ctx, m, pairs, r, { ink, peg, lit = 0.3 } = {}) {
