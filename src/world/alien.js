@@ -5,7 +5,7 @@
 import { FAMILIES } from '../families/registry.js'
 
 const words = s => s.split(/\s+/).filter(Boolean)
-const BUILD = [[3, words(`sacling sporemother gutvine skybell skerry veilcage orbweaver ribvault backbone moult chrysalis beckoner lurewort glassdome toothfall huskrider cupmaw ringtower threadcity   
+const BUILD = [[3, words(`sacling sporemother gutvine skybell skerry veilcage orbweaver ribvault backbone moult chrysalis beckoner glassdome toothfall huskrider cupmaw ringtower threadcity   
   pipelure maw rootlode sailcap hookthorn spinegourd cubebloom coilspire tetrabush blackhole mobius klein toroid lunger gravitywell holefruit singularityvine tidalcage basaltpipe slagvine trapspiral gallstar
   axonweb geodeegg lanternshell nebulaegg cosaccretion cosquasar cosringplanet suralembic surretort abyribcage abyhuskantler kinxtensegrity kinxgothic kinxcathedral sfwoodsprite sfwalkerhunter sftelvanni phylensbloom twinpearls stairvine knotwort
   puppetvine weatherjar potiongourd ambercradle liquoriceknot thymecarpet laurelcrown indigoline tarbubbler goofountain waxcathedral mouldcity mucusnet silkloom meltglass splashcrown retorttree athanor mercuryreed ouroborosvine triaprima philosophersfruit homunculuspod
@@ -28,21 +28,21 @@ export const ALIENS = Object.fromEntries(Object.entries({
   sky: 'splashcrown coilspire caduceus sacling dewcatcher stairvine silkloom abychandelier abyzooidveil flutedanemone medusatree cosringplanet abyanglerlure bochimebone klein mazevault',
   },
   shrub: {
-  lush: 'orbweaver beckoner cupmaw gutvine moult batveil fractalhead toruswort mobius klein axonweb knotwort potiongourd puppetvine weatherjar homunculuspod dewcatcher tarbubbler bojawtrap dmpitcher dmknot dmlantern sfwalkerhunter abyanglerlure sfseaspirit spongepump veilcage hoodlamp lurewort rootlode',
+  lush: 'orbweaver beckoner cupmaw gutvine moult batveil fractalhead toruswort mobius klein axonweb knotwort potiongourd puppetvine weatherjar homunculuspod dewcatcher tarbubbler bojawtrap dmpitcher dmknot dmlantern sfwalkerhunter abyanglerlure sfseaspirit spongepump veilcage hoodlamp nebulaegg rootlode',
   dry: 'spinegourd bohornspiral boantler boribnave toroid tetrabush cubebloom bosuture dmthorn dmcage bubblegrass orbweaver mobius liquoriceknot dtarchaeocyath laurelcrown lanternshell sfwalkerhunter',
   cold: 'axonweb lanternshell nebulaegg boribnave bojawtrap dmvine klein orbweaver cubebloom dtghostline bubblegrass veilcage abyprismbell folantern twinbuoy',
   fire: 'slagvine gutvine tarbubbler threadcity hookthorn maw basaltpipe bohornspiral ribvault athanor pumiceball geyserhorn rootlode moult',
   sky: 'sfwoodsprite batveil klein trapspiral toruswort dmlantern nebulaegg skybell folantern starcreep orbweaver abyprismbell mobius veilcage',
   },
   herb: {
-    lush: 'heartbulb lurewort twinpearls thymecarpet orbweaver lanternshell veilcage flutedanemone coralbloom toruswort dttribrachidium knotwort weatherjar maw starcreep sandglass dmpitcher homunculuspod klein abyprismbell cupmaw liquoriceknot trapspiral bosuture spongepump',
+    lush: 'heartbulb nebulaegg twinpearls thymecarpet orbweaver lanternshell veilcage flutedanemone coralbloom toruswort dttribrachidium knotwort weatherjar maw starcreep sandglass dmpitcher homunculuspod klein abyprismbell cupmaw liquoriceknot trapspiral bosuture spongepump',
     dry: 'geodeegg spinegourd bosuture bubblegrass thymecarpet lanternshell carrionstar mobius sandglass dmthorn toroid cubebloom boscrimshaw bohornspiral dtarchaeocyath folantern tidalcage',
     cold: 'lanternshell bubblegrass pelt axonweb orbweaver veilcage bosuture frostgel geodeegg nebulaegg folantern dmvine klein cosringplanet splashcrown meltglass flutedanemone',
     fire: 'pumiceball spinegourd geodeegg lanternshell geyserhorn thymecarpet maw furcaterpillar moult ribvault bohornspiral hookthorn gutvine athanor',
     sky: 'bubblegrass coralbloom veilcage orbweaver twinpearls klein lanternshell starcreep softree dewcatcher caduceus splashcrown abyzooidveil trapspiral flutedanemone',
   },
   shore: {
-  lush: 'pipelure lurewort hoodlamp trapspiral twinpearls puppetvine beckoner cupmaw abyanglerlure sfseaspirit spawncurtain softree anemone goofountain', dry: 'twinpearls bubblegrass hoodlamp coralbloom dtarchaeocyath', cold: 'twinpearls bubblegrass axonweb coralbloom abyprismbell',
+  lush: 'pipelure nebulaegg hoodlamp trapspiral twinpearls puppetvine beckoner cupmaw abyanglerlure sfseaspirit spawncurtain softree anemone goofountain', dry: 'twinpearls bubblegrass hoodlamp coralbloom dtarchaeocyath', cold: 'twinpearls bubblegrass axonweb coralbloom abyprismbell',
   fire: 'slagvine pumiceball threadcity tarbubbler basaltpipe geyserhorn', sky: 'twinpearls trapspiral coralbloom softree',
   },
 }).map(([role, by]) => [role, Object.fromEntries(Object.entries(by).map(([k, v]) => [k, words(v)]))]))

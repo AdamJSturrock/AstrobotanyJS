@@ -43,7 +43,7 @@ export function createGorge(g, { mirror = true, shafts = true, halos = true } = 
   const shade = (kind, col, n, wet, own) => {
     const l = vec4(vLight.xyz.mul(day.mul(0.8).add(0.2)), vLight.w), d = positionWorld.sub(cameraPosition).normalize().toVar(), sun = l.w.mul(dapple(positionWorld)).mul(day).toVar(), nl = n.dot(S).toVar(), back = d.dot(S).max(0), h = S.sub(d).normalize(), nh = n.dot(h).max(0)
     const dif = kind === 'rock' ? nl.max(0).mul(3.4) : kind === 'moss' ? nl.max(0).mul(0.7).add(0.45).mul(3.1) : nl.abs().mul(0.65).add(0.35).mul(2.7).mul(back.pow(3).mul(1.3).add(1)), sp = nh.pow(40).mul(wet).mul(1.6).add(kind === 'leaf' ? nh.pow(14).mul(0.18) : 0).mul(sun), fr = float(1).sub(n.dot(d).negate().max(0)).pow(4).mul(wet).mul(0.5)
-    const lamp = under ? vec3(1, 0.86, 0.66).mul(exp(positionWorld.sub(cameraPosition).length().pow(2).div(-38)).mul(n.dot(d).negate().max(0).mul(0.75).add(0.25)).mul(2.3)) : vec3(0) // the diver's own lamp gives back the reds
+    const lamp = under ? vec3(1, 0.86, 0.66).mul(exp(positionWorld.sub(cameraPosition).length().pow(2).div(-38)).mul(n.dot(d).negate().max(0).mul(0.75).add(0.25)).mul(1.8)) : vec3(0) // the diver's own lamp gives back the reds
     return vec4(through(col.mul(c.star.mul(dif).mul(sun).mul(under ? 1.5 : 1).add(lamp).add(l.xyz.mul(n.y.mul(0.38).add(0.62)).mul(1.25))).add(c.star.mul(sp)).add(l.xyz.mul(fr)).add(own.mul(glow))), 1)
   }
   const basic = o => new THREE.MeshBasicNodeMaterial({ fog: false, ...o }), u8 = (A, k, f = v => v) => { const o = new Uint8Array(A.length); for (let i = 0; i < A.length; i++) o[i] = Math.max(0, Math.min(255, Math.round(f(A[i]) * 255))); return new THREE.BufferAttribute(o, k, true) }
@@ -95,7 +95,9 @@ export function createGorge(g, { mirror = true, shafts = true, halos = true } = 
   // ---- moss
   for (const K of g.carpets) { const c0 = V3(K.colours[0]), c1 = V3(K.colours[1]), grown = uniform(1), m = basic({ side: THREE.DoubleSide }), tip = varying(attribute('tip', 'float')), way = varying(attribute('way', 'vec4')), at = varying(attribute('at', 'vec4').xyz), point = mossPoint(grown); m.positionNode = Fn(() => { const a = attribute('at', 'vec4').xyz; vLight.assign(lightAt(a.add(attribute('way', 'vec4').xyz.mul(0.3)))); return point })()
     m.colorNode = Fn(() => { const lob = soft(at.xz.mul(0.3).add(at.y.mul(0.17))).x, col = mix(c0, c1.mul(1.12), tip.mul(0.55).add(lob.mul(0.75)).sub(0.2).saturate()).mul(tip.mul(0.75).add(0.38)); return shade('moss', col, way.xyz.normalize(), float(0.05), c.glow.mul(way.w.greaterThan(K.lit).select(1, 0)).mul(tip).mul(0.8)) })()
-    const mesh = new THREE.Mesh(mossGeometry(K.sites, K.tuft), m); mesh.frustumCulled = false; mesh.layers.set(SMALL); mesh.name = K.kind; group.add(mesh) }
+    // In stretches, like the plants: what is behind you is not drawn.
+    const parts = new Map(), S4 = K.sites; for (let i = 0; i < S4.count; i++) { const k = Math.floor(S4.at[i * 4 + 2] / 8.5); (parts.get(k) ?? parts.set(k, []).get(k)).push(i) }
+    for (const list of parts.values()) { const at = new Float32Array(list.length * 4), way = new Float32Array(list.length * 4), box = new THREE.Box3(), v = new THREE.Vector3(); list.forEach((i, j) => { at.set(S4.at.subarray(i * 4, i * 4 + 4), j * 4); way.set(S4.way.subarray(i * 4, i * 4 + 4), j * 4); box.expandByPoint(v.fromArray(S4.at, i * 4)) }); const geo = mossGeometry({ at, way, count: list.length }, K.tuft); geo.boundingSphere = box.expandByScalar(0.4).getBoundingSphere(new THREE.Sphere()); const mesh = new THREE.Mesh(geo, m); mesh.layers.set(SMALL); mesh.name = K.kind; group.add(mesh) } }
 
   // ---- the river and its falls
   const flow = fallOf(F), run = time.mul(flow.speed)
