@@ -39,5 +39,5 @@ export async function layThing(item, { grow, slice = 0.2, detail = 0.2, rng = Ma
     const all = await Promise.all(seeds.map(s => grow({ item, detail, cuts: [...slab(i), ...seeds.filter(q => q !== s).map(q => { const b = s[0] - q[0], c = s[1] - q[1], l = hypot(b, c); return plane([0, b / l, c / l], (b * (s[0] + q[0]) + c * (s[1] + q[1])) / 2 / l) })] }))); if (gone) return []
     return all.map((d, j) => d.piece?.empty ? null : { geometry: geometryOf(d, to, [at, ends[i]]), at: seeds[j] }).filter(Boolean)
   }
-  return { item, half, high, deep, places, ends, uncut, scale: k, topAt: at => read(tall, at), deepAt: at => read(far, at) * 2, pair, shards, take: i => made.delete(i), triangles: uncut.triangles, dispose() { gone = true; for (const p of made.values()) Promise.resolve(p).then(q => { q?.rest.dispose(); q?.slice.dispose() }, () => {}); made.clear() } }
+  return { item, piece: d.piece, half, high, deep, places, ends, uncut, scale: k, topAt: at => read(tall, at), deepAt: at => read(far, at) * 2, pair, shards, take: i => made.delete(i), triangles: uncut.triangles, dispose() { gone = true; for (const p of made.values()) Promise.resolve(p).then(q => { q?.rest.dispose(); q?.slice.dispose() }, () => {}); made.clear() } }
 }
