@@ -143,7 +143,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions-4.jpg" alt="A pineapple, a cactus and a sugar cane before, and after: a loop of scales round a clear egg, a spotted knot, a dripping canopy, glowing pods"></p>
 
-The 195 plainest plants have been drawn again, and the new drawing is what grows. 27 of them really fold, carried through the fourth dimension and home again. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+The 195 plainest plants have been drawn again, and the new drawing is what grows. 39 of them really fold, carried through the fourth dimension and home again. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
 
 ## Life
 
