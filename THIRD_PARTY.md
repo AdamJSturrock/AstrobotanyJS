@@ -80,3 +80,40 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## Ravine
+
+Ideas and formulas from Ravine (https://github.com/diffusionstudio/procedural-webgpu-vegitation) by Diffusion Studio Inc., under the MIT licence below. Theirs is Rust and WGSL; ours is written anew in plain JS and three.js.
+
+- `src/gorge/plan.js`: open joints through level beds (`src/joints.rs`) and the plan of a winding channel with a bank on one side (`src/geology.rs`).
+- `src/gorge/rock.js`: moss cushions whose crowns merge at the foot (`src/cushion.rs`) and wet streaks down the walls (`src/seepage.rs`).
+- `src/gorge/moss.js`, `src/three/moss.js`: shoots rooted on the surface, longer where the rock is steep (`shaders/moss.wgsl`).
+- `src/gorge/gusts.js`, `src/three/gust-dials.js`: wave packets that travel down the valley with eddies shearing off them (`shaders/gusts.wgsl`).
+- `src/gorge/light.js`: bounce light kept in a coarse grid (`shaders/irradiance.wgsl`), worked out another way.
+- `src/gorge/fall.js`: a sheet in free fall that tears as it speeds up (`src/hydraulics.rs`, `shaders/sheet.wgsl`).
+- `src/gorge/place.js`: planting by communities: ledges, pockets, runners, hanging roots, floor (`src/flora/*.rs`).
+- `src/three/gorge.js`: leaves that ride the river (`src/drift.rs`).
+
+```
+MIT License
+
+Copyright (c) 2026 DIffusion Studio Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
