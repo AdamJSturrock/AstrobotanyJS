@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { evolve, FAMILIES, grammarPlant, PLANETS, randomPlanet, resolve, SLOTS, speciesFromName, speciesOf, splice, vary, worldOf } from '../src/index.js'
+import { editionOf, evolve, FAMILIES, grammarPlant, PLANETS, randomPlanet, resolve, SLOTS, speciesFromName, speciesOf, splice, vary, worldOf } from '../src/index.js'
 import { createPlant, setAge } from '../src/three/plant.js'
 import { setSeason } from '../src/three/material.js'
 import { createStage, SCENES } from './stage.js'
@@ -275,7 +275,7 @@ async function growFromName(text) {
 
 // ---- words on the page
 function label() {
-  const f = FAMILIES.get(G.family), kept = shelf.some(s => JSON.stringify(s.g) === JSON.stringify(bare(G)))
+  const f = editionOf(FAMILIES.get(G.family), G.edition), kept = shelf.some(s => JSON.stringify(s.g) === JSON.stringify(bare(G)))
   $('latin').textContent = G.name.latin
   if (G.hybrid) {
     const fA = FAMILIES.get(G.hybrid.a), fB = FAMILIES.get(G.hybrid.b), nA = fA?.name ?? G.hybrid.a, nB = fB?.name ?? G.hybrid.b

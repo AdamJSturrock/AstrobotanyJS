@@ -362,6 +362,8 @@ export function fallPose(p, launch, land, phase, speed, seed, slot, t, age, birt
 }
 
 // ---- The fourth dimension. src/three/material.js repeats this too.
+/** How near its pivot a ball's middle counts as held: a share, squared, of the ball's radius. The numbers are packed in 16 bits, so not 0. */
+const HELD = 0.0036
 /**
  * How far a vertex of a four-dimensional part has moved, at time t, as the part turns through four dimensions about its pivot c.
  * Two turns at once: one tips the part into the fourth dimension through a level direction that drifts round (rate who.hyper),
@@ -370,6 +372,8 @@ export function fallPose(p, launch, land, phase, speed, seed, slot, t, age, birt
  *           small inner one, and turning swaps them. Each vertex hangs rigidly from its anchor, so struts and beads stay round.
  *   mode 2, slices: what lies off our space is cut away, so a four-dimensional ball whose middle turns out of our space shrinks
  *           to a point and swells again. The vertex's distance from its anchor is that slice's radius.
+ *           A ball whose middle is the pivot itself is held there: it only swells and shrinks. A vertex with a ball to itself then goes
+ *           out from its pivot in a straight line and comes back, which is how a plant folds (twice() in src/parts/remake-h-kit.js).
  *   mode 3, flat: rigid like mode 1 but seen straight on, so it keeps to the middles of sliced things (a neck holding a ball).
  * p rest position, h from hyperOf(), own the plant's own number (0..6.28). Returns the offset to add to p before life().
  */
@@ -378,7 +382,7 @@ export function turn4(p, c, h, t, who, eye, own = 0) {
   const f = own + t * 0.07, u = [cos(f), 0, sin(f)], v = [-sin(f), 0, cos(f)], th = t * who.hyper * 0.55, be = th * 0.3
   const du = d[0] * u[0] + d[2] * u[2], dv = d[0] * v[0] + d[2] * v[2], w2 = du * sin(th) + h.w * cos(th), u2 = du * cos(th) - h.w * sin(th), v2 = dv * cos(be) - d[1] * sin(be), y2 = dv * sin(be) + d[1] * cos(be)
   const s1 = see(w2), out = [(u[0] * u2 + v[0] * v2) * s1 - A[0], y2 * s1 - A[1], (u[2] * u2 + v[2] * v2) * s1 - A[2]]
-  if (h.mode === 2) { const l2 = h.o[0] ** 2 + h.o[1] ** 2 + h.o[2] ** 2, k = Math.sqrt(max(0, l2 + h.w * h.w - w2 * w2) / max(l2, 1e-12)) - 1; for (let i = 0; i < 3; i++) out[i] -= h.o[i] * k }
+  if (h.mode === 2) { const l2 = h.o[0] ** 2 + h.o[1] ** 2 + h.o[2] ** 2, k = Math.sqrt(max(0, l2 + h.w * h.w - w2 * w2) / max(l2, 1e-12)) - 1, held = A[0] ** 2 + A[1] ** 2 + A[2] ** 2 < HELD * (l2 + h.w * h.w); for (let i = 0; i < 3; i++) out[i] = (held ? 0 : out[i]) - h.o[i] * k }
   return out
 }
 

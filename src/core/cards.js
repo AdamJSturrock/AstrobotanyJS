@@ -38,7 +38,7 @@ const enc = x => ENC[x <= 0 ? 0 : x >= 1 ? 4096 : x * 4096 + 0.5 | 0]
 export function whyNotCards(d) {
   const genes = { ...CALM, ...d.genome?.genes }
   if (d.lenses?.length) return 'it carries a lens, which bends what is behind it'
-  if (genes.hyper > 0) return 'it turns through the fourth dimension, so no picture of it stays true'
+  if (genes.hyper > 0 && !d.folds) return 'it turns through the fourth dimension, so no picture of it stays true'
   if ((genes.xray ?? 0) > 0.3) return 'its skin is see-through, and a card is either there or not'
   if (!d.rise || !d.index.length) return 'it has no surface to take pictures of'
   if (d.glassCount) {

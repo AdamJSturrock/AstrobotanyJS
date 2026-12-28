@@ -1,5 +1,5 @@
 // The list of families, found by name, habitat, kind and behaviour, under the Studio's one search box (studio/search.js finds the rest).
-import { FAMILIES, HABITATS } from '../src/index.js'
+import { editionOf, FAMILIES, HABITATS } from '../src/index.js'
 import { $, button, el, icon, tile } from './dom.js'
 
 // Kinds and behaviours, read from what each family already says about itself: its habitat, its Earth cousin (echo), its
@@ -33,7 +33,8 @@ const FACETS = { kind: ['Kind', Object.entries(KINDS).map(([k, [t]]) => [k, t])]
 const SORTS = [['habitat', 'By habitat'], ['az', 'A to Z'], ['new', 'Newest first']]
 const tagged = new Map()
 /** A family's kinds, behaviours and the words search looks through. */
-export const tags = f => {
+export const tags = first => {
+  const f = editionOf(first) // as it grows now: a plant drawn again may do other things and say so
   if (!tagged.has(f.id)) {
     const kinds = Object.keys(KINDS).filter(k => KINDS[k][1](f)), does = Object.keys(DOES).filter(k => DOES[k][1](f))
     tagged.set(f.id, { kinds, does, text: [f.id, f.name, f.echo, f.about, f.kin, HABITATS[f.habitat], ...(f.nouns ?? []), ...kinds.map(k => KINDS[k][0]), ...does.map(k => DOES[k][0])].filter(Boolean).join(' ').toLowerCase() })
@@ -111,7 +112,7 @@ function preview(list) {
   list.addEventListener('pointerover', e => {
     const b = e.pointerType === 'mouse' && e.target.closest('[data-family]'); clearTimeout(wait); if (!b) return hide()
     wait = setTimeout(() => {
-      const f = FAMILIES.get(b.dataset.family), k = tags(f), p = $('peek') ?? document.body.appendChild(el('div', { id: 'peek', 'aria-hidden': 'true' })), echo = f.echo ?? ''
+      const f = editionOf(FAMILIES.get(b.dataset.family)), k = tags(f), p = $('peek') ?? document.body.appendChild(el('div', { id: 'peek', 'aria-hidden': 'true' })), echo = f.echo ?? ''
       p.replaceChildren(tile(`family-${f.id}`, f.name, { width: 216, height: 252 }), el('b', { textContent: f.name }), el('p', { textContent: f.about }), el('small', { textContent: [echo && !echo.startsWith('nothing') ? `On Earth: ${echo}` : 'Nothing like it on Earth', ...k.does.map(x => DOES[x][0].toLowerCase())].join(' · ') }))
       const r = b.getBoundingClientRect(), side = $('guide').getBoundingClientRect(); p.style.left = `${side.right + 10}px`; p.style.top = `${Math.max(12, Math.min(innerHeight - 430, r.top - 60))}px`; p.classList.add('on')
     }, $('peek')?.classList.contains('on') ? 60 : 320)
