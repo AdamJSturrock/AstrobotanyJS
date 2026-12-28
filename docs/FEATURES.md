@@ -338,6 +338,12 @@ createPlant({ family: 'vaultpear', seed: 101 })
 
 `sliceFruit(genome, { cuts })` grows any piece for any cut, for games where the player holds the knife. Details: [The larder](LARDER.md).
 
+## Kitchen
+
+<p align="center"><img src="media/kitchen.jpg" alt="Alien meals: noodles coiled in a bowl, eggs that look back, jelly, a moon in a sugar cage, pancakes, dumplings"></p>
+
+Every number is a meal: 21 kinds, from noodles to pancakes, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
+
 ## Pantry
 
 <p align="center"><img src="media/pantry.jpg" alt="The pantry on a phone: a vegetable whole, cut open, its plant, and the shelves to browse"></p>
