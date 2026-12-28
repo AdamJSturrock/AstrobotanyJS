@@ -33,10 +33,10 @@ export const RISE = {
 
 /**
  * A vessel's body: outline out(b), inside height floor + deep * rise(q, b) + lip(b) * q^3 + relief(x, z, q, b), q 0 middle .. 1 rim.
- * thick its wall, bulge(q, b) metres on the outside. neck: [[share of the radius, metres above the rim], ...] closes it over the belly.
+ * both: the relief shows on the outside too. thick its wall, bulge(q, b) metres on the outside. neck: [[share of the radius, metres above the rim], ...] closes it over the belly.
  */
 export function bowl(o) {
-  const { at: [cx, cz] = [0, 0], R, out = () => 1, floor: y0 = 0.02, deep = 0.03, rise = RISE.coupe, lip = () => 0, lipPow = 3, relief = null, thick = 0.006, bulge = null, neck = null, low = 0.0005 } = o, T = typeof thick === 'function' ? thick : () => thick
+  const { at: [cx, cz] = [0, 0], R, out = () => 1, floor: y0 = 0.02, deep = 0.03, rise = RISE.coupe, lip = () => 0, lipPow = 3, relief = null, thick = 0.006, bulge = null, neck = null, low = 0.0005, both = false } = o, T = typeof thick === 'function' ? thick : () => thick
   const plain = (q, b) => { const r = R * out(b) * q; return [r, y0 + deep * rise(q, b) + lip(b) * q ** lipPow] }
   const side = (q, b) => { const e = 0.006, A = plain(max(0, q - e), b), B = plain(q + (q < 1 ? min(e, 1 - q) : 0), b), l = hypot(B[0] - A[0], B[1] - A[1]) || 1; return [(B[0] - A[0]) / l, (B[1] - A[1]) / l] }
   const point = (q, b) => { const [r, y] = plain(q, b), x = cx + cos(b) * r, z = cz + sin(b) * r; return [x, y + (relief ? relief(x - cx, z - cz, q, b) : 0), z] }
@@ -49,7 +49,7 @@ export function bowl(o) {
     if (!only) for (let i = 1; i < 5; i++) rows.push([1, i / 5]); if (only !== 'in') { if (neck) for (let i = 8; i >= 1; i--) rows.push([4, i / 8]); const NO = Math.max(6, Math.round(NV * 0.7)); for (let i = 0; i <= NO; i++) rows.push([2, 1 - (1 - from) * (i / NO) ** 1.15]) }
     const nk = neck && [[1, 0], ...neck], necked = (v, b) => { const f = v * (nk.length - 1), i = min(nk.length - 2, floor(f)), k = f - i, w = k * k * (3 - 2 * k), [r, y] = plain(1, b); return [r * mix(nk[i][0], nk[i + 1][0], w), y + mix(nk[i][1], nk[i + 1][1], k)] }, neckDir = (v, b) => { const A = necked(max(0, v - 0.04), b), B = necked(min(1, v + 0.04), b), l = hypot(B[0] - A[0], B[1] - A[1]) || 1; return [(B[0] - A[0]) / l, (B[1] - A[1]) / l] }
     const place = (j, b) => { const [k, q] = rows[j]; let r, y, d, w = 0
-      if (k === 0) return point(q, b); if (k === 3) { [r, y] = necked(q, b) } else if (k === 2 || k === 4) { [r, y] = k === 2 ? plain(q, b) : necked(q, b); d = k === 2 ? side(q, b) : neckDir(q, b); w = T(k === 2 ? q : 1) + (bulge ? bulge(k === 2 ? q : 1 + q, b) : 0); r += d[1] * w; y = max(low, y - d[0] * w) } else { [r, y] = neck ? necked(1, b) : plain(1, b); d = neck ? neckDir(1, b) : side(1, b); const t = T(1) + (bulge ? bulge(neck ? 2 : 1, b) : 0), f = q * PI, e = (1 - cos(f)) / 2 * t, u = sin(f) * t * 0.55; const y1 = neck ? y : point(1, b)[1]; r += d[1] * e + d[0] * u; y = mix(y1, y, q) - d[0] * e + d[1] * u }
+      if (k === 0) return point(q, b); if (k === 3) { [r, y] = necked(q, b) } else if (k === 2 || k === 4) { [r, y] = k === 2 ? plain(q, b) : necked(q, b); d = k === 2 ? side(q, b) : neckDir(q, b); w = T(k === 2 ? q : 1) + (bulge ? bulge(k === 2 ? q : 1 + q, b) : 0); r += d[1] * w; y = max(low, y - d[0] * w + (both && k === 2 ? point(q, b)[1] - y : 0)) } else { [r, y] = neck ? necked(1, b) : plain(1, b); d = neck ? neckDir(1, b) : side(1, b); const t = T(1) + (bulge ? bulge(neck ? 2 : 1, b) : 0), f = q * PI, e = (1 - cos(f)) / 2 * t, u = sin(f) * t * 0.55; const y1 = neck ? y : point(1, b)[1]; r += d[1] * e + d[0] * u; y = mix(y1, y, q) - d[0] * e + d[1] * u }
       return [cx + cos(b) * max(0, r), y, cz + sin(b) * max(0, r)] }
     if (part) m.at().bind(on.flex, on.phase).root(part, UP, true); else m.at().bind(on.flex, on.phase).root([cx, y0, cz], UP, false); m.held = true; m.flex(0)
     surface(m, NU, rows.length - 1, (u, v) => place(round(v * (rows.length - 1)), u * TAU), { loop: true, flip: true, glass, thin, paint: (u, v, p, n) => { const [k, q] = rows[round(v * (rows.length - 1))]; paint({ side: k === 0 || k === 3 ? 0 : k === 1 ? 1 : 2, q: k > 2 ? 1 + q : q, b: u * TAU, p, n, x: p[0] - cx, z: p[2] - cz }) } })

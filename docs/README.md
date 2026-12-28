@@ -26,6 +26,8 @@
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
 - [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
+- [Vessels](VESSELS.md): 28 kinds of alien dish, and tools to eat with
+- [The slow knife](KNIFE.md): matters, how each answers a slow blade, and how to use them
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do
 - [Dimensions](DIMENSIONS.md): plants in four, five, six and eight dimensions, and any plant turned or sliced through a fourth
 - [Holograms](HOLOGRAMS.md): anything here drawn as light, in 24 looks
