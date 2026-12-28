@@ -29,6 +29,12 @@ gorge.day = 0                                                             // nig
 | `liquid` | what flows: any of the 16 liquids, from `water` to `lava`, `honey` or `metal` |
 | `quality` | `'low'` for phones, `'medium'`, `'high'` |
 
+What grows there comes from the library: 14 or more kinds a place, drawn by the seed from the lists in `BIG`, which are sorted by where a plant stands (beside you, on ledges, on walls, upside down under arches, on the floor, along the rim). The three largest, right where you stand, are whole living plants. The rest are drawn by the hundred, with small ones of the gorge's own between them: ears, rib cages, webbed hands, chains of cells, lungs in the wall, small eyes. None of them should remind you of a plant on Earth.
+
+They notice you. Whatever stands close leans over, opens or folds, and lights up. `gorge.notice = 0` stops that.
+
+Under water the stone wears living crusts, the floor is coral rubble, and polyps and turf take the place of moss.
+
 All light comes from a small three-dimensional picture that is worked out once, so there are no lamps and no shadow maps to pay for.
 
 ## Moss on anything
