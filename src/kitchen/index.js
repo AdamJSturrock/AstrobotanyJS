@@ -15,7 +15,7 @@ import { MORE } from './forms-more.js'
 import { forgetBits } from './bits.js'
 import { Hands, hues } from './make.js'
 import { lead, SCHEMES } from './scheme.js'
-export { SCHEMES }
+export { itemOf, SCHEMES }
 export { forgetBits }
 export { COOK, cut } from './bits.js'
 
