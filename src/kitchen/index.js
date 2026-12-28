@@ -24,12 +24,13 @@ export { dishParts } from './parts.js'
 
 const FORMS = { ...FIRST, ...LATE, ...MORE }
 /** Forms that still need work: they cook when asked for by name, but no list shows them and no seed draws them. */
-export const DRAFTS = ['nigiri', 'skewers', 'bento', 'boat', 'tacos', 'buns', 'stack', 'jars', 'cheese', 'cake']
+export const DRAFTS = ['skewers', 'bento', 'boat', 'tacos', 'buns', 'stack', 'jars', 'cheese', 'cake']
 export const DISHES = Object.fromEntries(Object.entries(FORMS).filter(([id]) => !DRAFTS.includes(id)).map(([id, f]) => [id, { name: f.name, course: f.course }]))
 export const COURSES = [...new Set(Object.values(DISHES).map(f => f.course))]
 /** What each place in a dish may hold: insides a knife finds (parts/harvest-table.js) or kinds of plant, and the known heroes of the larder. */
 const ROLES = {
   flesh: { inside: 'drupe heart pips rays galaxy kernel labyrinth rings cob', heroes: 'bloodmango murmurplum emberdrupe vaultpear mazenut gillsimmon' },
+  fillet: { heroes: 'vaultpear gillsimmon emberdrupe murmurplum' }, // close flesh that holds together cut thin
   heart: { inside: 'heart drupe galaxy labyrinth pips', heroes: 'bloodmango bloodmango emberdrupe murmurplum mazenut' },
   round: { inside: 'prism pips rays locules comb scales cob', heroes: 'glimquat starcarn nautilime hexmelon gillsimmon obelime roefig' },
   juicy: { inside: 'prism locules drupe roe', heroes: 'glimquat voltberry bloodmango obelime snarlfruit' },
@@ -60,7 +61,7 @@ export function resolveDish(ask = 1) {
   return { kind: 'dish', seed, form, course: F.course, name: cap(F.title(says)), menu: [cap(F.title(says)), F.line(says)], vessel, scheme: o.scheme ?? r.fork('scheme').int(0, SCHEMES.length - 1), slots: Object.fromEntries(order.map(k => [k, got[k].plant ? got[k] : got[k].id])) }
 }
 /** The part a slot plays in the colours, by what it asks of the pantry. A form may say otherwise: tones: { slot: 'accent' }. */
-const TONE = { grain: 'main', juicy: 'main', root: 'main', sweet: 'main', flesh: 'second', heart: 'second', round: 'second', egg: 'main', small: 'second', roe: 'accent', hot: 'accent', ringed: 'accent', leaf: 'leaf', nut: 'main', living: 'clay' }
+const TONE = { grain: 'main', juicy: 'main', root: 'main', sweet: 'main', flesh: 'second', fillet: 'second', heart: 'second', round: 'second', egg: 'main', small: 'second', roe: 'accent', hot: 'accent', ringed: 'accent', leaf: 'leaf', nut: 'main', living: 'clay' }
 const { min } = Math
 /** The dish as one mesh. detail: 1 for a picture, 0.5 for a phone, 0.3 for a table full. */
 export function growDish(ask, { detail = 1 } = {}) {
