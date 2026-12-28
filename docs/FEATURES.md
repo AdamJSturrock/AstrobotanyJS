@@ -186,11 +186,11 @@ Planets can come from a game or a simulation. The format matches the planets of 
 
 <p align="center"><img src="media/ground.jpg" alt="Red alien ground with real relief, roots and glowing trees"></p>
 
-24 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
+35 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
 
 ## Whole worlds
 
-<p align="center"><img src="media/whole-worlds.jpg" alt="Eight worlds from eight numbers: snow and arches, a golden lake, a glowing night, a lava sea, rings across the sky"></p>
+<p align="center"><img src="media/whole-worlds.jpg" alt="Ten worlds from ten numbers: touching moons over teal jellyfish trees, a dying star, a lava field, islands in the air"></p>
 
 One number makes a planet you can walk: its star, sky, rivers, stone arches, weather and the forests that suit it. [Walk one](https://adamjsturrock.github.io/AstrobotanyJS/world/). Details: [Worlds](WORLDS.md).
 
