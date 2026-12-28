@@ -12,12 +12,12 @@ import { groundSet } from '../ground/index.js'
 import { crew as createCrew } from '../world/grower.js'
 import { world as flora } from './material.js'
 
-/** How much a world may cost. mesh: weight of plants close by. near: how soon the light copies take over. reach: how far plants stand. cards:
+/** How much a world may cost. budget: triangles in all its plants at once. mesh: weight of plants close by. near: how soon the light copies take over. reach: how far plants stand. cards:
  *  size of the far pictures. split: how soon the land gets finer. shadows: 0 none, 1 near plants, 2 and further ones. turf: how thick the grass is, 0 none. */
 export const WORLD_QUALITY = {
-  low: { mesh: 0.65, near: 0.6, reach: 0.6, cards: 0.7, views: 5, blend: 1, deep: false, plain: true, split: 0.75, levels: 6, shadows: 0, map: 0, turf: 0.4, drops: 1500, baked: 128, effects: 'low', most: 5 },
-  medium: { mesh: 0.8, near: 0.8, reach: 0.8, cards: 1, views: 6, blend: 3, deep: false, plain: false, split: 1.05, levels: 6, shadows: 1, map: 1024, turf: 0.8, drops: 3000, baked: 256, effects: 'medium', most: 10 },
-  high: { mesh: 1.5, near: 1.1, reach: 1, cards: 1.7, views: 6, blend: 3, deep: true, plain: false, split: 1.6, levels: 6, shadows: 2, map: 2048, turf: 1.3, drops: 6000, baked: 512, effects: 'high', most: 18 },
+  low: { budget: 190000, mesh: 0.65, near: 0.8, reach: 0.6, cards: 0.85, views: 5, blend: 1, deep: false, plain: true, split: 0.75, levels: 6, shadows: 0, map: 0, turf: 0.4, drops: 1500, baked: 128, effects: 'low', most: 5, lenses: 2 },
+  medium: { budget: 480000, mesh: 0.8, near: 0.8, reach: 0.8, cards: 1, views: 6, blend: 3, deep: false, plain: false, split: 1.05, levels: 6, shadows: 1, map: 1024, turf: 0.8, drops: 3000, baked: 256, effects: 'medium', most: 10, lenses: 4 },
+  high: { budget: 1.4e6, mesh: 1.5, near: 1.1, reach: 1, cards: 1.7, views: 6, blend: 3, deep: true, plain: false, split: 1.6, levels: 6, shadows: 2, map: 2048, turf: 1.3, drops: 6000, baked: 512, effects: 'high', most: 18, lenses: 8 },
 }
 const PARTS = ['terrain', 'water', 'sky', 'plants', 'rocks', 'turf', 'weather', 'ground', 'litter', 'effects', 'shells', 'door']
 
@@ -34,7 +34,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
   const from = performance.now(), q = typeof quality === 'string' ? WORLD_QUALITY[quality] ?? (() => { throw new RangeError(`Unknown quality "${quality}". Known: ${Object.keys(WORLD_QUALITY).join(', ')}`) })() : { ...WORLD_QUALITY.medium, ...quality }, on = Object.fromEntries(PARTS.map(k => [k, parts[k] ?? true])); if (!q.turf) on.turf = false
   const P = plan ?? createWorldPlan({ seed, planet, size, detail }), planned = performance.now() - from, { climate } = P, group = new THREE.Group(), out = {}; group.name = `world ${P.seed}`
   // The star stands to one side of the first view, so its light rakes across the land instead of flattening it.
-  climate.azimuth ??= -P.spawn.yaw - 0.75; climate.ahead ??= P.spawn.yaw; const air = createAir(climate), { uniforms: u } = air
+  climate.azimuth ??= -P.spawn.yaw - 0.75; const air = createAir(climate), { uniforms: u } = air
   if (P.land.sky) u.base.value = 0
   const { sunLight, fill } = air; group.add(sunLight, sunLight.target, fill)
   if (q.shadows) { sunLight.castShadow = true; const c = sunLight.shadow.camera, r = q.shadows > 1 ? 60 : 38; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 420 }); sunLight.shadow.mapSize.set(q.map, q.map); sunLight.shadow.bias = -0.0006; sunLight.shadow.normalBias = 0.09 }
@@ -48,7 +48,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
   const turf = on.turf && climate.lush > 0.15 ? createWorldTurf(P, { quality: q, air }) : null; if (turf) group.add(out.turf = turf.group)
   const wet = on.weather ? createWeather(air, { count: q.drops }) : null; if (wet) group.add(out.weather = wet.mesh)
   const queue = life ? P.species.filter(s => s.layer === 3 ? on.rocks : on.plants).sort((a, b) => [0, 1, 3, 2].indexOf(a.layer) - [0, 1, 3, 2].indexOf(b.layer) || b.share - a.share) : [], heard = { plant: [], grown: [], door: [], ground: [] }
-  const falls = on.water && P.falls.length ? createFalls(P, air) : null; if (falls) land.water.add(falls.group)
+  const falls = on.water && P.falls.length ? createFalls(P, air, stone) : null; if (falls) land.water.add(falls.group)
   const beach = on.shells && life && on.terrain ? createBeach(P, { crowd: life.crowd, ask }) : null; if (beach) group.add(out.shells = beach.group)
   const airborne = on.effects && life ? createLifeInAir(P, life, { quality: q.effects, most: q.most }) : null; if (airborne) group.add(out.effects = airborne.object)
   const door = on.door && on.terrain ? createDoor(P, { ask, light: q.shadows > 0, onEnter: (to, e) => heard.door.forEach(f => f(to, e)) }) : null; if (door) group.add(out.door = door.group)
@@ -101,6 +101,8 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
       const s = sunLight.shadow.camera.right * 2 / (q.map || 1) * 8, p = camera.position, x = Math.round(p.x / s) * s, y = Math.round(p.y / s) * s, z = Math.round(p.z / s) * s; sunLight.target.position.set(x, y, z); sunLight.position.normalize().multiplyScalar(200).add(sunLight.target.position); sunLight.target.updateMatrixWorld()
     },
     on(type, f) { (heard[type] ?? (() => { throw new RangeError('A world tells of: plant, grown, ground, door') })()).push(f); if (type === 'plant') life?.on(f); return world },
+    /** Everything for a game engine as one ZIP (exportWorldKit), made beside the page. */
+    download(options = {}) { return P.kit ? ask({ job: 'kit', plan: P.kit, options }) : Promise.reject(new Error('This world was made from a plan of its own: call exportWorldKit(plan) yourself.')) },
     /** What is drawn now: triangles and draws by part, and how long things took to make. */
     stats() { const l = land?.stats() ?? { chunks: 0, triangles: 0, water: 0, ms: 0 }, p = life?.stats() ?? { species: 0, copies: 0, triangles: 0, draws: 0, ms: 0 }; return { seed: P.seed, land: l, landmarks: marks.children.reduce((s, m) => s + m.userData.triangles, 0), plants: p, turf: turf?.stats() ?? 0, shells: beach?.stats() ?? 0, planMs: Math.round(planned), landMs: Math.round(firstMs), toGrow: pending } },
     dispose() { gone = true; crew.dispose(); falls?.dispose(); beach?.dispose(); airborne?.dispose(); door?.dispose(); land?.dispose(); life?.dispose(); turf?.dispose(); wet?.dispose(); marks.children.forEach(m => m.geometry.dispose()); out.sky?.geometry.dispose(); out.sky?.material.dispose(); stone?.dispose(); if (host) { host.fogNode = null } group.removeFromParent() },

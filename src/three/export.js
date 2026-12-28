@@ -3,7 +3,8 @@
 // for Blender, Godot, Unity, Unreal Engine and Three.js.
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import { cardPlant, grow, lighten, whyNotCards } from '../index.js' // the index, so the families are registered
+import { cardPlant, grow, lighten as fewer, whyNotCards } from '../index.js'
+import { stoneInk } from '../gem.js' // the index, so the families are registered
 import '../holo/carry.js'
 import { CALM, pose } from '../motion.js'
 import { loopFourth } from '../dim/warp.js'
@@ -469,7 +470,7 @@ async function glb(plant, {
 } = {}) {
   if (cards && asked(features, 'cards') && whyNotCards(plant.position ? plant : plant = grow(plant, { detail: Math.max(0.5, detail) }))) cards = false // switched on for a plant that cannot: it stays a mesh
   const full = shaped(plant.position ? plant : grow(plant, { detail: cards ? Math.max(0.5, detail) : detail }), features), deck = cards?.deck ?? (plant.atlas ? plant : cards ? cardPlant(full, { triangles: triangles || 600, ...(cards === true ? {} : cards) }) : null)
-  const d = deck ? cards?.backs ?? true ? backed(deck) : deck : lighten(full, triangles), stem = safeStem(d)
+  const d = deck ? cards?.backs ?? true ? backed(deck) : deck : lighten(full, triangles, features), stem = safeStem(d)
   const who = { ...CALM, ...d.genome.genes }, normals = opts.normals ?? who.spin > 0
   const bones = rig ? buildRig(deck ? full : d, { maxBones, includeRoots }) : null, rigData = bones && deck ? borrow(bones, full, d) : bones
   const rigAnim = rig && animate && windClip ? bakeRigAnimation(bones, deck ? full : d, { seconds: opts.seconds ?? 6, fps: opts.fps ?? 12, strength: windStrength, stretch: opts.stretch }) : null
@@ -496,7 +497,7 @@ export const exportGLTF = (plant, options) => exportGLB(plant, { ...options, bin
  */
 export async function exportOBJ(plant, options = {}) {
   const { detail = 0.3, triangles = 0, textures = true, textureSize = 1024, normalMap = true, colliders = true, cards = false, features = null, zip = textures } = withFeatures(options)
-  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles) : plant.position ? plant : grow(plant, { detail }), features)
+  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles, features) : plant.position ? plant : grow(plant, { detail }), features)
   const stem = safeStem(d)
   const unwrapped = deck ? deck.view : textures ? unwrapUVs(d, { size: textureSize }) : null
   const pbr = deck ? deck.pbr : textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
@@ -567,7 +568,7 @@ export async function exportOBJ(plant, options = {}) {
  */
 export async function exportFBX(plant, options = {}) {
   const { detail = 0.3, triangles = 0, rig = true, maxBones = 64, includeRoots = false, textures = true, textureSize = 1024, normalMap = true, colliders = true, cards = false, features = null, seconds = 6, fps = 12, windStrength = 1, stretch, budget = 8e6, zip = textures } = withFeatures(options)
-  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles) : plant.position ? plant : grow(plant, { detail }), features), full = deck?.full ?? d
+  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles, features) : plant.position ? plant : grow(plant, { detail }), features), full = deck?.full ?? d
   const stem = safeStem(d)
   const bones = rig ? buildRig(full, { maxBones, includeRoots }) : null, rigData = bones && deck ? borrow(bones, full, d) : bones
   const unwrapped = deck ? deck.view : textures ? unwrapUVs(d, { size: textureSize }) : null
@@ -623,8 +624,10 @@ export async function exportPLY(plant, { detail = 0.3, binary = true, triangles 
 }
 /** The plant a still format writes. */
 /** A lighter copy, burnt, frozen or ill like the finest one, so it does not heal as it moves away. */
-const alike = (d, features) => features?.afflict ? shaped(d, { afflict: features.afflict }) : d
-const still = (plant, { detail, triangles, features }) => { const d = plant.position ? plant : grow(plant, { detail }); return features || triangles || d.genome.fourth ? shaped(lighten(d, triangles), features) : d }
+/** A stone's colours are worked out while every corner of it is still there. */
+const inked = (d, features) => asked(features, 'gems') === false ? d : stoneInk(d), lighten = (d, triangles, features) => fewer(inked(d, features), triangles)
+const alike = (d, features) => features?.afflict ? shaped(d, { afflict: features.afflict, gems: features.gems }) : inked(d, features)
+const still = (plant, { detail, triangles, features }) => { const d = plant.position ? plant : grow(plant, { detail }); return features || triangles || d.genome.fourth ? shaped(lighten(d, triangles, features), features) : inked(d, features) }
 
 /** exportSTL(plant, { detail = 0.3, binary = true }) -> Promise<Blob>: watertight triangle mesh for 3D printing / CAD. */
 export async function exportSTL(plant, { detail = 0.3, binary = true, triangles = 0, features = null } = {}) {
@@ -669,7 +672,7 @@ export async function exportLODBundle(plant, options = {}) {
   for (let i = 0; i < levels.length; i++) {
     const lv = levels[i]
     // With a limit every level is cut from the first one's plant, so they match; else each is grown at its own detail.
-    const d0 = triangles && i ? lighten(full, triangles / 3 ** i) : lighten(full = grow(genome, { detail: lv.detail, ...plant.made }), lv.triangles ?? triangles), d = i ? alike(d0, features) : shaped(d0, features)
+    const d0 = triangles && i ? lighten(full, triangles / 3 ** i, features) : lighten(full = grow(genome, { detail: lv.detail, ...plant.made }), lv.triangles ?? triangles, features), d = i ? alike(d0, features) : shaped(d0, features)
     if (!topData) topData = d
     const last = cards && i === levels.length - 1, why = last ? whyNotCards(topData) : null
     if (last && !why) {
@@ -722,7 +725,7 @@ export async function exportEngineKit(plant, options = {}) {
   cards: asCards = false,
   features = null,
   } = withFeatures(options), far = lighter(features)
-  const d = shaped(lighten(plant.position ? plant : grow(plant, { detail }), triangles), features)
+  const d = shaped(lighten(plant.position ? plant : grow(plant, { detail }), triangles, features), features)
   const stem = safeStem(d)
   const rigData = rig ? buildRig(d, { maxBones }) : null
   const { blob: mainBlob, extra } = await glb(d, { rig, maxBones, textures, textureSize, normalMap, animate, windClip, colliders, features, format: 'kit', engine: true })
@@ -735,8 +738,8 @@ export async function exportEngineKit(plant, options = {}) {
   }
   let levels = null
   if (lods) {
-    const deck = asCards && !whyNotCards(d), lod1 = triangles ? lighten(d, triangles / 3) : alike(grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made }), features)
-    const lod2 = deck ? null : triangles ? lighten(d, triangles / 9) : alike(grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made }), features)
+    const deck = asCards && !whyNotCards(d), lod1 = triangles ? lighten(d, triangles / 3, features) : alike(grow(d.genome, { detail: Math.max(0.15, detail * 0.45), ...d.made }), features)
+    const lod2 = deck ? null : triangles ? lighten(d, triangles / 9, features) : alike(grow(d.genome, { detail: Math.max(0.06, detail * 0.18), ...d.made }), features)
     const b1 = await exportGLB(lod1, { rig, maxBones: Math.max(8, maxBones >> 1), textures, textureSize: Math.max(256, textureSize >> 1), normalMap: false, animate, windClip, features: far, engine: true })
     const { blob: b2, d: last } = await glb(lod2 ?? d, { rig, maxBones: Math.max(8, maxBones >> 2), textures, textureSize: Math.max(256, textureSize >> 2), normalMap: false, animate: false, features: far, engine: true, ...(deck ? { cards: asCards } : {}) })
     entries.push({ name: `${stem}_LOD1.glb`, data: new Uint8Array(await b1.arrayBuffer()) })
