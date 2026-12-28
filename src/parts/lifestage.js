@@ -88,7 +88,7 @@ function compactMesh(m) {
 }
 
 /** Drop any triangle component that became disconnected from the ground (for grounded plants) after stripping or breaking. */
-function pruneDisconnected(m, adrift = false) {
+function pruneDisconnected(m, adrift = false, tall = 0) {
   for (let pass = 0; pass < 4; pass++) {
     const n = m.n; if (!n) return
     const P = m.posA, used = new Uint8Array(n)
@@ -96,7 +96,7 @@ function pruneDisconnected(m, adrift = false) {
     let minY = 1e9, maxY = -1e9
     for (let i = 0; i < n; i++) if (used[i]) { const y = P[i * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y }
     if (!(maxY > -1e8)) return
-    const H = Math.max(maxY, 0.01)
+    const H = Math.max(maxY, tall, 0.01)
     if (minY > H * 0.03 && !adrift) return // rootless plant: keep intact
     const up = new Int32Array(n); for (let i = 0; i < n; i++) up[i] = i
     const find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
@@ -605,6 +605,8 @@ function applyFallen(ctx, m, fallen) {
   }
   sealSolid(m, tRoots, mud)
   m.markRole(fromRoots, ROLE.STEM)
+  // A second edition is one body before it goes over, so that it is the body that comes to lie on the ground; lying down it is low, and its joints could not be judged by its height.
+  if (ctx.genome.edition === 2) { pruneDisconnected(m, true, ctx.height); compactMesh(m) }
   if (fallen > 0.05) m.rootMeta = [] // uprooted dead roots rotate solidly as part of the log
   const P = m.posA, N = m.norA, R = m.rootA, B = m.bindA
 
@@ -647,7 +649,7 @@ function applyFallen(ctx, m, fallen) {
     P[i * 3 + 1] += liftY
     R[i * 7 + 1] += liftY
   }
-  pruneDisconnected(m); compactMesh(m)
+  if (ctx.genome.edition !== 2) { pruneDisconnected(m); compactMesh(m) }
 }
 
 /** Run life-stage, death, relic decay, fallen topple, and GPU leaf-fall pool before m.finish(). */

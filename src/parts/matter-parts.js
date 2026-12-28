@@ -44,6 +44,7 @@ export function pick(m, sf, rng, face) {
  *  a part hanging from a still stem also sways by itself, from 0 at the spot to its full swing at `length` away, with its own rhythm. */
 export function stick(m, q, from, swing = 0, length = 1, phase = 0) {
   // On a plant that folds every vertex has a way of its own. The piece goes, stiff, the way of the spot it sits on, which lies between its three corners.
+  if (m.folds) m.hypA.fill(0, from * 5, m.n * 5) // a piece that was taken back may have left its way behind
   if (m.folds && q.tri && q.tri.some(u => m.hypA[u * 5 + 4] === 2)) {
     const W = q.tri.map(u => wayOf(m, u)), D = [0, 1, 2].map(k => W[0][k] * q.w[0] + W[1][k] * q.w[1] + W[2][k] * q.w[2]), { rootA: R, bindA: B, skinA: S, posA: P } = m, v = q.v
     for (let i = from; i < m.n; i++) { for (let k = 0; k < 3; k++) { R[i * 7 + k] = P[i * 3 + k]; R[i * 7 + 3 + k] = k === 1 ? 1 : 0 } R[i * 7 + 6] = 0; for (let k = 0; k < 4; k++) B[i * 4 + k] = B[v * 4 + k]; S[i * 4 + 3] = q.along; if (m.roleA[i] < 0) m.roleA[i] = 0; sendOff(m, i, D, m.height ?? m.foldMost, m.foldMost) }

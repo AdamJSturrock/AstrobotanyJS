@@ -7,6 +7,8 @@ import { bodyFor, growYoung, planOf } from '../src/seeds/young.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
 import { rootless } from '../src/motion.js'
+import { cardPlant, whyNotCards } from '../src/index.js'
+import { createAffliction, networkOf } from '../src/afflict/index.js'
 import { STATES, tears } from '../tools/tears.mjs'
 
 /** The first editions at seed 7, detail 0.2, as they were before this file (main at ed0943b5), printed on Node 22: other versions round a sine now and then. */
@@ -59,3 +61,13 @@ test('neighbouring seeds differ in outline', () => {
 })
 
 test('a second edition is a plain genome and grows the same twice', () => { for (const id of IDS.filter((_, i) => i % 4 === 0)) { const g = resolve({ family: id, seed: 12, edition: 2 }); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.equal(print(grow(g, { detail: 0.2 })), print(grow(g, { detail: 0.2 }))) } })
+
+test('cards may stand for it, fire reaches all of it, and dead or fallen it is still one plant', () => {
+  for (const id of IDS) {
+    const d = grow({ family: id, seed: 5, edition: 2 }, { detail: 0.3 }); const why = whyNotCards(d); if (why) assert.match(why, /glass/, id); else { const c = cardPlant(d, { triangles: 600, atlas: 128 }), big = Math.max(d.height, d.max[0] - d.min[0], d.max[2] - d.min[2])
+    assert.ok(c.position.every(Number.isFinite) && c.triangles <= 700 && c.triangles > 120, `${id}: a card plant of ${c.triangles}`); for (let a = 0; a < 3; a++) assert.ok(Math.abs(c.min[a] - d.min[a]) < big * 0.3 && Math.abs(c.max[a] - d.max[a]) < big * 0.3, `${id}: its cards fill another box`) }
+    const n = networkOf(d), seen = new Uint8Array(n.count), todo = [0]; seen[0] = 1; while (todo.length) { const k = todo.pop(); for (let e = n.first[k]; e < n.first[k + 1]; e++) if (!seen[n.to[e]]) { seen[n.to[e]] = 1; todo.push(n.to[e]) } } const share = seen.reduce((a, b) => a + b) / n.count; assert.ok(share > 0.97, `${id}: only ${share.toFixed(2)} of it hangs together for a fire`)
+    const a = createAffliction(d, { kind: 'burn' }); a.start([0, d.height * 0.08, 0]); for (let i = 0; i < 900; i++) a.step(1 / 10, {}); assert.ok(a.share.burnt > 0.2, `${id}: ${a.share.burnt.toFixed(2)} of it burns`)
+    for (const genes of [{ stage: 0.7 }, { stage: 0.88 }, { stage: 1 }, { fallen: 1 }]) { const x = grow({ family: id, seed: 6, edition: 2, genes }, { detail: 0.25 }), j = joins(x); assert.ok(x.position.every(Number.isFinite)); assert.ok(j.floatShare < 0.02, `${id} ${JSON.stringify(genes)}: ${j.floating} pieces float, ${j.floatShare.toFixed(3)} of it`) }
+  }
+})
