@@ -11,6 +11,8 @@ The first release.
 - **Pantry**: a picture of a thing from all 1,197 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
 - **Fly through the gorge and the reef**: a flight that finds its own way under the arches; touch to take over and fly where you like, or walk. Try `/gorge/`.
+- **Your slices, your thickness**: slide the thing under the blade, see all the slices stand together at the end, and cook with the very slices you cut.
+- **Pith & Fury cuts food as it is**: honey strings, sherbet snaps in the air, jelly shivers, each with its own inside and sound.
 - **The slow knife cuts real things**: anything of the pantry lies on the board in its own shape and is cut with its own inside. 21 foods and 11 other feels; honey strings, sherbet breaks, crystals ring. Try `/cut/`.
 - **A gorge and a reef that phones can carry**: detail follows distance, moss is laid in handfuls, and what the rock hides is not drawn. The page fetches only the plants it needs.
 - **Plants that stood still now move**: 143 families have a movement of their own in calm air: a swallow climbs a vine, a glass coil winds and lets go, rings lift one after another. Shading follows the movement, and far copies move too.
