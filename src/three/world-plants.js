@@ -192,7 +192,7 @@ export function createWorldTurf(plan, { quality, air }) {
     const n = Math.round(SIDE / r.cell), s = SIDE / n, out = [], S = plan.land.seed + 700 + rings.indexOf(r)
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const I = i * n + a, J = j * n + b, x = (I + rand2(I, J, S)) * s, z = (J + rand2(I, J, S + 1)) * s, h = plan.height(x, z), l = plan.water(x, z); if (l !== null && l > h - 0.05) continue
-      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] * (1 - g[3]) * (1 - g[2]) * (1 - 0.9 * g[5] ** 1.5) * (0.3 + 0.95 * plan.gather(x, z)); if (lush < 0.18 + 0.5 * v) continue
+      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] / (1 - 0.85 * g[5]) * (1 - g[3]) * (1 - g[2]) * (1 - smooth(0.68, 0.94, g[5])) * (0.3 + 0.95 * plan.gather(x, z)); if (lush < 0.18 + 0.5 * v) continue
       out.push(x, h - 0.02 - sl * 0.05, z, v, tall * (0.5 + 0.75 * rand2(I, J, S + 3)) * (0.45 + 0.6 * lush) * (1.35 - 0.35 * g[7]), 0.62 + 0.38 * g[7])
     }
     const q = { rows: new Float32Array(out), used: clock }; tiles.set(`${r.cell},${i},${j}`, q); return q

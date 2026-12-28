@@ -186,11 +186,14 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
       const w = ground(x0 + i * s, z0 + j * s, h, Math.hypot(a, c), lev < 3); for (let c = 0; c < 4; c++) { g[k * 4 + c] = Math.round(clamp(w[c]) * 255); e[k * 4 + c] = Math.round(clamp(w[c + 4]) * 255) }
     }
     const rows = plants ? instances(x0, z0, x0 + span, z0 + span, lev < 2 ? [0, 1, 2, 3] : lev < 3 ? [0, 1, 3] : [0, 3]) : new Float32Array(0)
-    return { cx, cz, level: lev, size: span, x0, z0, quads: Q, heights, normals, ground: g, extra: e, water: climate.liquid ? waterOf(x0, z0, span, G, b, s, Q) : null, instances: rows, count: rows.length / ROW }
+    return { cx, cz, level: lev, size: span, x0, z0, quads: Q, heights, normals, ground: g, extra: e, water: climate.liquid ? waterOf(x0, z0, span, G, b, s, Q, lev ? 2 : 1) : null, instances: rows, count: rows.length / ROW }
   }
-  function waterOf(x0, z0, span, G, b, s, Q) {
-    const q = Q / 2, n = q + 1, t = span / q, level = new Float32Array(n * n), depth = new Float32Array(n * n), flow = new Float32Array(n * n * 2); let any = false
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * t, z = z0 + j * t, l = land.water(x, z), h = G[(j * 2 + 1) * b + i * 2 + 1]; level[k] = l === null ? NaN : l; depth[k] = l === null ? -9 : l - h; if (depth[k] > -0.1) any = true; if (land.inside(x, z)) { const c = land.idx(x, z); flow[k * 2] = land.flow[c * 2]; flow[k * 2 + 1] = land.flow[c * 2 + 1] } }
+  /** wide: how many of the land's quads one of the water's covers. */
+  function waterOf(x0, z0, span, G, b, s, Q, wide = 2) {
+    const q = Q / wide, n = q + 1, t = span / q, level = new Float32Array(n * n), depth = new Float32Array(n * n), flow = new Float32Array(n * n * 2); let any = false
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * t, z = z0 + j * t, l = land.water(x, z), h = G[(j * wide + 1) * b + i * wide + 1]; level[k] = l === null ? NaN : l; depth[k] = l === null ? -9 : l - h;
+      // Beyond the map of the water its table goes on: near the shore the surface runs out under the land and does not stop at a line.
+      if (l === null) { const t = land.under(x, z); if (t !== null) { level[k] = t; depth[k] = Math.min(-0.05 - 0.09 * shoreAt(x, z), t - h) } } if (depth[k] > -0.1) any = true; if (land.inside(x, z)) { const c = land.idx(x, z); flow[k * 2] = land.flow[c * 2]; flow[k * 2 + 1] = land.flow[c * 2 + 1] } }
     return any ? { quads: q, level, depth, flow } : null
   }
 

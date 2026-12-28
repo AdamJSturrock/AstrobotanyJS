@@ -55,7 +55,7 @@ test('plants stand on the ground, not in the water and not on the trail', () => 
     const p = planOf(seed), W = p.instances(p.spawn.x - 90, p.spawn.z - 90, p.spawn.x + 90, p.spawn.z + 90); let n = 0, wet = 0; const far = new Set(p.elders.filter(e => e.isle).map(e => e.x))
     for (let o = 0; o < W.length; o += ROW) { const s = p.species[W[o + 7]], x = W[o], y = W[o + 1], z = W[o + 2], h = p.height(x, z), foot = s.foot * W[o + 4] / s.scale; if (p.elders.some(e => e.isle && Math.abs(e.x - x) < 1e-3)) continue; n++
       assert.ok(y <= h + 1e-3, `${s.family} floats ${(y - h).toFixed(3)} m`); assert.ok(y > h - foot * 2.2 - 0.2, `${s.family} is buried ${(h - y).toFixed(2)} m, foot ${foot}`)
-      if (s.role !== 'shore' && s.layer !== 3) { const l = p.water(x, z); if (l !== null && l > h + 0.06) wet++; assert.ok(p.trail(x, z) < 0.6, `${s.family} on the trail`) } }
+      if (s.role !== 'shore' && s.layer !== 3) { const l = p.water(x, z); if (l !== null && l > h + 0.06) wet++; assert.ok(p.trail(x, z) < 0.7, `${s.family} on the trail`) } }
     assert.ok(n > 30, `seed ${seed}: ${n} plants round the arrival`); assert.equal(wet, 0)
   }
 })
@@ -134,7 +134,7 @@ test('the download is made from what the plan remembers', async () => { const p 
 test('small things gather: thick by stones, trunks and wet edges, thin between, and trails stay clear', () => {
   for (const seed of SEEDS) {
     const p = planOf(seed), { x: X, z: Z } = p.spawn; let bare = 0, full = 0, n = 0
-    for (let i = 0; i < 1500; i++) { const x = X + Math.sin(i * 12.9) * 40, z = Z + Math.cos(i * 7.7) * 40, g = p.gather(x, z); assert.ok(g >= 0 && g <= 1); if (p.trail(x, z) > 0.8) assert.ok(g < 0.05, 'a trail is overgrown'); n++; if (g < 0.1) bare++; if (g > 0.6) full++ }
+    for (let i = 0; i < 1500; i++) { const x = X + Math.sin(i * 12.9) * 40, z = Z + Math.cos(i * 7.7) * 40, g = p.gather(x, z); assert.ok(g >= 0 && g <= 1); if (p.trail(x, z) > 0.93) assert.ok(g < 0.05, 'a trail is overgrown'); n++; if (g < 0.1) bare++; if (g > 0.6) full++ }
     assert.ok(bare / n > 0.3 && full / n > 0.02, `seed ${seed}: ${bare} bare and ${full} full of ${n}`)
     for (const e of p.elders.filter(e => e.staged && p.species[e.species].layer === 3)) { if (p.trail(e.x, e.z) < 0.2) assert.ok(p.gather(e.x + e.foot + 0.15, e.z) > 0.6, 'nothing gathers at a stone\'s foot') }
   }

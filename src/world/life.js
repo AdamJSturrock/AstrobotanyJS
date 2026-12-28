@@ -93,8 +93,8 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
     let g = 0.8 * smooth(0.12, 0.42, 0.6 * noise2(x / 4.3, z / 4.3, S + 60) + 0.4 * noise2(x / 1.9, z / 1.9, S + 61) + 0.25 * noise2(x / 31, z / 31, S + 62))
     for (const L of [0, 3]) { const c = LAYERS[L].cell, I = Math.floor(x / c), J = Math.floor(z / c); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const q = place(L, I + a, J + b); if (q) g = Math.max(g, ring(q.foot * (L ? 1.3 : 1.8), Math.hypot(q.x - x, q.z - z))) } }
     // A trail is lined: what feet do not reach grows thickest right beside it.
-    const t = path(x, z); g = Math.max(g, 0.85 * smooth(0.02, 0.1, t) * smooth(0.68, 0.42, t))
-    return Math.max(g, 0.85 * smooth(3.4, 0.8, Math.abs(shoreAt(x, z) - 0.9))) * (1 - smooth(0.42, 0.76, t))
+    const t = path(x, z); g = Math.max(g, 0.85 * smooth(0.02, 0.1, t) * smooth(0.92, 0.66, t))
+    return Math.max(g, 0.85 * smooth(3.4, 0.8, Math.abs(shoreAt(x, z) - 0.9))) * (1 - smooth(0.66, 0.92, t))
   }
 
   /** What would stand at a place if it had no neighbours. */
@@ -102,7 +102,7 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
     const m = first[L], k = key(i, j); let p = m.get(k); if (p !== undefined) return p; bound(m)
     const C = LAYERS[L].cell, s = S + 100 * (L + 1), x = (i + 0.5 + (rand2(i, j, s) - 0.5) * 0.92) * C, z = (j + 0.5 + (rand2(i, j, s + 1) - 0.5) * 0.92) * C; p = null
     const isle = null, a = stand(x, z), sh = shoreAt(x, z), sl = slope(x, z), wet = moisture(x, z), path = land.inside(x, z) ? land.grid(land.trail, x, z) : 0, sunk = land.water(x, z), deep = sunk === null ? -9 : sunk - height(x, z)
-    if (path < (L === 2 ? 0.55 : 0.2) || (L === 3 && path < 0.35)) {
+    if (path < (L === 2 ? 0.68 : 0.2) || (L === 3 && path < 0.35)) {
       const light = L === 0 || L === 3 ? 1 : lightAt(x, z); let best = 0, who = null, all = 0
       for (const q of kinds[L]) {
         const n = q.niche; if (q.far && home && Math.hypot(x - home.x, z - home.z) < 150) continue; if (q.role !== 'shore' && deep > 0.05) continue; if (deep > 0.42 || (land.sky && deep > -4)) continue
