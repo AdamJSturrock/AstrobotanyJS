@@ -34,6 +34,9 @@ function weathered(m, air) {
   if (m.roughnessNode) m.roughnessNode = mix(m.roughnessNode.mul(wet.mul(0.5).oneMinus()), 0.8, white); return m
 }
 
+/** The height of a low plant, or a good half of its width where that is more. */
+export const spreadOr = (high, { min, max }) => Math.max(high, Math.max(max[0] - min[0], max[2] - min[2]) * 0.55)
+
 export function createWorldPlants(plan, { renderer = null, quality, air, crew }) {
   const plants = new THREE.Group(), rocks = new THREE.Group(), kinds = [], squares = new Map(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), slant = new THREE.Vector3(), frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere(), mat = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3()
   plants.name = 'plants'; rocks.name = 'rocks'; let ms = 0, grown = 0; const listeners = []
@@ -56,9 +59,9 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   const jobOf = s => ({ job: 'plant', genome: s.genome, detail: s.layer === 0 ? 0.22 : 0.16, near: Math.round(NEAR[s.layer] * quality.mesh), middle: Math.round(MIDDLE[s.layer] * quality.mesh), great: plan.elders.some(e => e.species === s.id && !e.isle && !e.staged) ? Math.round(26000 * quality.mesh) : staged.has(s.id) ? Math.round(FINE[s.layer] * Math.max(0.8, quality.mesh)) : 0, fine: s.layer === 0 || s.layer === 3 ? 0.4 : 0.26 })
   /** Takes a grown species in and makes its weights. live: it rises out of the ground instead of being there at once. */
   function add(s, { raw, near, middle, full: great }, live = false) {
-    const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], real = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height)
-    // It stands in the plan by the height it was cast with, whatever its genes made of it.
-    const k = { s, data: near, fix: Math.min(2, Math.max(0.5, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []] }
+    const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], high = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height), real = L === 1 || L === 2 ? spreadOr(high, near) : high
+    // It stands in the plan by the height it was cast with, whatever its genes made of it; what sprawls, by its spread, or it would lie across the path.
+    const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []] }
     if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); k.card = crowd(pic.geometry, impostorMaterial(pic, copy), own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
     k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
