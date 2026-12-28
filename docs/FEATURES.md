@@ -355,9 +355,9 @@ Below the water it is a reef: living crusts on the rock, polyps and turf thickes
 
 ## Plants that grow food
 
-<p align="center"><img src="media/food-plants.jpg" alt="Twelve families of plants that grow noodles, candyfloss, eggs, bread, cheese, dumplings and ice cream"></p>
+<p align="center"><img src="media/food-plants.jpg" alt="Families of plants that grow noodles, candyfloss, eggs, bread, cheese, dumplings and ice cream"></p>
 
-Twelve families that are food as they stand, four ways of growing each. Cut one and it has the inside it should: yolk, crumb, caves, filling. Details: [Food plants](FOOD-PLANTS.md).
+24 families that are food as they stand, four ways of growing each. Cut one and it has the inside it should: yolk, crumb, caves, filling. Details: [Food plants](FOOD-PLANTS.md).
 
 ## Kitchen
 

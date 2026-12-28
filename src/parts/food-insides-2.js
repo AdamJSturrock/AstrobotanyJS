@@ -58,6 +58,14 @@ INSIDES.bubbling = F => {
     wall(q, c) { const wet = smooth(0.03 * U, -0.03 * U, q.y - line); c.set(T.blend(T.pale, c0, 0.35 + 0.5 * wet), 0.95, 1).glow(c0, 0.08 + 0.12 * wet).to([1, 1, 1], 0.6 * bell((q.y - line) / (0.02 * U))); c.h = 0.006 * U * sin(q.u * TAU * 12) },
     gel: { over: q => q.y < line, paint(q, c, deep) { c.set(T.blend(c0, hex('#ffffff'), 0.12), 1, 1).glow(c0, 0.06 + 0.2 * smooth(0.12, 0, deep / U)) } } }
 }
+// Honey: six-sided rooms of wax, every one full.
+INSIDES.honeyed = F => {
+  const { T, U } = F, w = 0.17 * U, wax = tint(F, '#f3c65e', 0.1), old = tint(F, '#a8641a', 0.1), gold = T.blend(hex('#ff9d12'), T.glow, 0.1)
+  /** How far inside its room a point is, metres: 0 in the wall. */
+  const room = q => { const x = q.x / w, z = q.z / w, side = (a, b) => { const u = a - Math.sqrt(3) * Math.round(a / Math.sqrt(3)), v = b - 3 * Math.round(b / 3); return max(abs(u), abs(u) * 0.5 + abs(v) * 0.866) }; return (0.866 - min(side(x, z), side(x - 0.866, z - 1.5))) * w }
+  return { juice: gold, rind: 0.03, grid: 74, cavity: (p, q) => max(0.028 * U - room(q), (q.s - 0.86) * span(q)), flesh(q, c) { const n = noise(q.x * 18 / U, q.y * 18 / U, q.z * 18 / U); c.set(wax, 0.85, 0.35).light(0.95 + 0.1 * n).to(old, 0.7 * smooth(0.86, 0.95, q.s)); c.h = 0.01 * U * n }, wall(q, c) { c.set(T.blend(gold, wax, 0.35), 0.9, 0.9).glow(gold, 0.12); c.ao = 0.85 },
+    gel: { paint(q, c, deep) { const e = smooth(0.06, 0, deep / U); c.set(T.blend(gold, hex('#ffd76a'), 0.35 * e), 1, 1).glow(gold, 0.08 + 0.16 * e) } } }
+}
 void clamp
 /** The names added here. */
-export const FOOD_INSIDES_2 = ['pillow', 'churned', 'truffle', 'strata', 'rock', 'meringue', 'bubbling']
+export const FOOD_INSIDES_2 = ['pillow', 'churned', 'truffle', 'strata', 'rock', 'meringue', 'bubbling', 'honeyed']

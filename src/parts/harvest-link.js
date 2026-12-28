@@ -32,6 +32,7 @@ import { bindToHost, drawStalk, FRUIT_BODIES, FRUIT_KINDS, gatherSites } from '.
 import { shapeFor } from './harvest-bodies.js'
 import './harvest-insides.js'
 import './food-insides.js'
+import './food-insides-2.js'
 import { piecesOf, scan } from './harvest-scan.js'
 import { bearsOf, bestCut, suits, WHATS } from './harvest-table.js'
 import { bitsOf } from './larder-skins.js'
