@@ -61,11 +61,11 @@ export function viewAt(plan, s = 0, aspect = 1.6) {
  */
 export const BIG = {
   air: {
-    hero: ['opticstalk', 'alveolisac', 'sfpuppetorchid', 'kinxorrery', 'sfslimevat', 'dmhopf', 'cochleaspire', 'weatherjar', 'eyebloom', 'surcondenser'],
-    near: ['beckoner', 'ovumclutch', 'tesseroot', 'sfwalllung', 'lurewort', 'swellstar', 'dmwhirl', 'dttribrachidium', 'octapod', 'sfvenomquill', 'moonwell'],
-    ledge: ['ribvault', 'linkwreath', 'cliffordine', 'nerveplexus', 'kinxastrolabe', 'abyribcage', 'surhourglass', 'dmpitcher', 'phycatenoid', 'cospenrose', 'membranekite', 'bojawtrap'],
-    wall: ['pipelure', 'sfmandalalichen', 'gutvine', 'nebulaegg', 'kinxklein', 'prismpod'], hang: ['chrysalis', 'swellstar', 'alveolisac', 'twinpearls', 'nerveplexus'],
-    floor: ['dtconophyton', 'syruplamp', 'dmring', 'runecap', 'bohornspiral', 'homunculuspod'], rim: ['dmlantern', 'dmcross', 'wyrmroot', 'backbone', 'phygyroid', 'kinxtensegrity'],
+    hero: ['opticstalk', 'alveolisac', 'sfpuppetorchid', 'kinxorrery', 'sfslimevat', 'cochleaspire', 'weatherjar', 'surcondenser', 'potiongourd', 'sigillichen', 'gravitywell'],
+    near: ['beckoner', 'ovumclutch', 'tesseroot', 'sfwalllung', 'lurewort', 'dmwhirl', 'dttribrachidium', 'octapod', 'sfvenomquill', 'homunculuspod'],
+    ledge: ['ribvault', 'cliffordine', 'nerveplexus', 'kinxastrolabe', 'abyribcage', 'surhourglass', 'dmpitcher', 'phycatenoid', 'cospenrose', 'membranekite', 'bojawtrap', 'coswormhole', 'dmcage'],
+    wall: ['gutvine', 'nebulaegg', 'kinxklein', 'octapod', 'cliffordine', 'sfwalllung'], hang: ['nerveplexus', 'alveolisac', 'nebulaegg', 'ovumclutch', 'sfvenomquill', 'bogristlefan'],
+    floor: ['dtconophyton', 'syruplamp', 'homunculuspod', 'beckoner', 'tesseroot', 'dmwhirl'], rim: ['dmlantern', 'dmcross', 'backbone', 'kinxtensegrity', 'gravitywell', 'phasearch'],
   },
   water: {
     hero: ['heartcage', 'spongepump', 'surgespire', 'flutedanemone', 'dtcrinoid', 'sfbulbbush', 'abyciliacrown', 'hyperleaf'],
