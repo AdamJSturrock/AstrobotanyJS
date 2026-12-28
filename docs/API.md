@@ -1558,8 +1558,8 @@ Run the pages from the repository with `npm install`, then `npm run dev`, and op
 
 [The kitchen](KITCHEN.md) has every option.
 
-- `loadKitchen()` brings `resolveDish(seed)`, `growDish(recipe, { detail })`, `dishParts(mesh)`, `DISHES` and `SCHEMES`.
-- `createDish(mesh)` and `dishLight(scene, renderer, scheme)` come from `astrobotanyjs/three/kitchen`.
+- `loadKitchen()` brings `resolveDish(seed)`, `growDish(recipe, { detail })`, `dishParts(mesh)`, `DISHES`, `CUISINES`, `SCHEMES` and `dishCode(recipe)`, a text for a link that keeps the dish.
+- `createDish(mesh)` and `dishLight(scene, renderer, scheme)` come from `astrobotanyjs/three/kitchen`, `dishGLB(mesh)` from `astrobotanyjs/three/kitchen-glb`.
 
 ## Fruit you can cut open
 
