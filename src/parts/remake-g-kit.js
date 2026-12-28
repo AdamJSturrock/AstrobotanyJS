@@ -1,11 +1,20 @@
 // What the plants of src/families/remake-g.js share: a leaf with its veins, a head of petals in the golden angle, stems with a skin, and
 // the numbers they are drawn with. Blades, vines, fur and light come from remake-a-kit.js, roots and sparks from remake-c-1.js.
-import { abs, add, blade, blend, blend3, clamp, cos, cross, curve, dot, exp, floor, frame, FRONT, fuzz, GOLDEN, hue, hump, len, mad, max, min, mix, mul, noise, norm, PI, pow, ROLE, round, shades, sin, smooth, stand, sub, surface, TAU, vine } from './remake-a-kit.js'
+import { abs, add, blade, blend, blend3, clamp, cos, cross, curve, dot, exp, floor, frame, FRONT, fuzz, GOLDEN, hue, hump, len, mad, max, min, mix, mul, noise, norm, PI, pow, ROLE, round, shades, sin, smooth, stand, sub, surface, TAU, vine as vineA, frames } from './remake-a-kit.js'
 import { aimed, limbOf } from './remake-c-1.js'
 import { lin2lab, oklch } from '../core/color.js'
 import { ramp } from './spice-kit.js'
 export * from './remake-a-kit.js'
 export { aimed, discharge, limbOf, rootage, strike } from './remake-c-1.js'
+
+/**
+ * vine() of remake-a-kit.js, but what a stem sits on is asked by point (bind(i / n)), as whoever hangs a leaf on point i asks it. The tube itself
+ * counts by length, and where points are not evenly spaced the two came out different: twigs slid along their stem while it grew.
+ */
+export function vine(ctx, m, pts, r, o = {}) {
+  if (typeof o.bind !== 'function') return vineA(ctx, m, pts, r, o)
+  const F = frames(pts), n = F.length - 1; let k = 0; return vineA(ctx, m, pts, r, { ...o, bind: t => { while (k > 0 && F[k].t > t) k--; while (k < n - 1 && F[k + 1].t < t) k++; const a = F[k].t, b = F[k + 1].t; return o.bind((k + (b > a ? clamp((t - a) / (b - a)) : 0)) / n) } })
+}
 
 export const UP = [0, 1, 0], ACROSS = [FRONT[2], 0, -FRONT[0]], front = Math.atan2(FRONT[2], FRONT[0])
 /** A point laid out in the picture: x along it, y up, z towards whoever looks. */
