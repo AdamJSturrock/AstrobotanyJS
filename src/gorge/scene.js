@@ -3,6 +3,31 @@ import { clamp, mix, smooth } from '../core/math.js'
 import { matrixOf, surfaceSites } from './place.js'
 import { grow } from '../grow.js'
 import '../families/index.js'
+import { gorgePlan } from './plan.js'
+import { growRock } from './rock.js'
+import { createLight } from './light.js'
+import { growFillers } from './flora.js'
+import { lampsOf, plantGorge } from './place.js'
+import { mossSites, mossTuft } from './moss.js'
+import { fallSheet } from './fall.js'
+
+/** What each level of quality spends. low is for phones: about 450,000 triangles in view, no second look at anything small. */
+export const GORGE_QUALITY = {
+  low: { cell: 0.3, plants: 0.55, moss: 16000, shoots: 4, detail: 0.5, triangles: 1800, step: 0.55, mirror: 0.35, shafts: 4, halos: 90, dpr: 1.25 },
+  medium: { cell: 0.24, plants: 0.85, moss: 40000, shoots: 5, detail: 0.7, triangles: 2800, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, dpr: 1.5 },
+  high: { cell: 0.18, plants: 1.15, moss: 90000, shoots: 6, detail: 1, triangles: 4500, step: 0.45, mirror: 0.75, shafts: 14, halos: 400, dpr: 2 },
+}
+/** growGorge({ seed, look, liquid, medium, quality }) -> everything a renderer needs, as plain data and typed arrays. For a worker: one to a few seconds. */
+export function growGorge(options = {}, say = () => {}) {
+  const q = typeof options.quality === 'object' ? options.quality : GORGE_QUALITY[options.quality] ?? GORGE_QUALITY.low, plan = gorgePlan(options); say('stone'); const rock = growRock(plan, { cell: q.cell }); say('light')
+  const grid = createLight(plan, { step: q.step }); say('plants'); const sets = [...plantGorge(plan, rock, growFillers(plan, { detail: q.detail }), { quality: q.plants }), ...bigPlants(plan, rock, { quality: q.plants, triangles: q.triangles })], lamps = lampsOf(plan, sets); for (const l of lamps) grid.add(l.p, l.rgb, l.power * 0.55); grid.settle(); say('moss')
+  const path = Array.from({ length: 9 }, (_, i) => viewAt(plan, i / 8).eye), eye = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * (e === path[0] ? 1 : 1.35)); return d }, moss = mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed: plan.seed }), tuft = mossTuft({ shoots: q.shoots, seed: plan.seed }), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = viewAt(plan, i / 40); return [...eye, ...at] })
+  const { sd, wall, normal, bed, axis, rng, ...facts } = plan; void [sd, wall, normal, rng]; const out = { plan: facts, rock, sets, lamps: lamps.sort((a, b) => b.p[2] - a.p[2]).slice(0, q.halos), moss, tuft, light: grid.picture(), views, quality: q }
+  if (plan.medium === 'air') { out.fall = fallSheet(plan); const P = [], D = [], I = [], z0 = 4, z1 = -plan.long + 0.6, n = Math.round((z0 - z1) / 0.45), c = Math.round((plan.W + 2.2) * 2 / 0.4); for (let j = 0; j <= n; j++) for (let i = 0; i <= c; i++) { const z = z0 + (z1 - z0) * j / n, x = axis(z) + (i / c - 0.5) * (plan.W + 2.2) * 2; P.push(x, 0, z); D.push(clamp(-bed(x, z) / 1.6), clamp(sd(x, 0, z, false) / 1.2 + 0.1)); if (i < c && j < n) { const a = j * (c + 1) + i; I.push(a, a + 1, a + c + 2, a, a + c + 2, a + c + 1) } } out.river = { position: Float32Array.from(P), depth: Float32Array.from(D), index: Uint32Array.from(I) } }
+  return out
+}
+/** The arrays in it, to hand over from a worker without copying. */
+export const transfers = o => { const seen = new Set(), walk = v => { if (ArrayBuffer.isView(v)) seen.add(v.buffer); else if (v && typeof v === 'object') Object.values(v).forEach(walk) }; walk(o); return [...seen] }
 
 /** Where the visitor is at s 0..1 of the way: { eye, at, fov, fog, shafts, exposure }. aspect: width over height, a phone looks a little wider. */
 export function viewAt(plan, s = 0, aspect = 1.6) {
@@ -11,7 +36,7 @@ export function viewAt(plan, s = 0, aspect = 1.6) {
 }
 /** Library plants that suit a gorge, by the place they take. Each look and seed picks its own few. */
 export const BIG = {
-  air: { ledge: ['opalfern', 'plumepalm', 'dmhopf', 'dmclock', 'wishlantern', 'jellygarden', 'dmfern', 'dmlily', 'membranekite', 'dmlantern', 'silkloom', 'dmmandala'], rim: ['dmwillow', 'oak', 'memorywillow', 'plumepalm', 'smokewillow'], floor: ['dmring', 'dmmorel', 'dmpitcher', 'moonwell', 'syruplamp', 'dmwhirl'] },
+  air: { ledge: ['opalfern', 'plumepalm', 'dmhopf', 'dmclock', 'wishlantern', 'jellygarden', 'dmfern', 'dmlily', 'membranekite', 'dmlantern', 'dmmandala'], rim: ['dmwillow', 'oak', 'memorywillow', 'plumepalm', 'smokewillow'], floor: ['dmring', 'dmmorel', 'dmpitcher', 'moonwell', 'syruplamp', 'dmwhirl'] },
   water: { ledge: ['hyperleaf', 'heartcage', 'spongepump', 'flutedanemone', 'frothcoral'], rim: ['surgespire'], floor: ['spongepump', 'heartcage'] },
 }
 const RULES = { ledge: { ny: 0.45, y: [0.9, 8], tall: [0.8, 1.9], n: 11, gap: 2 }, rim: { ny: 0.3, y: [7, 12.5], tall: [2.4, 4.6], n: 8, gap: 2.6 }, floor: { ny: 0.55, y: [0.05, 1.6], tall: [0.5, 1.2], n: 8, gap: 1.6 } }

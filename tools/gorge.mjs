@@ -4,7 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { createLight, fallOf, fallSheet, gorgePlan, growFillers, growRock, lampsOf, mossSites, mossTuft, plantGorge } from '../src/gorge/index.js'
-import { bigPlants, viewAt } from '../src/gorge/scene.js'
+import { bigPlants, viewAt } from '../src/gorge/index.js'
 import { noise } from '../src/core/noise.js'
 import { png } from './raster.mjs'
 const a = {}; for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i].slice(2)] = process.argv[i + 1]
