@@ -78,10 +78,17 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
 
   /** Keeps to the budget of triangles: over it, the meshes that show least for what they cost become the next lighter kind, until the rest fits. Nothing you stand close to becomes a picture, and what fills a third of the view keeps its own skin. */
   function thin(lens) {
-    let sum = 0; const list = []; for (const k of kinds) k.lists.forEach((l, w) => { const c = k.all[w]; if (!c) return; sum += l.length * c.triangles; if (w > 1 || !k.all[w + 1]) return; const saves = c.triangles - k.all[w + 1].triangles; if (saves > 60) for (const q of l) { const big = k.height * q[1][q[2] + 4] / k.s.scale * lens / Math.max(0.5, q[0]); if (w === 0 ? big < 0.3 : big < 0.17) list.push([big / saves, k, w, q, saves]) } })
-    if (sum <= quality.budget) return; list.sort((a, b) => a[0] - b[0]); const moved = new Map()
-    for (const [, k, w, q, saves] of list) { if (sum <= quality.budget) break; if (w === 0 && q[0] < (k.front ? 7 : 3)) continue; sum -= saves; const key = k.lists[w]; (moved.get(key) ?? moved.set(key, new Set()).get(key)).add(q); k.lists[w + 1].push(q) }
-    for (const k of kinds) for (let w = 0; w < 2; w++) { const gone = moved.get(k.lists[w]); if (gone) k.lists[w] = k.lists[w].filter(q => !gone.has(q)) }
+    if (thinTo(lens, 0.3, 7)) return
+    // Still too much: the front row gives up its finest meshes but for the nearest, and what is large may step down as well.
+    for (const k of kinds) if (k.front && k.great) { const far = k.lists[3].filter(q => q[0] > 4); k.lists[3] = k.lists[3].filter(q => q[0] <= 4); k.lists[0].push(...far) }
+    thinTo(lens, 0.75, 3.5)
+  }
+  /** One pass: what is taller than `large` of the view, or of the front row and nearer than `close`, is left alone. Says whether the rest fits. */
+  function thinTo(lens, large, close) {
+    let sum = 0; const list = []; for (const k of kinds) k.lists.forEach((l, w) => { const c = k.all[w]; if (!c) return; sum += l.length * c.triangles; if (w > 1 || !k.all[w + 1]) return; const saves = c.triangles - k.all[w + 1].triangles; if (saves > 60) for (const q of l) { const big = k.height * q[1][q[2] + 4] / k.s.scale * lens / Math.max(0.5, q[0]); if (w === 0 ? big < large : big < 0.17) list.push([big / saves, k, w, q, saves]) } })
+    if (sum <= quality.budget) return true; list.sort((a, b) => a[0] - b[0]); const moved = new Map()
+    for (const [, k, w, q, saves] of list) { if (sum <= quality.budget) break; if (w === 0 && q[0] < (k.front ? close : 3)) continue; sum -= saves; const key = k.lists[w]; (moved.get(key) ?? moved.set(key, new Set()).get(key)).add(q); k.lists[w + 1].push(q) }
+    for (const k of kinds) for (let w = 0; w < 2; w++) { const gone = moved.get(k.lists[w]); if (gone) k.lists[w] = k.lists[w].filter(q => !gone.has(q)) } return sum <= quality.budget
   }
   function place(camera) {
     const { x, y, z } = camera.position, by = []; for (const k of kinds) { by[k.s.id] = k; k.lists = [[], [], [], []] }

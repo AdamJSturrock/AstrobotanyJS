@@ -34,7 +34,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Card plants](#card-plants): `cardPlant`, `whyNotCards`, `CARDS`, `createCards`, `createCardField`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
-- [The governor](#the-governor): `createGovernor`, `GOVERNOR_STEPS`, `governorLine`, `showStats`, `surviveLoss`
+- [The governor](#the-governor): `createGovernor`, `GOVERNOR_STEPS`, `sharperSteps`, `governorLine`, `showStats`, `surviveLoss`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
 - [Forest colliders](#forest-colliders): `forestColliders`, `createForestColliders`, `fieldColliders`, `capsulesOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
@@ -1246,6 +1246,8 @@ Holds the frame rate on a machine you do not know. [Plants in games](GAMES.md#ho
 | `lost()` | the graphics card went away: lowest step, slow to climb. `surviveLoss` calls it |
 | `on(f)` | `f({ step, index, from, why })`; `why` is `slow`, `ease`, `held`, `start` or `lost` |
 | `index`, `step`, `fps`, `longest`, `median`, `worst`, `trying`, `capped`, `changes`, `losses` | how things stand; times in milliseconds |
+
+`sharperSteps(ratio, screen, steps = GOVERNOR_STEPS) -> { steps, full }` adds steps with more pixels for a screen that has them; `full` is the number of the plain best step.
 
 `governorLine(governor, renderer)` is the line as text, `showStats(governor, renderer)` puts it on the page. `surviveLoss(renderer, { governor, rebuild, say })` waits until the page is seen, rebuilds, and watches the new renderer; after the third loss in two minutes it only says so.
 

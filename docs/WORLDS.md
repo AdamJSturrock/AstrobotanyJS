@@ -34,7 +34,7 @@ world.stats()                      // triangles, draws and times, by part
 | `litter` | fallen leaves of the commonest tree, baked into the ground under the crowns (some trees have none to drop) |
 | `effects` | spores, embers, scent and drips from the plants nearest to you |
 | `shells` | shells along the shores, where the liquid is one that shells could live by |
-| `loose` | pebbles, chips and what the ground sheds (twigs, bones, beads), within ten metres |
+| `loose` | stones of the world's own rock and what the ground sheds (twigs, bones, shells), within ten metres |
 | `door` | a doorway tree on a trail. `world.on('door', seed => ...)` tells you when somebody walks through, and which world it leads to |
 
 Rain darkens and polishes the plants and the ground, snow settles on what faces up, and both wear off again.
@@ -98,7 +98,7 @@ Nothing small is sprinkled evenly. `plan.gather(x, z)` is high in the lee of sto
 
 ## The ground up close
 
-Within thirty metres the land shows up to five baked grounds of the planet's set ([GROUND.md](GROUND.md)): `flat`, `slope` on rock, `low` on beaches and wet places, `patch` where it is green, and fallen leaves. Where two meet, the higher lumps of each win, so the edge follows the stones. Their colours are taken as a share of their own mean and laid on the world's colours. Each brings its own relief, shine and crevices; within sixteen metres small things shade what lies behind them, and within eleven a finer grain comes in.
+Within thirty metres the land shows up to five baked grounds of the planet's set ([GROUND.md](GROUND.md)): `flat`, `slope` on rock, `low` on beaches and wet places, `patch` where it is green, and fallen leaves. Where two meet, the higher lumps of each win, so the edge follows the stones. Their colours are taken as a share of their own mean, evened out so that no ground is a black hole or a blank (`src/ground/tone.js`), and laid on the world's colours. Wet ground gives back the sky. Each brings its own relief, shine and crevices; within sixteen metres small things shade what lies behind them, and within eleven a finer grain comes in.
 
 A picture of the forty metres round you says how dark it is under each plant, stone and landmark, and the land darkens there; plants and landmarks darken towards their feet as well.
 
