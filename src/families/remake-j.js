@@ -46,7 +46,7 @@ remake('lanternreed', { echo: 'soap bubbles on a hair', about: 'A stalk with cle
 remake('columnbloom', { echo: 'bone, from the inside', about: 'It grows as bone does, a strut wherever something pulled and nothing where nothing did. Below it is thick, above it is fine as thread. In the gaps the marrow has opened, soft and lit, and feels about for more to hold up.',
   poster: 106, build: E.columnbloom, height: [1.2, 3.6], genes: { hyper: pace(0.25, 0.5), knots: [26, 40, 33, 'Knots', 'shape'] } })
 remake('inkpalm', { echo: 'a hand of cards, dealt by the wind', about: 'A bent keel with thick rays out of it, and a wet skin from every ray to the next. It lies on the wind and lets itself be turned. At the end of each ray something is awake.',
-  poster: 103, build: E.inkpalm, height: [2.5, 9], genes: { hyper: pace(0.3, 0.6), rays: [6, 9, 7, 'Rays', 'shape'], hover: [0.45, 0.9], roam: [0.2, 0.5] } })
+  poster: 105, build: E.inkpalm, height: [2.5, 9], genes: { hyper: pace(0.3, 0.6), rays: [6, 9, 7, 'Rays', 'shape'], hover: [0.45, 0.9], roam: [0.2, 0.5] } })
 remake('caudextree', { echo: 'nothing: rain, kept by someone who worries', about: 'All it ever drank, in one clear bladder, and its roots have hold of that with everything they have. They come up out of the ground, twist, and go on over it, finer and finer. A bush of threads stands in the water with a drop of light on each.',
   poster: 107, build: E.caudextree, height: [1, 3.6], genes: { hyper: pace(0.3, 0.6), lobes: [4, 7, 5, 'Lobes', 'shape'] } })
 remake('wooltuft', { echo: 'combs, never cleaned', about: 'Horns that comb the wind and keep what they catch. Floss hangs between them in veils and winds itself round them in knots, and there are seeds in it, lit, from plants that do not grow here.',
