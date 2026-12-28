@@ -47,3 +47,11 @@ test('the line says what is worth sending', () => { const { g } = run(() => 20, 
 test('a lost card: rebuilt once each time, watched again, and given up after the third', async () => {
   const warn = console.warn; console.warn = () => {}; try { const said = [], a = {}, b = {}, c = {}, g = createGovernor(), next = [b, c]; surviveLoss(a, { governor: g, rebuild: async () => next.shift(), say: t => said.push(t) }); await Promise.all([a.onDeviceLost({ api: 'WebGPU' }), a.onDeviceLost({ api: 'WebGPU' })]); assert.equal(g.losses, 1); assert.ok(b.onDeviceLost); assert.match(said[1], /^Started again/); await b.onDeviceLost({}); await c.onDeviceLost({}); assert.match(said.at(-1), /keeps stopping/); assert.equal(g.index, 5) } finally { console.warn = warn }
 })
+
+test('shaders are made ready one thing at a time, and the picture always finds the screen again', async () => {
+  const { createWarm } = await import('../src/three/warm.js'); let target = null, inside = 0, most = 0, shown = []
+  const renderer = { getRenderTarget: () => target, setRenderTarget: t => { target = t }, async compileAsync(m) { shown.push(m.visible); const was = target; target = 'aside'; most = Math.max(most, ++inside); await new Promise(r => setTimeout(r, 3)); inside--; target = was; if (m.bad) throw new Error('no') } }
+  const warm = createWarm(() => renderer, {}, {}), things = Array.from({ length: 5 }, (_, i) => ({ visible: false, bad: i === 2 })), got = await Promise.allSettled(things.map(warm))
+  assert.equal(most, 1); assert.deepEqual(shown, [true, true, true, true, true]); assert.ok(things.every(m => !m.visible)); assert.equal(target, null); assert.deepEqual(got.map(g => g.status), ['fulfilled', 'fulfilled', 'rejected', 'fulfilled', 'fulfilled'])
+  assert.equal(warm.steady(), false); target = 'lost'; assert.equal(warm.steady(), true); assert.equal(target, null)
+})
