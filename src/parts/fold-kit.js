@@ -40,3 +40,14 @@ export function kernel(S, c, R, { ridges = 7, tall = 1.25, twist = 0.7, glow = 0
   const { m, pal, ctx } = S; pod4(S, addN(c, [0, -1, 0, 0], R * tall), [0, 1, 0, 0], { len: R * tall * 2, wid: R, profile: t => Math.sin(Math.PI * clamp(t * 0.97 + 0.015)) ** 0.62 * (1.06 - 0.22 * t), sides: Math.max(14, ridges * 4), rows: Math.max(8, Math.round(16 * ctx.fine)), section: (a, t) => 1 + 0.13 * Math.cos(ridges * (a + t * twist)) + 0.03 * Math.cos(t * 40), paint: (t, a, w) => { const g = Math.cos(ridges * (a + t * twist)), k = smooth(-0.5, 0.9, g); m.flex(0).skin(0.8, 0.75, 0.2).ink(blend(blend(pal.base, pal.throat, 0.35), blend(pal.throat, pal.tip, t), k), 0.45 + 0.55 * k).glow(pal.glow, glow * (0.1 + 0.9 * k * k) * (0.75 + 0.25 * Math.sin(t * 9)) * S.lit) } })
 }
 export { across4, addN, blend, clamp, lerpN, mix, mulN, normN, smooth, TAU }
+
+/**
+ * The shape's edges as a tree: from its innermost corners outward, each corner reached once and by the shortest way that does not turn
+ * back. { up: parent of each corner (-1 a first one), kids, load: how many corners hang on each, order: inner before outer, first }.
+ */
+export function treeOf(s) {
+  const n = s.points.length, near = Array.from({ length: n }, () => []), up = new Int32Array(n).fill(-1), cost = new Float64Array(n).fill(Infinity), kids = Array.from({ length: n }, () => []), low = Math.min(...s.far), first = []; for (const [a, b] of s.edges) { near[a].push(b); near[b].push(a) }
+  for (let i = 0; i < n; i++) if (s.far[i] < low + 0.012) { cost[i] = s.far[i]; first.push(i) }
+  const open = new Set(first), order = []; while (open.size) { let i = -1; for (const k of open) if (i < 0 || cost[k] < cost[i]) i = k; open.delete(i); order.push(i); for (const k of near[i]) { const d = cost[i] + Math.hypot(s.points[k][0] - s.points[i][0], s.points[k][1] - s.points[i][1]) + 1.5 * Math.max(0, s.far[i] - s.far[k]); if (d < cost[k] - 1e-9) { cost[k] = d; up[k] = i; open.add(k) } } }
+  const load = new Float64Array(n).fill(1); for (const i of [...order].reverse()) if (up[i] >= 0) { kids[up[i]].push(i); load[up[i]] += load[i] } return { up, kids, load, order, first, cost }
+}
