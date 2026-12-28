@@ -1,3 +1,4 @@
+import { LIVE } from '../src/moves-live.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FAMILIES, genesOf, grow, HABITATS, pose, resolve, shellScatter, splice, tagsOf, tideLine, worldOf, PLANETS } from '../src/index.js'
@@ -93,14 +94,14 @@ test('sound, facing outwards, in budget, standing on the ground, and the same si
   assert.deepEqual(bad, [])
 })
 
-test('the same shell every time, every dial does something, and it does not sway but carries light', () => {
+test('the same shell every time, every dial does something, it carries light, and it moves no more than the movement of its own', () => {
   const bad = []
   for (const id of IDS) {
     const g = resolve(poster(id)), a = grow(g, { detail: 0.2 }), b = grow(g, { detail: 0.2 }); assert.deepEqual(a.position, b.position, id); assert.deepEqual(a.ink, b.ink, id)
     const G = genesOf(FAMILIES.get(id)), at = (k, v) => { const m = grow({ ...g, genes: { ...g.genes, [k]: v } }, { detail: 0.05 }); return [m.count, sum(m.position), sum(m.ink), sum(m.glow), sum(m.skin)].join() }
     for (const [k, r] of Object.entries(FAMILIES.get(id).genes)) if (r.length === 5 && at(k, G[k].min) === at(k, G[k].max)) bad.push(`${id}.${k} does nothing`)
     if (!a.glow.some((x, i) => i % 4 === 3 && x > 50)) bad.push(`${id} has no light`)
-    const q = pose(a, { time: 2.7 }); let far = 0; for (let i = 0; i < q.length; i++) far = Math.max(far, Math.abs(q[i] - a.position[i])); if (far > a.height * (id === 'shfan' || id === 'shtidebowl' ? 0.08 : 1e-3)) bad.push(`${id} moves ${far / a.height}`)
+    const q = pose(a, { time: 2.7 }); let far = 0; for (let i = 0; i < q.length; i++) far = Math.max(far, Math.abs(q[i] - a.position[i])); if (far > a.height * (LIVE[id] ? 0.06 : id === 'shfan' || id === 'shtidebowl' ? 0.08 : 1e-3)) bad.push(`${id} moves ${far / a.height}`)
     const winter = pose(a, { time: 0, season: 3 }), summer = pose(a, { time: 0, season: 1 }); let shut = 0; for (let i = 0; i < winter.length; i++) shut = Math.max(shut, Math.abs(winter[i] - summer[i])); if (shut > a.height * 0.01) bad.push(`${id} closes in winter`)
   }
   assert.deepEqual(bad, [])

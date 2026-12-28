@@ -6,7 +6,7 @@ import { mossSites, mossTuft } from '../gorge/moss.js'
 import { gustNode } from './gusts.js'
 
 /** The tufts as a geometry: sites and tuft from src/gorge/moss.js. */
-export function mossGeometry(sites, tuft) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(tuft.position, 3)); g.setAttribute('tip', new THREE.BufferAttribute(tuft.tip, 1)); g.setIndex(new THREE.BufferAttribute(tuft.index, 1)); g.setAttribute('at', new THREE.InstancedBufferAttribute(sites.at, 4)); g.setAttribute('way', new THREE.InstancedBufferAttribute(sites.way, 4)); g.instanceCount = sites.count; return g }
+export function mossGeometry(sites, tuft) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(tuft.position, 3)); g.setAttribute('tip', new THREE.BufferAttribute(tuft.tip, 1)); g.setIndex(new THREE.BufferAttribute(tuft.index, 1)); for (const k of ['at', 'way']) g.setAttribute(k, sites[k].isBufferAttribute ? sites[k] : new THREE.InstancedBufferAttribute(sites[k], 4)); g.instanceCount = sites.count; return g }
 /** Where a corner of a tuft is: rooted at `at`, standing along the rock's normal, falling over where the rock is steep, tips giving to the wind. */
 export const mossPoint = grown => Fn(() => {
   const at = attribute('at', 'vec4'), way = attribute('way', 'vec4'), n = way.xyz, tip = attribute('tip', 'float'), t = n.y.abs().lessThan(0.95).select(vec3(n.z, 0, n.x.negate()), vec3(1, 0, 0)).normalize().toVar(), e = cross(n, t), q = way.w.mul(6.283), c = cos(q), s = sin(q), P = positionGeometry, droop = float(0.75).sub(n.y).max(0).mul(0.7), size = at.w.mul(grown)
