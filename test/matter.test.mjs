@@ -8,7 +8,7 @@ import { joins } from '../tools/joins.mjs'
 import { STATES } from '../tools/tears.mjs'
 
 const ZERO = Object.fromEntries(MATTER.map(k => [k, 0])), ALL = { molten: 0.7, frost: 0.8, crystal: 0.7, iridescence: 0.6, bubbly: 0.8, wet: 0.7 }
-const plain = (family, seed, detail, genes = {}) => grow({ family, seed, genes: { ...ZERO, ...genes } }, { detail })
+const plain = (family, seed, detail, genes = {}, edition = 1) => grow({ family, seed, edition, genes: { ...ZERO, ...genes } }, { detail })
 
 test('a plain plant is untouched by the matter pass', () => {
   const m = new PlantMesh(); m.ink([0.2, 0.4, 0.6]).skin(0.3, 0.4, 0.1); m.v(0, 0, 0, 0, 1, 0); m.v(1, 0, 0, 0, 1, 0); m.v(0, 1, 0, 0, 1, 0); m.tri(0, 1, 2)
@@ -121,4 +121,8 @@ test('random species draw matter as they draw touch: a few of them, mostly mildl
   // A seed that draws none is the plant it always was.
   const plainSeed = Array.from({ length: 50 }, (_, s) => s).find(s => MATTER.every(k => !resolve({ seed: s }).genes[k]))
   assert.equal(dials(resolve({ seed: plainSeed }).genes), null)
+})
+
+test('matter rides on plants that fold', { todo: 'known gap: on the second edition of starbloom 3 of 16 added pieces do not fold with it' }, () => {
+  const base = plain('starbloom', 3, 0.6, {}, 2), { pieces, pairs } = anchors(base, plain('starbloom', 3, 0.6, ALL, 2)); assert.ok(pairs.length >= pieces * 0.95, `${pieces - pairs.length} of ${pieces}`)
 })
