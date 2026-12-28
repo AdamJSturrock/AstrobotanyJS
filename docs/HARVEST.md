@@ -377,7 +377,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | vegaubergine | aubergine | Vegetable (squash) | locules | many | across | hand, on the plant |
 | briarrose | nothing: thorns that never touch | Pod (lamp) | lantern | few | half | hand |
 | waxbloom | nothing: warm wax that is alive | Seed pod (capsule) | comb | few | across | tag camellias-gardenias |
-| jewelrind | a pomegranate, from the inside | Hip (hip) | roe | many | across | hand |
+| jewelrind | a full house, from the stage | Hip (hip) | roe | many | across | hand |
 | glimmercane | the northern lights | Spark (spark) | storm |  | half | hand |
 | cherrybush | nothing: a vessel that swallowed a necklace | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | vegcucumber | cucumber and courgette | Vegetable (squash) | locules | none: it splits underground | across | hand, on the plant |
