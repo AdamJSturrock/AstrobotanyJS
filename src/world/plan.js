@@ -126,7 +126,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   const strangest = list => { const top = list.filter(q => q.alien > 2); return top.length ? top : list }, herbs = strangest(cast.list.filter(q => q.layer === 2 && q.role !== 'shore')), shrubs = strangest(cast.list.filter(q => q.layer === 1 && q.role !== 'shore')), reeds = strangest(cast.list.filter(q => q.role === 'shore')), staged = []
   // They stand in clusters round a stone, not in a row: one near on the side with room, one across the way a little further, and so on back into the picture. Biggest in the middle, small at the rim.
   const boulders = cast.list.filter(q => q.layer === 3), put = (q, x, z, tall, gap) => {
-    const l = land.water(x, z), h = height(x, z), f = tall / q.height, R = q.radius * f; if ((l !== null && l - h > (q.role === 'shore' ? 0.35 : 0.03)) || slope(x, z) > 0.7 || (land.inside(x, z) && land.grid(land.trail, x, z) > 0.62)) return false
+    const l = land.water(x, z), h = height(x, z), f = tall / q.height, R = q.radius * f; if ((l !== null && l - h > (q.role === 'shore' ? 0.35 : 0.03)) || slope(x, z) > 0.7 || (land.inside(x, z) && land.grid(land.trail, x, z) > 0.58)) return false
     const dx = x - first.x, dz = z - first.z, d = Math.hypot(dx, dz), across = Math.abs(-dx * Math.sin(first.yaw) + dz * Math.cos(first.yaw)); if (d < 2.4 + R || across < 0.5 + R * 0.6) return false // the way ahead stays open
     if (staged.some(p => Math.hypot(p.x - x, p.z - z) < (p.r + R) * gap)) return false
     staged.push({ x, z, y: h - 0.03 - q.foot * f * (q.layer === 3 ? 0.35 : 0.4), yaw: r.range(0, TAU), scale: +(q.scale * f).toFixed(3), species: q.id, r: R, foot: q.foot * f, tilt: [0, 0], vary: r.next(), age: 1, staged: true }); return true

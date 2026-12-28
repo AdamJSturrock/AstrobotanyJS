@@ -12,24 +12,34 @@ import { placeOf } from './world-plants.js'
 const RES = 256, CELL = FOOT / RES
 /** The picture under your feet: { update(camera), at(x, z) }. life: createWorldPlants' answer; marks: the landmarks' built meshes, [{ position }]. */
 export function createContact(plan, material, life, marks = []) {
-  const data = new Uint8Array(RES * RES * 4), map = new THREE.DataTexture(data, RES, RES), centre = material.foot.centre.value, last = { x: 1e9, z: 1e9, n: -1 }, feet = []; map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true; material.foot.map.value.dispose(); material.foot.map.value = map; const gathered = new Map()
+  const shown = new Uint8Array(RES * RES * 4), data = new Uint8Array(RES * RES * 4), map = new THREE.DataTexture(shown, RES, RES), centre = new THREE.Vector2(), drawn = material.foot.centre.value, last = { x: 1e9, z: 1e9, n: -1 }, feet = []; map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true; material.foot.map.value.dispose(); material.foot.map.value = map; const gathered = new Map()
   // Great stones: every point of theirs near the ground darkens it, so an arch stands on its feet whatever its shape.
   for (const d of marks) for (let i = 0; i < d.position.length; i += 3) { const x = d.position[i], y = d.position[i + 1], z = d.position[i + 2], over = y - plan.height(x, z); if (over > -1.5 && over < 0.9) feet.push([x, z]) }
   function splat(x, z, r, dark) {
     const i0 = Math.max(0, Math.floor((x - r - centre.x) / CELL + RES / 2)), i1 = Math.min(RES - 1, Math.ceil((x + r - centre.x) / CELL + RES / 2)), j0 = Math.max(0, Math.floor((z - r - centre.y) / CELL + RES / 2)), j1 = Math.min(RES - 1, Math.ceil((z + r - centre.y) / CELL + RES / 2))
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot((i + 0.5 - RES / 2) * CELL + centre.x - x, (j + 0.5 - RES / 2) * CELL + centre.y - z) / r; if (d >= 1) continue; const k = (j * RES + i) * 4, v = dark * (1 - d * d) ** 1.5; data[k] = 255 - (255 - data[k]) * (1 - v) }
   }
-  function paint(x, z) {
+  /** Paints beside the picture shown, a strip at a time, and changes over when it is done, so no frame waits for it. */
+  let brush = null; function* paint(x, z) {
     const step = CELL * 8; centre.set(Math.round(x / step) * step, Math.round(z / step) * step); data.fill(0); const half = FOOT / 2
     // Gathering changes slowly, so it is asked every fourth point and remembered.
-    const n = RES / 4, s = CELL * 4, g = new Float32Array((n + 1) * (n + 1)); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const X = Math.round((centre.x - half) / s) + i, Z = Math.round((centre.y - half) / s) + j, k = (X + 32768) * 65536 + Z + 32768; let v = gathered.get(k); if (v === undefined) gathered.set(k, v = plan.gather(X * s, Z * s)); g[j * (n + 1) + i] = v }
+    const n = RES / 4, s = CELL * 4, g = new Float32Array((n + 1) * (n + 1)); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const X = Math.round((centre.x - half) / s) + i, Z = Math.round((centre.y - half) / s) + j, k = (X + 32768) * 65536 + Z + 32768; let v = gathered.get(k); if (v === undefined) gathered.set(k, v = plan.gather(X * s, Z * s)); g[j * (n + 1) + i] = v; if ((i & 15) === 0) yield }
     if (gathered.size > 40000) gathered.clear()
-    for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) { const a = i / 4, b = j / 4, I = Math.floor(a), J = Math.floor(b), u = a - I, v = b - J, q = J * (n + 1) + I; data[(j * RES + i) * 4 + 1] = 255 * ((g[q] * (1 - u) + g[q + 1] * u) * (1 - v) + (g[q + n + 1] * (1 - u) + g[q + n + 2] * u) * v) }
+    for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) { const a = i / 4, b = j / 4, I = Math.floor(a), J = Math.floor(b), u = a - I, v = b - J, q = J * (n + 1) + I; data[(j * RES + i) * 4 + 1] = 255 * ((g[q] * (1 - u) + g[q + 1] * u) * (1 - v) + (g[q + n + 1] * (1 - u) + g[q + n + 2] * u) * v); if (i === RES - 1 && j % 16 === 0) yield }
     // A dark close round the foot and a fainter one as wide as the crown of what is low.
-    life?.each(centre.x - half, centre.y - half, centre.x + half, centre.y + half, (k, W, o) => { const f = W[o + 4] / k.s.scale, L = k.s.layer, foot = Math.max(0.1, k.s.foot * f), wide = L === 0 ? foot * 3 + 0.5 : Math.min(1.4, k.s.radius * f * (L === 3 ? 1.15 : 1)); splat(W[o], W[o + 2], foot * 1.5 + 0.16, 0.8); splat(W[o], W[o + 2], Math.max(0.25, wide), L === 3 ? 0.6 : 0.42) })
-    for (const [X, Z] of feet) if (Math.abs(X - centre.x) < half + 2 && Math.abs(Z - centre.y) < half + 2) splat(X, Z, 1.7, 0.4); map.needsUpdate = true
+    life?.each(centre.x - half, centre.y - half, centre.x + half, centre.y + half, (k, W, o) => { const f = W[o + 4] / k.s.scale, L = k.s.layer, foot = Math.max(0.1, k.s.foot * f), wide = L === 0 ? foot * 3 + 0.5 : Math.min(1.4, k.s.radius * f * (L === 3 ? 1.15 : 1)); splat(W[o], W[o + 2], foot * 1.5 + 0.16, 0.8); splat(W[o], W[o + 2], Math.max(0.25, wide), L === 3 ? 0.6 : 0.42) }); yield
+    for (const [X, Z] of feet) if (Math.abs(X - centre.x) < half + 2 && Math.abs(Z - centre.y) < half + 2) splat(X, Z, 1.7, 0.4); yield; shown.set(data); drawn.set(centre.x, centre.y); map.needsUpdate = true
   }
-  return { map, memory: RES * RES * 4, touch() { last.x = 1e9 }, update(camera) { const { x, z } = camera.position, n = life?.asked() ?? 0; if (Math.hypot(x - last.x, z - last.z) < 4 && (n === last.n || Math.hypot(x - last.x, z - last.z) < 0.5 && last.n > 0 && life.busy())) return; last.x = x; last.z = z; last.n = n; paint(x, z) }, at(x, z) { const i = Math.floor((x - centre.x) / CELL + RES / 2), j = Math.floor((z - centre.y) / CELL + RES / 2); return i < 0 || j < 0 || i >= RES || j >= RES ? [0, 0] : [data[(j * RES + i) * 4] / 255, data[(j * RES + i) * 4 + 1] / 255] }, dispose() { map.dispose() } }
+  return {
+    map, memory: RES * RES * 4, touch() { last.x = 1e9; brush = null },
+    /** budget: milliseconds it may take now. */
+    update(camera, budget = 1.5) {
+      const { x, z } = camera.position, n = life?.asked() ?? 0, moved = Math.hypot(x - last.x, z - last.z), from = performance.now()
+      if (!brush && (moved > 4 || n !== last.n && !(moved < 0.5 && life.busy()))) { Object.assign(last, { x, z, n }); brush = paint(x, z) }
+      while (brush) { if (brush.next().done) brush = null; if (performance.now() - from > budget) break }
+    },
+    at(x, z) { const i = Math.floor((x - drawn.x) / CELL + RES / 2), j = Math.floor((z - drawn.y) / CELL + RES / 2), k = (j * RES + i) * 4; return i < 0 || j < 0 || i >= RES || j >= RES ? [0, 0] : [shown[k] / 255, shown[k + 1] / 255] }, dispose() { map.dispose() },
+  }
 }
 
 /** Loose things over about 200 triangles are left out: they lie about by the hundred. Sizes in metres, least and most. */

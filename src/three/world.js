@@ -27,7 +27,7 @@ const PARTS = ['terrain', 'water', 'sky', 'plants', 'rocks', 'turf', 'weather', 
  * createWorld({ seed, planet, plan, renderer, scene, quality, parts, time, weather, ground }) -> world.
  *   renderer: needed for the far cards of plants; without it far plants stay light meshes. scene: joins it at once (attach() does it later).
  *   quality: 'low' | 'medium' | 'high' or your own numbers. parts: { plants: false, ... } leaves a part out for good; world.show(name, on) hides it.
- *   time: 0 midnight .. 0.5 noon. weather: one of plan.climate.weather. ground: team ground's baked maps { flat, slope, low } for this planet.
+ *   time: 0 midnight .. 0.5 noon. weather: one of plan.climate.weather. ground: team ground's baked maps { flat, slope, low, patch } for this planet.
  * world: { group, plan, parts, ready(onStep), update(camera, dt), setTime, setWeather, show, attach, height, stats, on, dispose }.
  *   worker: where src/world/worker.js is served (a URL), or false to do everything on the page. crew: how many workers, 2.
  * The land is there after `await world.ready()`; plants come one species at a time while you are already walking.
@@ -90,7 +90,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
     /** Finishes everything at once for this camera: for a picture or a test, not for a game. */
     async settle(camera) {
       await world.ready(camera); while (land?.update(camera, 60)) await new Promise(r => setTimeout(r)); while (pending > 0) { world.update(camera, 0.1); await new Promise(r => setTimeout(r, 8)) } await laid; if (life) for (const k of life.kinds) k.age = 0.999
-      for (let i = 0; i < 3; i++) { world.update(camera, 9); life?.update(camera, 9, 1e9); turf?.update(camera, 1e9); loose?.update(camera, 1e9); contact?.touch(); contact?.update(camera) } return world
+      for (let i = 0; i < 3; i++) { world.update(camera, 9); life?.update(camera, 9, 1e9); turf?.update(camera, 1e9); loose?.update(camera, 1e9); contact?.touch(); contact?.update(camera, 1e9) } return world
     },
     /** Once a frame, before rendering. */
     update(camera, dt = 1 / 60) {
