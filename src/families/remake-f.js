@@ -3,6 +3,7 @@
 import { remake as again } from './editions.js'
 import * as A from '../parts/remake-f-1.js'
 import * as B from '../parts/remake-f-2.js'
+import * as C from '../parts/remake-f-3.js'
 
 const remake = (id, over) => again(id, { ...over, genes: { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], wet: [0, 0], ...over.genes } }) // what is stuck on any plant at random stays off: each has its own
 
@@ -18,3 +19,9 @@ remake('opalfern', { poster: 101, build: B.opalfern, height: [0.7, 2.2], genes: 
 remake('sfvenomquill', { poster: 101, build: B.sfvenomquill, genes: { darts: [120, 170, 144, 'Darts', 'shape'], run: [0.4, 0.8], ring: [0.2, 0.5], signal: [0.4, 0.9], train: [1.5, 3], spark: [0.4, 0.8], beat: [0, 0.1], throb: [0.1, 0.35], breath: [0.05, 0.2], restless: [0.3, 0.8], shy: [0.8, 1.4], bristle: [0.75, 1], snap: [0.75, 0.98], flash: [0.6, 1] } })
 remake('starfruitpod', { poster: 101, build: B.starfruitpod, genes: { points: [5, 6, 5, 'Points of the star', 'shape'], fruitSize: [0.9, 1.1, 1, 'Fruit size', 'fruit'], run: [0.3, 0.7], ring: [0.2, 0.5], signal: [0.2, 0.5], spark: [0.3, 0.7], beat: [0, 0], throb: [0.05, 0.25], breath: [0, 0.15], restless: [0.5, 1.1], shy: [0.1, 0.7] } })
 remake('ammonitebud', { poster: 101, build: B.ammonitebud, genes: { run: [0.4, 0.8], ring: [0.2, 0.5], signal: [0.2, 0.6], train: [2, 4], spark: [0.2, 0.6], beat: [0, 0], throb: [0.05, 0.2], breath: [0, 0.1], restless: [0.8, 1.6], shy: [0.3, 1], coil: [0.2, 0.6] } })
+remake('phyprismaltar', { poster: 101, build: C.phyprismaltar, genes: { run: [0.5, 1], signal: [0.6, 1], train: [2, 4], spark: [0.3, 0.7], ring: [0, 0.3], beat: [0, 0], throb: [0, 0.1], breath: [0, 0], restless: [0.4, 0.9], shy: [0.1, 0.5] } })
+remake('surmarimba', { poster: 101, build: C.surmarimba, genes: { keys: [13, 17, 15, 'Keys', 'shape'], run: [0.4, 0.9], signal: [0.5, 1], train: [1.5, 3], spark: [0.3, 0.7], ring: [0.1, 0.4], beat: [0, 0.1], throb: [0, 0.1], breath: [0, 0.05], restless: [0.8, 1.6], shy: [0.1, 0.6] } })
+remake('sfshelfstair', { poster: 101, build: C.sfshelfstair, genes: { steps: [10, 14, 12, 'Steps', 'shape'], run: [0.4, 0.9], signal: [0.3, 0.8], train: [2, 4], spark: [0.2, 0.6], ring: [0.1, 0.4], beat: [0, 0], throb: [0.1, 0.35], breath: [0, 0.05], restless: [0.3, 0.8], shy: [0.1, 0.5] } })
+remake('sporeurchin', { poster: 101, build: C.sporeurchin, genes: { spines: [130, 180, 150, 'Spines', 'shape'], run: [0.3, 0.7], signal: [0.4, 0.9], train: [1.5, 3], spark: [0.4, 0.9], ring: [0.1, 0.4], beat: [0, 0.1], throb: [0.1, 0.4], breath: [0.2, 0.5], tempo: [0.15, 0.4], restless: [0.5, 1.2], shy: [0.6, 1.2], bristle: [0.6, 1], flash: [0.5, 1] } })
+remake('vacuole', { poster: 101, build: C.vacuole, genes: { gulp: [0.9, 1.12, 1, 'Bladder size', 'shape'], fed: [0.5, 0.9, 0.7, 'How many have eaten', 'shape'], run: [0.4, 0.8], signal: [0.3, 0.8], train: [2, 4], spark: [0.3, 0.8], ring: [0.1, 0.4], beat: [0, 0.1], throb: [0.1, 0.4], breath: [0.1, 0.4], restless: [0.8, 1.6], shy: [0.4, 1], snap: [0.6, 0.95] } })
+remake('geodepod', { poster: 101, build: C.geodepod, genes: { run: [0.3, 0.7], signal: [0.3, 0.8], spark: [0.5, 1], ring: [0.1, 0.4], beat: [0, 0], throb: [0.15, 0.4], breath: [0, 0.06], restless: [0.3, 0.8], shy: [0.1, 0.5] } })
