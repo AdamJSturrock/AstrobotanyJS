@@ -10,12 +10,14 @@ import { hex, lin2lab } from '../core/color.js'
 import { grow } from '../grow.js'
 import { bearsOf } from '../parts/harvest-table.js'
 import { itemOf, plantOf } from '../pantry/index.js'
-import { FORMS } from './forms.js'
+import { FORMS as FIRST } from './forms.js'
+import { MORE } from './forms-more.js'
 import { forgetBits } from './bits.js'
 import { Hands, hues } from './make.js'
 export { forgetBits }
 export { COOK, cut } from './bits.js'
 
+const FORMS = { ...FIRST, ...MORE }
 export const DISHES = Object.fromEntries(Object.entries(FORMS).map(([id, f]) => [id, { name: f.name, course: f.course }]))
 export const COURSES = [...new Set(Object.values(FORMS).map(f => f.course))]
 /** What each place in a dish may hold: insides a knife finds (parts/harvest-table.js) or kinds of plant, and the known heroes of the larder. */

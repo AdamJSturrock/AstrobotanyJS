@@ -8,11 +8,11 @@ import { hues } from './make.js'
 
 const ring = (n, a0 = 0) => Array.from({ length: n }, (_, i) => a0 + i / n * TAU)
 /** What a colour does from its shadow to its light. */
-const of = c => ramp3(c.dark, c.c, c.light)
-const riceOf = (h, glow = 0) => ({ c: ramp3(tune(h.flesh.c, 0.02, 0.35), tune(h.flesh.light, 0.1, 0.3), [0.95, 0.94, 0.9]), light: glow, glow: h.glow.c, L: 0.0062, fat: 0.23 })
-const dark = (c, L = 0.3) => ramp3(tune(c, -0.5, 0.6), blend(tune(c, -0.3, 0.8), [0.02, 0.03, 0.03], 0.4), tune(c, -0.05 + L * 0.1, 0.9))
+export const of = c => ramp3(c.dark, c.c, c.light)
+export const riceOf = (h, glow = 0) => ({ c: ramp3(tune(h.flesh.c, 0.02, 0.35), tune(h.flesh.light, 0.1, 0.3), [0.95, 0.94, 0.9]), light: glow, glow: h.glow.c, L: 0.0062, fat: 0.23 })
+export const dark = (c, L = 0.3) => ramp3(tune(c, -0.5, 0.6), blend(tune(c, -0.3, 0.8), [0.02, 0.03, 0.03], 0.4), tune(c, -0.05 + L * 0.1, 0.9))
 /** A vessel in a tone that lets the food speak: near black, bone, or the far side of its colour. */
-const clay = (tone, accent) => tone === 'ink' ? { glaze: ramp3([0.004, 0.005, 0.008], [0.01, 0.013, 0.02], tune(accent, -0.42, 0.45)), body: [0.012, 0.011, 0.012], line: tune(accent, -0.12, 0.8) } : tone === 'bone' ? { glaze: ramp3([0.34, 0.31, 0.27], [0.5, 0.47, 0.41], [0.66, 0.63, 0.56]), body: [0.2, 0.15, 0.11], line: tune(accent, -0.2, 0.8) } : { glaze: ramp3(tune(accent, -0.62, 0.35), tune(accent, -0.55, 0.4), tune(accent, -0.42, 0.45)), body: [0.02, 0.018, 0.018], line: [0.55, 0.46, 0.3] }
+export const clay = (tone, accent) => tone === 'ink' ? { glaze: ramp3([0.004, 0.005, 0.008], [0.01, 0.013, 0.02], tune(accent, -0.42, 0.45)), body: [0.012, 0.011, 0.012], line: tune(accent, -0.12, 0.8) } : tone === 'bone' ? { glaze: ramp3([0.34, 0.31, 0.27], [0.5, 0.47, 0.41], [0.66, 0.63, 0.56]), body: [0.2, 0.15, 0.11], line: tune(accent, -0.2, 0.8) } : { glaze: ramp3(tune(accent, -0.62, 0.35), tune(accent, -0.55, 0.4), tune(accent, -0.42, 0.45)), body: [0.02, 0.018, 0.018], line: [0.55, 0.46, 0.3] }
 
 export const FORMS = {
   nigiri: {
