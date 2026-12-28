@@ -74,7 +74,7 @@ export const LIVE = {
   argusspud: [0.1, { swell: 0.06, round: 3, up: 1.2, rate: 0.33, sharp: 0.7 }, { swell: 0.024, rate: 0.12 }], // Its eyes blink one after another round the whole of it.
 
   // ---- Meadow
-  glassgrass: [0.1, { lean: 0.036, out: 1.1, up: 0.3, rate: 0.19 }, { lean: 0.007, up: 3, rate: 0.7 }], // The blades lean together and apart, in rows, like something combed.
+  glassgrass: [0.1, { lean: 0.032, out: 1.1, up: 0.3, rate: 0.19 }, { lean: 0.006, up: 3, rate: 0.7 }], // The blades lean together and apart, in rows, like something combed.
   stormpipe: [0.08, { twist: 0.12, lift: 0.014, up: 0.4, rate: 0.13 }, { lift: 0.018, up: 1.6, rate: 0.21 }], // The glass winds itself up like a spring and lets go, and the lamps on it ride up and down.
   vegcabbage: [0.08, { swell: 0.055, lift: 0.014, round: 2, rate: 0.12 }, { swell: 0.03, up: 0.8, rate: 0.17 }], // It opens a leaf at a time to see what the weather is doing.
   vegcauliflower: [0.12, { lift: 0.037, out: 1.2, rate: 0.12 }, { swell: 0.069, up: 0.5, rate: 0.15 }], // The curds rise like dough, in the middle first.
