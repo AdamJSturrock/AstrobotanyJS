@@ -4,6 +4,7 @@
 //   const fire = createAffliction(grow({ family: 'oak', seed: 5 }), { kind: 'burn', seed: 1 })
 //   fire.start([0, 0.1, 0.2]); fire.on('ash', e => ...); fire.step(1 / 60, { wind: 1, wet: 0 })
 import { Rng } from '../core/rng.js'
+import { rootOf } from '../families/editions.js'
 import { AFFLICTIONS, resolveKind, STRAINS, susceptible } from './kinds.js'
 import { NEAR, networkOf, patchAt } from './network.js'
 
@@ -27,7 +28,7 @@ const CALM_AIR = { wind: 0.3, direction: 0.4, wet: 0, temperature: null }
 export function createAffliction(d, options = {}) {
   const saved = options.from ?? null, seed = saved?.seed ?? options.seed ?? 1, pace = options.pace ?? saved?.pace ?? 1, net = networkOf(d), N = net.count, how = susceptible(d.genome), S = new Float32Array(N * STATE)
   let { kind, strain } = resolveKind(saved ?? options), t = 0, spare = 0, version = 1, live = [], isLive = new Uint8Array(N), wasShare = 0, said = {}, last = [], sprouted = new Uint8Array(N), resting = 0
-  const calls = new Map(), rng = new Rng(`afflict:${d.genome.family}:${d.genome.seed}:${seed}`), luck = Float32Array.from({ length: N }, () => rng.next()), total = net.mass.reduce((a, b) => a + b, 0) || 1, H = net.height
+  const calls = new Map(), rng = new Rng(`afflict:${rootOf(d.genome.family)}:${d.genome.seed}:${seed}`), luck = Float32Array.from({ length: N }, () => rng.next()), total = net.mass.reduce((a, b) => a + b, 0) || 1, H = net.height
   const wake = k => { if (!isLive[k]) { isLive[k] = 1; live.push(k) } resting = 0 }
   const point = k => [net.at[k * 3], net.at[k * 3 + 1], net.at[k * 3 + 2]]
   const emit = (type, k, more = {}) => { const e = { type, t: round(t * 1000) / 1000, kind, ...(strain ? { strain } : {}), at: k < 0 ? [0, 0, 0] : point(k), patch: k, ...more }; last.push(e); for (const f of calls.get(type) ?? []) f(e); for (const f of calls.get('*') ?? []) f(e); return e }

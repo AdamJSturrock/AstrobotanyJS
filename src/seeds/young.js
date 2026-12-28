@@ -9,6 +9,7 @@
 // chains branch as the plant does. A piece that only touches another (a leaf, a petal, a bead) hangs from the spot it touches.
 import { riseFlags, ROLE, rootless } from '../motion.js'
 import { FAMILIES } from '../families/registry.js'
+import { later, rootOf } from '../families/editions.js'
 
 const { min, max, sqrt, exp, sin, cos, hypot, floor, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
 
@@ -34,7 +35,7 @@ const AGAIN = {
 /** Which of them a plant takes, by where it lives, what it is made of and whether it stands on anything. */
 export function routeOf(genome, floats = false) {
   const f = FAMILIES.get(genome.family), g = genome.genes ?? {}, h = f?.habitat, s = `${f?.id} ${f?.name} ${f?.echo ?? ''}`.toLowerCase()
-  if (genome.edition === 2 && AGAIN[genome.family]) return AGAIN[genome.family]
+  if (later(genome) && AGAIN[rootOf(genome.family)]) return AGAIN[rootOf(genome.family)]
   if (h === 'stone' || g.crystal > 0.6 || /crystal|geode|quartz|mineral|obelisk/.test(s)) return 'crystal'
   if (floats || h === 'adrift' || rootless(g)) return 'lift'
   if (h === 'rot' || /mushroom|fung|toadstool|mycel|morel/.test(s)) return 'pin'

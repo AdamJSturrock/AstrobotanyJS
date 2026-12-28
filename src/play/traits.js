@@ -4,6 +4,7 @@
 import { CALM } from '../motion.js'
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 
 const { min, max } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x))
 /** Every behaviour and what it means. Times in seconds, reach in metres. */
@@ -35,7 +36,7 @@ const NATURE = {
  * regrow: seconds until a felled one stands again. change: options to lay over the drawn ones; null takes a trait away.
  */
 export function traitsOf(genome, change = {}) {
-  const g = { ...CALM, ...genome.genes }, f = FAMILIES.get(genome.family) ?? {}, r = new Rng(`play:${genome.family}:${genome.seed}`), H = genome.height ?? 1, words = `${f.name} ${f.echo} ${f.about}`
+  const g = { ...CALM, ...genome.genes }, f = FAMILIES.get(genome.family) ?? {}, r = new Rng(`play:${rootOf(genome.family)}:${genome.seed}`), H = genome.height ?? 1, words = `${f.name} ${f.echo} ${f.about}`
   const says = k => NATURE[k].test(words) || NATURE[k].test(genome.family) ? 1 : 0, own = r.fork('own'), roll = {}; for (const k in TRAITS) roll[k] = own.next()
   // How strongly each trait calls, about 0..2. Above 1 the species has it.
   const lit = max(g.run, g.dots, g.ring, g.spark), night = /night|moon|dusk|lantern|noct/i.test(words + genome.family), call = {

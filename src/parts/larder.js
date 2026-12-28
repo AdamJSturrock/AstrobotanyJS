@@ -262,6 +262,8 @@ export function buildLarder(ctx, m, kind) {
 
 // The last few fruits under the knife, so that every further cut of the same one costs only its own piece.
 const board = new Map()
+/** Forget them. A fruit cut again from the board may differ from its first cut in the last digit (1e-9 m): the first look at its chambers is finer than what is kept of it. */
+export const clearBoard = () => board.clear()
 /**
  * sliceFruit(genome, { cuts, detail }) -> what grow() gives, for the part of a fruit in front of every plane, plus `piece`.
  * cuts: [[nx, ny, nz, d], ...] in metres, in the frame of the whole fruit as grow({ ...genome, form: 'whole' }) stands it, foot at the

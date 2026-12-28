@@ -3,15 +3,17 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { EDITION, FAMILIES, familyOf, genesOf, grow, pose, readSeed, REMADE, resolve, sawPlant, seedCode, cross, vary, evolve } from '../src/index.js'
+import { EDITION, FAMILIES, familyOf, genesOf, grow, pose, readSeed, REMADE, resolve, sawPlant, seedCode, cross, vary, evolve, heirs } from '../src/index.js'
 import { joins } from '../tools/joins.mjs'
 
 const IDS = 'phyplasmabush orbcluster hexacoral sfbulbbush rosette sfanchorpod phyarcfern phynodewheel bivalveflora surbelltower sfslimevat phycoronatree sfnectarchalice splashbloom'.split(' ')
 /** Old plants at seed 7, detail 0.2, as they were before there were editions (main at 3243a4f). */
 const WAS = { phyplasmabush: '92ad1acabf51', orbcluster: '25d85607d997', hexacoral: '86000956f613', sfbulbbush: '5af5ce7a47a4', rosette: '0797a4c7295d', sfanchorpod: '1e83eeabffff', phyarcfern: '91aa176d9224', phynodewheel: 'fa9201e4f480', bivalveflora: '93e53916699c', surbelltower: '97f8432d4557', sfslimevat: '5397e16f2d65', phycoronatree: '023d441ed76a', sfnectarchalice: '362db571393a', splashbloom: '3630d682ef62' }
+/** What `edition: 2` of an id grows: its second edition, or the family that drawing has become (apart() in src/families/editions.js). */
+const drawn = id => REMADE.get(id) ?? FAMILIES.get(heirs().get(id))
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 
-test('every one of the fourteen has a second edition, and no family has gone', () => { for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof REMADE.get(id)?.build, 'function', id) } })
+test('every one of the fourteen has a second edition, and no family has gone', () => { for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof drawn(id)?.build, 'function', id) } })
 test('with `edition: 1` the old plant grows, byte for byte', { skip: !process.version.startsWith('v22.') }, () => {
   for (const id of IDS) { const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(print(d), WAS[id], id) }
 })
@@ -19,16 +21,16 @@ test('one line turns them all over, either way, and both drawings can always be 
   const was = EDITION.now
   try {
     for (const now of [1, 2]) {
-      EDITION.now = now; assert.equal(resolve({ family: 'rosette', seed: 3 }).edition ?? 1, now); assert.equal(resolve({ family: 'rosette', seed: 3, edition: 2 }).edition, 2)
-      assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(grow({ family: 'rosette', seed: 7, edition: 1 }, { detail: 0.1 }).index.length === grow({ family: 'rosette', seed: 7, edition: 2 }, { detail: 0.1 }).index.length, false)
+      EDITION.now = now; assert.equal(resolve({ family: 'sfnectarchalice', seed: 3 }).edition ?? 1, now); assert.equal(resolve({ family: 'sfnectarchalice', seed: 3, edition: 2 }).edition, 2)
+      assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(grow({ family: 'sfnectarchalice', seed: 7, edition: 1 }, { detail: 0.1 }).index.length === grow({ family: 'sfnectarchalice', seed: 7, edition: 2 }, { detail: 0.1 }).index.length, false)
     }
   } finally { EDITION.now = was }
 })
 test('a second edition is a plain genome: links, seed codes, children and dials', () => {
-  for (const id of ['phyarcfern', 'rosette', 'bivalveflora']) {
+  for (const id of ['sfnectarchalice']) {
     const g = resolve({ family: id, seed: 12, edition: 2 }); assert.equal(g.edition, 2); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.deepEqual(readSeed(seedCode(g)), g)
     assert.equal(g.height > 0 && familyOf(g).id, id); assert.equal(evolve(g, 5, ['structure']).edition, 2); assert.equal(vary(g, 5).edition, 2); assert.equal(cross(g, resolve({ family: id, seed: 4, edition: 2 }), 9).edition, 2)
-    for (const k in REMADE.get(id).genes) assert.ok(k in genesOf(familyOf(g)), `${id} ${k}`)
+    for (const k in drawn(id).genes) assert.ok(k in genesOf(familyOf(g)), `${id} ${k}`)
   }
 })
 // Known gap: when a pearl nest is felled, up to three of the pearls that have sprung hang on their cords a little off the fallen half.
