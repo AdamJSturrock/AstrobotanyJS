@@ -1,0 +1,3 @@
+mkdir -p out/far; pip install -q playwright 2>&1 | tail -1; node tools/site.mjs --out /tmp/s/AstrobotanyJS 2>&1 | tail -1 > out/far/size-$SHARD.txt; (cd /tmp/s && python3 -m http.server 5679 >/tmp/s.log 2>&1 &); sleep 2; export CHROME=$(which google-chrome); B=http://localhost:5679/AstrobotanyJS
+case $SHARD in 0) L="sunloop screwsheet";; 1) L="skyhull beadvessel";; 2) L="archbone foldtower";; 3) L="spiralrose sunwheel";; esac
+U=""; for f in $L; do U="$U $B/#family=$f&seed=3"; done; WAIT=45 timeout 400 python3 tools/webgpu-look.py out/far $U > out/far/open-$SHARD.txt 2>&1; grep ' 404 ' /tmp/s.log | grep -v favicon | head -5 >> out/far/open-$SHARD.txt
