@@ -27,25 +27,25 @@ const KIND = { fruit: 'fruit', vegetable: 'vegetable', nut: 'nut', pod: 'vegetab
 const tagsOf = id => [FAMILY_TAGS[id] ?? FAMILIES.get(id).tags ?? []].flat().join(' '), about = f => `${f.id} ${f.name ?? ''} ${f.echo ?? ''}`.toLowerCase()
 /** The parts of a family that end up in a pantry: [{ organ, kind, noun }], the main one first. Same for every plant of it. */
 const parts = new Map()
-export function organsOf(id) {
-  if (parts.has(id)) return parts.get(id); const f = FAMILIES.get(id); if (!f) throw new Error(`Unknown family "${id}"`); const own = f.pantry ?? {}, tags = tagsOf(id), text = about(f), larder = f.habitat === 'larder', out = []
+export function organsOf(id, edition = 1) {
+  const key = `${id}/${edition}`; if (parts.has(key)) return parts.get(key); const f = FAMILIES.get(id); if (!f) throw new Error(`Unknown family "${id}"`); const own = f.pantry ?? {}, tags = tagsOf(id), text = about(f), larder = f.habitat === 'larder', out = []
   if (larder) out.push({ organ: 'fruit', kind: own.kind ?? (f.group === 'vegetable' ? 'vegetable' : 'fruit'), noun: f.group === 'vegetable' ? 'Vegetable' : 'Fruit' })
-  else { const b = bearsOf(id); let kind = own.kind ?? KIND[b.group]; if (!own.kind) { if (kind === 'mushroom' && !FUNGUS.test(`${tags} ${text}`)) kind = /moss|fern|lichen|liver/.test(`${tags} ${text}`) ? 'herb' : 'spice'; if (kind === 'vegetable' && b.hold === 'ground' && ['root', 'tuber'].includes(b.what)) kind = 'root'; if (SPICE.test(`${tags} ${text}`)) kind = 'spice' } out.push({ organ: 'fruit', kind, noun: own.noun ?? b.noun }) }
-  const main = out[0]; if (larder || !bearsOf(id).fruitless || bearsOf(id).group === 'eggs') out.push({ organ: 'seed', kind: 'seed', noun: 'Seed' })
+  else { const b = bearsOf(id, edition); let kind = own.kind ?? KIND[b.group]; if (!own.kind) { if (kind === 'mushroom' && !FUNGUS.test(`${tags} ${text}`)) kind = /moss|fern|lichen|liver/.test(`${tags} ${text}`) ? 'herb' : 'spice'; if (kind === 'vegetable' && b.hold === 'ground' && ['root', 'tuber'].includes(b.what)) kind = 'root'; if (SPICE.test(`${tags} ${text}`)) kind = 'spice' } out.push({ organ: 'fruit', kind, noun: own.noun ?? b.noun }) }
+  const main = out[0]; if (larder || !bearsOf(id, edition).fruitless || bearsOf(id, edition).group === 'eggs') out.push({ organ: 'seed', kind: 'seed', noun: 'Seed' })
   if (!larder && (HERB.test(`${tags} ${text}`) || /leafy|lettuce|cabbage|spinach|leaf/.test(`${tags} ${text}`)) && main.kind !== 'leaf') out.push({ organ: 'leaf', kind: HERB.test(`${tags} ${text}`) ? 'herb' : 'leaf', noun: 'Leaf' })
   if (!larder && f.habitat === 'bloom') out.push({ organ: 'flower', kind: 'flower', noun: 'Flower' }); if (!['stone', 'larder'].includes(f.habitat) && main.kind !== 'crystal') out.push({ organ: 'sap', kind: 'sap', noun: 'Sap' })
-  parts.set(id, out); return out
+  parts.set(key, out); return out
 }
 
 const plain = g => JSON.stringify({ ...g, name: undefined }), made = new Map()
 /** One item of a plant. genome: resolved. organ: one of organsOf(family). */
 function make(genome, { organ, kind, noun }) {
-  const f = FAMILIES.get(genome.family), larder = f.habitat === 'larder', b = larder ? null : bearsOf(f.id), blood = larder ? null : bloodOf(genome), inside = organ === 'fruit' ? larder ? null : b.inside : null, own = plain(genome) === plain(resolve({ family: f.id, seed: genome.seed }))
+  const f = FAMILIES.get(genome.family), larder = f.habitat === 'larder', b = larder ? null : bearsOf(f.id, genome.edition), blood = larder ? null : bloodOf(genome), inside = organ === 'fruit' ? larder ? null : b.inside : null, own = plain(genome) === plain(resolve({ family: f.id, seed: genome.seed }))
   const given = organ === 'fruit' && typeof genome.bearing === 'object' && genome.bearing?.fruit, body = organ === 'seed' ? seedBody(genome) : undefined, name = genome.name?.common ?? f.name; if (body === 'egg' && kind === 'seed') kind = 'egg'
   return { id: `${f.id}/${organ}/${genome.seed}${own ? '' : '*'}`, name: larder && organ === 'fruit' ? name : `${name} ${(organ === 'sap' ? blood.name : organ === 'seed' && body ? SEED_BODIES[body].name : noun).toLowerCase()}`, noun, kind, organ, family: f.id, seed: genome.seed, ...factsOf(genome, { kind, organ, inside, blood }), ...(inside ? { inside } : {}), ...(body ? { body } : {}), ...(organ === 'sap' ? { liquid: blood.liquid } : {}), bleeds: blood?.liquid ?? 'juice', ...(given ? { given: given.family ?? given } : {}), ...(own ? {} : { plant: { ...genome } }) }
 }
 /** Everything a plant gives, its main thing first. */
-export function itemsOf(genome) { const g = resolve(genome.organ ? plantOf(genome) : genome); return organsOf(g.family).filter(p => !(p.organ === 'fruit' && (g.bearing === 'none' || g.bearing === 0))).map(p => make(g, p)) }
+export function itemsOf(genome) { const g = resolve(genome.organ ? plantOf(genome) : genome); return organsOf(g.family, g.edition).filter(p => !(p.organ === 'fruit' && (g.bearing === 'none' || g.bearing === 0))).map(p => make(g, p)) }
 /** The plant an item came from. */
 export const plantOf = item => resolve(item.plant ?? { family: item.family, seed: item.seed })
 /** An item from its id: 'family/organ/seed'. Items of tuned plants (their id ends in *) travel as JSON instead. */

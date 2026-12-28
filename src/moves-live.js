@@ -20,7 +20,6 @@ export const LIVE = {
   surhourglass: [0.08, { swell: 0.12, up: 0.95, rate: 0.13 }, { twist: 0.087, rate: 0.05 }], // The glass draws a breath at the top as the bottom lets one go.
   abychrysalis: [0.08, { swell: 0.07, up: 1.1, round: 1, rate: 0.19, sharp: 0.75 }, { twist: 0.07, up: 0.5, rate: 0.09 }], // Something in there turns over.
   kinxmobius: [0.1, { lift: 0.022, swell: 0.05, round: 2, rate: 0.17 }, { twist: 0.06, rate: 0.07 }], // The band rolls through itself: a wave with no beginning goes round it, once for each side.
-  bmironjaw: [0.14, { swell: 0.07, lift: 0.014, round: 2, rate: 0.18, sharp: 0.5 }, { lean: 0.023, up: 0.5, rate: 0.13 }], // The jaws gape by a finger and close again, one after another.
 
   // ---- Bloom
   surampoule: [0.12, { lean: 0.03, out: 1.4, rate: 0.27 }, { twist: 0.06, rate: 0.09 }], // The ampoules swing on their arms and chime without a sound.
@@ -37,7 +36,6 @@ export const LIVE = {
   kinxbuttress: [0.12, { lean: 0.036, rate: 0.09 }, { swell: 0.048, round: 3, rate: 0.13 }], // It leans on each buttress in turn.
   bmbeardmoss: [0.1, { lean: 0.03, up: -1.1, out: 0.6, rate: 0.17 }, { swell: 0.03, up: -1.8, rate: 0.23 }], // The tassels stir along their length long after there was any wind.
   bmstaghorn: [0.2, { swell: 0.055, out: 0.7, rate: 0.12 }, { lean: 0.016, up: 0.4, out: 0.8, rate: 0.19 }], // The antlers spread and draw in, tips last.
-  bmscaletree: [0.1, { girth: 0.19, up: 3, rate: 0.4, sharp: 0.6 }, { lean: 0.035, up: 0.3, rate: 0.08 }], // A tremor climbs the scales to the crown.
 
   // ---- Dryland
   pumiceball: [0.12, { lift: 0.028, out: 1.3, rate: 0.13 }, { swell: 0.077, up: 0.8, rate: 0.17 }], // The stones settle and rise on their arch, as something hot does.
@@ -73,7 +71,6 @@ export const LIVE = {
   vegcabbage: [0.08, { swell: 0.055, lift: 0.014, round: 2, rate: 0.12 }, { swell: 0.03, up: 0.8, rate: 0.17 }], // It opens a leaf at a time to see what the weather is doing.
   vegcauliflower: [0.12, { lift: 0.037, out: 1.2, rate: 0.12 }, { swell: 0.069, up: 0.5, rate: 0.15 }], // The curds rise like dough, in the middle first.
   vegpumpkin: [0.1, { swell: 0.054, lift: 0.05, out: 1.1, rate: 0.13 }, { lean: 0.029, out: 0.9, rate: 0.19 }], // The pumpkins fill, the great leaves tip to make room.
-  runnerberry: [0.08, { lift: 0.072, out: 1.9, rate: 0.21 }, { lean: 0.09, out: 1, rate: 0.14 }], // A runner feels ahead, and the tuft behind it follows.
   bmadderstongue: [0.12, { lift: 0.038, out: 0.8, rate: 0.15 }, { lean: 0.029, up: 0.5, rate: 0.11 }], // The spears rise out of their leaves and sink back, as tongues do.
 
   // ---- Mire
