@@ -33,13 +33,13 @@ test('it starts gently, keeps the foot on the ground, and two seeds keep their o
 
 test('all of it can be seen in calm air, none of it is wild, and what touches stays together', () => {
   for (const id of ids) {
-    const m = young(id), S = Math.max(...[0, 1, 2].map(k => m.max[k] - m.min[k])), was = bare(m), near = new Map(), twins = []; let most = 0, open = 0
+    const m = young(id), S = Math.max(...[0, 1, 2].map(k => m.max[k] - m.min[k])), was = bare(m), near = new Map(), twins = []; let most = 0, own = 0, open = 0
     for (let i = 0; i < m.count; i++) { const k = [0, 1, 2].map(c => m.position[i * 3 + c].toFixed(5)).join(); if (!near.has(k)) near.set(k, i); else if (twins.length < 3000) twins.push([i, near.get(k)]) }
     for (const time of [2.5, 4.1, 5.7, 7.3]) {
-      const P = pose(m, { time }), Q = pose(was, { time }), gap = (A, [i, j]) => Math.hypot(...[0, 1, 2].map(c => A[i * 3 + c] - A[j * 3 + c])); for (let i = 0; i < m.count; i += 3) most = Math.max(most, far(P, m, i))
+      const P = pose(m, { time }), Q = pose(was, { time }), gap = (A, [i, j]) => Math.hypot(...[0, 1, 2].map(c => A[i * 3 + c] - A[j * 3 + c])); for (let i = 0; i < m.count; i += 3) { most = Math.max(most, far(P, m, i)); own = Math.max(own, far(Q, m, i)) }
       for (const t of twins) open = Math.max(open, gap(P, t) - gap(Q, t))
     }
-    assert.ok(most / S > 0.008, `${id} hardly moves: ${(most / S * 100).toFixed(2)}%`); assert.ok(most / S < 0.13, `${id} moves ${(most / S * 100).toFixed(1)}%`); assert.ok(open / S < 0.002, `${id} opens by ${(open / S * 100).toFixed(2)}%`)
+    assert.ok(most / S > 0.008, `${id} hardly moves: ${(most / S * 100).toFixed(2)}%`); assert.ok(most / S < Math.max(0.13, own / S + 0.01) /* a grass sways further than that by itself */, `${id} moves ${(most / S * 100).toFixed(1)}%`); assert.ok(open / S < 0.002, `${id} opens by ${(open / S * 100).toFixed(2)}%`)
   }
 })
 

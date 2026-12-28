@@ -109,3 +109,10 @@ test('a dish is cooked the same with its plants fetched one after another', asyn
   const { d } = await core.cookWhenLoaded({ ask, detail: 0.2 }, r => { told = r }), recipe = dishJob({ order: ask }), w = dishJob({ cook: recipe, detail: 0.2 })
   assert.deepEqual(told, recipe); assert.deepEqual(d.parts, w.parts); assert.deepEqual(d.items, w.items); for (const k of ['position', 'normal', 'ink', 'glow', 'index']) assert.ok(d[k].length === w[k].length && d[k].every((v, i) => v === w[k][i]), `${k} differs`)
 })
+
+test('a plant drawn on another opens first, before anything of the other is here, and so does edition 2 of the old one', async () => {
+  const heirs = [...whole.FAMILIES.values()].filter(f => f.was), files = new Map(); for (const f of heirs) if (!files.has(split.chunkOf[f.id])) files.set(split.chunkOf[f.id], f); assert.ok(heirs.length > 60)
+  let n = 0; for (const f of files.values()) for (const genome of [{ family: f.id, seed: 3 }, { family: f.was, seed: 3, edition: 2 }]) { // each in a page of its own, as a visitor with a link has it
+    const to = await mkdtemp(join(tmpdir(), 'split-first-')); try { await cp(dir, to, { recursive: true }); await same(genome, 0.12, await import(pathToFileURL(join(to, split.dir, 'core.js')))); n++ } finally { await rm(to, { recursive: true, force: true }) } }
+  assert.ok(n >= 6, `${n}`)
+})

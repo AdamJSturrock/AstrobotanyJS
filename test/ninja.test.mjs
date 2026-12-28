@@ -67,3 +67,9 @@ test('guests: anything any plant bears, the same crop for the same day, and hero
   const run = createRun({ seed: 7, crop }), met = new Set(); for (let n = 1; n < 12; n++) { const w = run.wave(n); assert.deepEqual(w, run.wave(n)); for (const l of w.launches) { met.add(l.kind); if (l.kind !== 'huffball') assert.ok(w.kinds.includes(l.kind), `${l.kind} in wave ${n}`) } } assert.ok([...met].filter(id => !heroes.has(id)).length > 8, 'many guests'); assert.ok([...met].filter(id => heroes.has(id)).length > 3, 'and known faces')
   const g = crop.find(k => k.does === 'none'); assert.equal(run.cut({ t: 1, kind: g.id }).points, 10)
 })
+test('a guest comes apart as the slow knife knows it', async () => {
+  const { matterFor } = await import('../examples/ninja/matter.js'), { itemOf } = await import('../src/index.js'), { FOODS } = await import('../src/knife/foods.js'), of = id => matterFor(itemOf(FOODS[id].of))
+  assert.ok(of('honey').strings.n > 5 && of('honey').drip > 0); assert.ok(of('taffy').strings.hold > 0, 'taffy pulls back'); assert.equal(of('meringue').breaks, 4); assert.equal(of('meringue').strings, null); assert.equal(of('sherbet').crumbs.kind, 7); assert.ok(of('aspic').wobble > 0.9)
+  for (const f of Object.values(FOODS)) { const m = matterFor(itemOf(f.of)); assert.equal(m.way.id, f.id); assert.ok(!m.crumbs || m.crumbs.n <= 46 && m.crumbs.colours.every(c => c.every(v => v >= 0 && v <= 1)), f.id); assert.ok(!m.strings || m.strings.n <= 11); assert.ok(m.bite < 0.1 && m.juice <= 1.5); assert.ok([...m.face.a, ...m.face.b].every(v => v >= 0 && v <= 1), f.id) }
+  const { cropOf, wishes } = await import('../examples/ninja/crop.js'), { cutJob } = await import('../src/index.js'), foods = new Set(Object.values(FOODS).map(f => f.of.split('/')[0])); assert.ok(cropOf(cutJob({ items: wishes('a') })).filter(k => foods.has(k.item.family)).length >= 4, 'foods among the guests')
+})

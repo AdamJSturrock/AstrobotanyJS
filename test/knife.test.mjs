@@ -34,3 +34,20 @@ test('a real thing is cut into slices that are the thing', async () => {
 })
 test('a quick hand weighs more', () => { const cut = v => run({ dent: 0.08, drag: 0.6 }, t => Math.max(0, 1.2 - t * v), 8).all.find(e => e.type === 'give'); assert.ok(cut(2.4).force > cut(0.3).force + 0.1) })
 test('the edge waits over a slice that is not ready', () => { const b = createBlade({}); b.wait = true; b.press(0); for (let i = 0; i < 120; i++) assert.equal(b.step(1 / 60).length, 0); assert.ok(b.y > 1); b.wait = false; let n = 0; for (let i = 0; i < 300; i++) n += b.step(1 / 60).filter(e => e.type === 'through').length; assert.equal(n, 1) })
+test('caviar and aspic stay under 60,000 triangles on the board, whole and in slices', async () => {
+  const { itemOf } = await import('../src/pantry/index.js'), { cutJob } = await import('../src/parts/harvest-call.js'), { layThing } = await import('../src/three/knife-thing.js')
+  for (const id of ['caviargrape/fruit/102', 'aspicmould/fruit/101']) { const t = await layThing(itemOf(id), { grow: async j => cutJob(j), slice: 0.24, detail: 0.22, budget: 58000, rng: () => 0.5 }), p = await t.pair(1); assert.ok(t.uncut.triangles < 60000, `${id} whole ${t.uncut.triangles}`); assert.ok(p.rest.triangles + 5 * p.slice.triangles < 60000, `${id}: ${p.rest.triangles} and five of ${p.slice.triangles}`); let fresh = 0; for (const v of p.slice.attributes.face.array) fresh += v; assert.ok(fresh > 30, 'its inside still shows'); t.dispose() }
+})
+test('the slices go to the kitchen as they were cut', async () => {
+  const { itemOf } = await import('../src/pantry/index.js'), { cutJob } = await import('../src/parts/harvest-call.js'), { layThing } = await import('../src/three/knife-thing.js'), { cutText, lieAlong, lieOf, planesOf, readCut } = await import('../src/knife/slices.js')
+  for (const e of [[1, 2, 1], [1, 1, 2], [1, 1, 1]]) { const l = lieOf(e); assert.deepEqual(lieAlong('xyz'[l.x.indexOf(1)]), l) }
+  // The planes in the link are the planes the board was cut along, in the thing's own metres.
+  for (const id of ['chocolatebark/fruit/101', 'vegcarrot/fruit/2']) { const jobs = [], t = await layThing(itemOf(id), { grow: async j => { jobs.push(j.cuts); return cutJob(j) }, slice: 0.2, detail: 0.05, rng: () => 0.5 }); await t.pair(0); await t.pair(1); const told = readCut(id, cutText({ item: id, axis: t.axis, at: t.places.map(t.told) })); assert.equal(told.at.length, t.places.length); for (const i of [0, 1]) planesOf(told, i).forEach((p, k) => p.forEach((v, c) => near(v, jobs[2 + 2 * i][k][c], 6e-6, `${id} slice ${i}`))); t.dispose() }
+  for (const bad of ['', 'y', 'q.12', 'y.12.13', 'y.a', 'xy.12', 'y..4', null, 'y.' + Array.from({ length: 15 }, (_, i) => 99 - i).join('.')]) assert.equal(readCut('a', bad), null, String(bad)); assert.deepEqual(readCut('a', 'x.20.-30.c'), { item: 'a', axis: 'x', at: [0.0002, -0.0003], curl: true })
+})
+test('a hand may put the cut where it likes, and the slices follow it', async () => {
+  const { itemOf } = await import('../src/pantry/index.js'), { cutJob } = await import('../src/parts/harvest-call.js'), { layThing } = await import('../src/three/knife-thing.js'), { evenness } = await import('../src/knife/slices.js')
+  const t = await layThing(itemOf('vegcarrot/fruit/2'), { grow: async j => cutJob(j), slice: 0.2, detail: 0.05, rng: () => 0.5 }), first = t.places[0]; await t.pair(1); t.move(1, first - 0.37); assert.equal(t.places[0], first); near(t.ends[1] - t.places[1], 0.37, 1e-9); assert.equal(t.places.length, t.ends.length); for (let i = 1; i < t.places.length; i++) { assert.equal(t.ends[i], t.places[i - 1]); assert.ok(t.places[i] < t.places[i - 1]) } assert.ok(t.least < 0 && t.least > -t.half)
+  const p = await t.pair(1); near(p.slice.left, t.places[1], 0.05); near(p.rest.right, t.places[1], 0.05) /* a hair may stand over the cut */; t.dispose()
+  assert.equal(evenness([0.2, 0.2]), null); assert.equal(evenness([0.2, 0.2, 0.2]), 100); const a = evenness([0.2, 0.22, 0.19]), b = evenness([0.2, 0.3, 0.1]); assert.ok(a > 80 && a < 100 && b < 40, `${a} ${b}`)
+})

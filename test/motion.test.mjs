@@ -123,7 +123,7 @@ test('four-dimensional heads stay on their stalks while they turn, breathe, beat
 
 test('only the four-dimensional families carry the hyper gene', () => {
   assert.equal(CALM.hyper, 0)
-  for (const f of FAMILIES.values()) if (f.id !== 'elsample') assert.equal(!!f.genes.hyper, HYPER.includes(f.id), f.id) // elsample shows every element, one of them folded in four dimensions
+  for (const f of FAMILIES.values()) if (f.id !== 'elsample' && !f.was) assert.equal(!!f.genes.hyper, HYPER.includes(f.id), f.id) // a drawing that became a family may fold (carry() in src/parts/remake-h-kit.js); elsample shows every element, one of them folded in four dimensions
   for (let s = 0; s < 40; s++) { const g = resolve({ seed: s }); if (!HYPER.includes(g.family) && !(g.edition === 2 && REMADE.get(g.family)?.genes?.hyper)) assert.equal(g.genes.hyper, undefined, g.family) } // second editions that fold are carried by it too (twice() in src/parts/remake-h-kit.js)
   for (const family of HYPER) { const g = resolve({ family, seed: 5 }).genes.hyper; assert.ok(g >= 0.25 && g <= 0.9, `${family} turns at ${g}`) }
 })

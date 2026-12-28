@@ -39,6 +39,7 @@ import { bitsOf } from './larder-skins.js'
 import { RINDS } from './larder-stuff.js'
 import { ball, DWELLERS } from './larder-things.js'
 import { buildLarder, fruitOf as solidOf, LARDER, lay, PIECES, serve, sliceFruit } from './larder.js'
+import { rootOf } from '../families/editions.js'
 export { bearsOf, bestCut, WHATS }
 
 const { abs, sin, cos, min, max, floor, round, PI, hypot, sqrt } = Math, bell = x => Math.exp(-x * x)
@@ -104,7 +105,7 @@ export function fruitOf(genome, { organ = null, data = null, seeds = null } = {}
 }
 const HOLDS = { drupe: 'one', kernel: 'one', grains: 'one', locules: 'many', chambers: 'many', scales: 'many', roe: 'many', cob: 'many', rays: 'outside' }
 const round3 = p => p.map(v => +v.toFixed(5)), ORGAN = { head: ['capsule', 'Head', 'seed head'], pod: ['spores', 'Pod', 'pod'], root: ['tuber', 'Root', 'vegetable'], crystal: ['crystal', 'Crystal', 'crystals'], growth: ['bud', 'Bud', 'cuttings'], leaf: ['bud', 'Leaf', 'cuttings'] }
-const dialKind = g => { const n = Number(g.genes.fruitKind) || 0; return n < 0.5 ? new Rng(`grow:${g.family}:${g.seed}`).fork('fruit:kind').pick(FRUIT_KINDS) : FRUIT_KINDS[clamp(round(n) - 1, 0, FRUIT_KINDS.length - 1)] }
+const dialKind = g => { const n = Number(g.genes.fruitKind) || 0; return n < 0.5 ? new Rng(`grow:${rootOf(g.family)}:${g.seed}`).fork('fruit:kind').pick(FRUIT_KINDS) : FRUIT_KINDS[clamp(round(n) - 1, 0, FRUIT_KINDS.length - 1)] }
 /** The Fruit dial's 28 kinds: [what, inside, noun, group]. */
 const DIAL = Object.fromEntries(Object.entries({ berry: 'berry/locules', drupe: 'drupe/drupe', pome: 'pome/pips', citrus: 'citrus/prism', pod: 'pod/peas', nut: 'nut/kernel', cone: 'cone/scales', aggregate: 'berry/rays', multiple: 'cone/scales', gourd: 'melon/locules', capsule: 'capsule/chambers', trunk: 'melon/roe', banana: 'horn/rays', pineapple: 'cone/scales', apple: 'pome/pips', pear: 'pome/pips', cherry: 'drupe/drupe', mango: 'drupe/drupe', grape: 'berry/roe', strawberry: 'berry/rays', coconut: 'coconut/kernel', dragonfruit: 'dragon/galaxy', durian: 'dragon/comb', pomegranate: 'hip/comb', fig: 'fig/roe', starfruit: 'star/pips', avocado: 'drupe/drupe', chilli: 'horn/locules' }).map(([k, v]) => { const [w, i] = v.split('/'); return [k, [w, i, k === 'multiple' || k === 'pineapple' || k === 'banana' || k === 'chilli' ? 'Fruit' : WHATS[w][0], k === 'multiple' || k === 'pineapple' ? 'fruit' : WHATS[w][1]]] }))
 

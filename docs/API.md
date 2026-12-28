@@ -217,7 +217,7 @@ Which elements a planet's ground, star, weight and heat make common: `[{ element
 
 ## Second editions
 
-Some families have been drawn again. They keep their id, their name and their first drawing: the new one grows unless a genome asks for the old with `edition: 1`, which grows the plant it always was, byte for byte.
+Some families have been drawn again, and the old drawing was plainly the poorer. They keep their id, their name and their first drawing: the new one grows unless a genome asks for the old with `edition: 1`, which grows the plant it always was, byte for byte.
 
 ```js
 grow({ family: 'caltrop', seed: 8 })               // the second drawing, with dials of its own
@@ -229,7 +229,23 @@ grow({ family: 'caltrop', seed: 8, edition: 1 })   // the first
 - `remake(id, { build, genes, ... })`: gives a family a second edition. It takes the keys of `defineFamily()`; `genes` takes the place of the old ones, everything else is laid over the first edition.
 - `EDITION.now`: 2, the edition of a genome that names none. Set it to 1 at the start of a program to keep every plant as it was first drawn.
 
-`edition` stays in the genome through JSON, share links, seed codes, `evolve`, `vary` and `cross`. Hybrids and body plans still use first editions. `edition: 2` does nothing on a family that has only one.
+`edition` stays in the genome through JSON, share links, seed codes, `evolve`, `vary` and `cross`. Hybrids and body plans still use first editions.
+
+### Drawings that became families
+
+Many new drawings turned out to be another plant, and no better or worse than the old one. Those are families of their own, with a name that says what they are, and the plant they were first drawn on grows under its own name as it always did.
+
+```js
+grow({ family: 'spiralrose', seed: 8 })               // the rose
+grow({ family: 'screwsheet', seed: 8 })               // the sheet that winds round a line, first drawn on it
+grow({ family: 'spiralrose', seed: 8, edition: 2 })   // a genome saved while the sheet stood in its place: the sheet, to the bit
+```
+
+- `apart(from, id, { name, nouns, habitat, echo, about, build, genes, ... })`: defines such a family. The same seed keeps the colours and the height it has in `from`, and no bare seed or world lands on it (`late`).
+- `heirs()`: a Map of old id to the family that now grows what `edition: 2` of it grew. `resolve()` follows it, so the genome that comes back names the new family.
+- `rootOf(id)`: the id a family's seeds are dealt under, its own or that of `from`.
+
+`edition: 2` does nothing on a family that has only one drawing and no heir.
 
 ## Growing
 

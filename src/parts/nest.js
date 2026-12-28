@@ -19,6 +19,7 @@ import { ROOTS } from './roots.js'
 import { graftCollar, seal, shiftPal, stickToVertex, unifyStem, UP } from './structures-util.js'
 import './colony.js'
 import '../families/structures.js'
+import { rootOf } from '../families/editions.js'
 
 Object.assign(GENES, {
   nestDepth: [0, 3, 0, 'Nest depth', 'structure'],
@@ -41,7 +42,7 @@ const EPIPHYTE_POOLS = {
 // =================================================================================================
 
 function makeSubContext(parentCtx, genome, family, detail, mesh) {
-  const base = new Rng(`sub:${genome.family}:${genome.seed}`)
+  const base = new Rng(`sub:${rootOf(genome.family)}:${genome.seed}`)
   const pal = parentCtx._subPal ?? paint(typeof genome.palette === 'string' ? PALETTES[genome.palette] : genome.palette, genome.hue)
   const H = genome.height, memo = new Map()
   const ctx = {

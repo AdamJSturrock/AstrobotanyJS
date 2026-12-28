@@ -6,6 +6,7 @@ import { noise } from '../core/noise.js'
 import { PROFILES, surface, tube, turned } from '../core/shapes.js'
 import { ROLE, rootless } from '../motion.js'
 import { sendOff, wayOf } from '../core/foldpath.js'
+import { later } from '../families/editions.js'
 
 Object.assign(GENES, {
   stage: [0, 1, 0.4, 'Life stage', 'stage'],
@@ -282,7 +283,7 @@ function addFallingLeaves(ctx, m, fall) {
 /** Strip leaves, snap outer branches cleanly, droop & wither heads, crack and bleach skin, kill glow. */
 function applyDeath(ctx, m, old, dead, relic) {
   const rng = ctx.fork('death').rng, H = ctx.height, P = m.posA, N = m.norA, I = m.inkA, G = m.glowA, S = m.skinA, B = m.bindA, R = m.rootA
-  let removed = false; const adrift = ctx.genome.edition === 2 && rootless(ctx.g) // first editions stay as they were
+  let removed = false; const adrift = later(ctx.genome) && rootless(ctx.g) // first editions stay as they were
   // 1. Strip foliage (veil leaf components). Leafy-only plants shrivel instead of vanishing completely.
   if (dead > 0.22 && m.veil.length >= 3) {
     const n = m.n, hasWood = m.solid.length >= m.veil.length * 0.25
@@ -606,7 +607,7 @@ function applyFallen(ctx, m, fallen) {
   sealSolid(m, tRoots, mud)
   m.markRole(fromRoots, ROLE.STEM)
   // A second edition is one body before it goes over, so that it is the body that comes to lie on the ground; lying down it is low, and its joints could not be judged by its height.
-  if (ctx.genome.edition === 2) { pruneDisconnected(m, true, ctx.height); compactMesh(m) }
+  if (later(ctx.genome)) { pruneDisconnected(m, true, ctx.height); compactMesh(m) }
   if (fallen > 0.05) m.rootMeta = [] // uprooted dead roots rotate solidly as part of the log
   const P = m.posA, N = m.norA, R = m.rootA, B = m.bindA
 
@@ -649,7 +650,7 @@ function applyFallen(ctx, m, fallen) {
     P[i * 3 + 1] += liftY
     R[i * 7 + 1] += liftY
   }
-  if (ctx.genome.edition !== 2) { pruneDisconnected(m); compactMesh(m) }
+  if (!later(ctx.genome)) { pruneDisconnected(m); compactMesh(m) }
 }
 
 /** Run life-stage, death, relic decay, fallen topple, and GPU leaf-fall pool before m.finish(). */
