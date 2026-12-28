@@ -53,3 +53,17 @@ test('a keyboard does not turn the phone on its side: the page and its styles ag
   for (const [w, h] of [[568, 320], [740, 360], [915, 412], [844, 390]]) assert.ok(at(w, h), `${w} by ${h} is a phone on its side`)
   for (const [w, h] of [[360, 290], [360, 330], [412, 380], [430, 310], [600, 420], [360, 740], [820, 1180]]) assert.ok(!at(w, h), `${w} by ${h} is an upright one`)
 })
+
+test('publishing keeps what pages opened earlier still ask for: the last builds, and no more', async t => {
+  const { execFileSync: run } = await import('node:child_process'), { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } = await import('node:fs'), { join } = await import('node:path'), { tmpdir } = await import('node:os')
+  const sh = readFileSync(new URL('../tools/publish-site.sh', import.meta.url), 'utf8'), part = sh.slice(sh.indexOf('old=$(git log'), sh.indexOf('if git diff --cached')), dir = mkdtempSync(join(tmpdir(), 'pub-')), w = join(dir, 'w'), site = join(dir, 'site'); t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(w); const git = (...a) => run('git', ['-C', w, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a]); git('init', '-q')
+  writeFileSync(join(w, 'x'), ''); git('add', '-A'); git('commit', '-qm', 'start'); const name = i => `share-${String(i).padStart(8, 'A')}.js`
+  for (let i = 1; i <= 11; i++) {
+    rmSync(site, { recursive: true, force: true }); mkdirSync(join(site, `studio/grow-${i}`), { recursive: true }); for (const f of ['main.js', name(i), `grow-${i}/core.js`]) writeFileSync(join(site, 'studio', f), `// ${i}`)
+    run('bash', ['-ec', part], { cwd: w, env: { ...process.env, site } }); git('commit', '-qm', `Site ${i}`)
+  }
+  const has = f => existsSync(join(w, 'studio', f)); assert.equal(readFileSync(join(w, 'studio/main.js'), 'utf8'), '// 11')
+  for (let i = 3; i <= 11; i++) assert.ok(has(name(i)) && has(`grow-${i}/core.js`), `build ${i} is still served`)
+  for (const i of [1, 2]) assert.ok(!has(name(i)) && !has(`grow-${i}/core.js`), `build ${i} is gone`)
+})
