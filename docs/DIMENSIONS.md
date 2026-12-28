@@ -109,6 +109,40 @@ Dimensions beyond four are projected down to four when the plant grows. The live
 
 `dmmorel` is an ordinary 3D slice that is then turned like any other plant. `dmswell`, `dmfern` and `dmmeadow` show slices, so parts of them do hang in the air: that is the slice.
 
+## Shadows from 8 to 32 dimensions
+
+Some plants are grown on a body that is far too large to list. In 24 dimensions one may have millions of corners. They are worked out only as far as they are drawn, and exactly.
+
+**How it works.** Set up mirrors that all pass through one point and close up like a kaleidoscope. Put a point between them: its reflections are the corners of the body, and two reflections across one mirror are joined by an edge. In blocks of 3 to 16 directions two such kaleidoscopes are easy: type A swaps two coordinates, type B also flips their signs. Folding any point back between the mirrors is then only sorting its numbers. Seen along the right plane, where the directions stand fanned round a circle, a block repeats as often as it can.
+
+| Kind | What it grows on the body |
+| --- | --- |
+| `forose` Mirror roses | ribs on the edges, anthers on the corners |
+| `folantern` Fold lanterns | closed walks as the hoops of a fruit, the front above and the back below |
+| `fofan` Facet fans | the whole circle drawn together into a sea fan |
+| `fomandala` Mandala roots | a root that walks along the edges and comes home |
+| `fotree` Nested trees | the crown is the body: open shells inside each other round a lit core, on a trunk split the same way |
+| `fodrift` Drift lattices | a floating cage, two shells of one body |
+| `fovine` Linkvines | a chain of small bodies, each passed through the next |
+| `fomat` Lace mats | leaf panes between the closed walks, flat on the ground |
+| `foarch` Walking arches | the walks wound over a bow of wood, 5 to 9 m |
+| `fostar` Edge stars | arms of a basket star that fork at the corners |
+
+Each has a dial `dims` (8 to 32, in fours), and six ways of growing that take turns by seed. The [example page](../examples/dimensions.html) shows the bare bodies under "8 to 32": choose a number, press *Invent another*, hold *Hold front view* to see one where it is most regular, and grow a plant from the same number.
+
+```js
+const { foldShape, foldTurned, foldLoops } = await loadDimensions()
+const s = foldShape({ seed: 7, dims: 24 })   // plain data, the same every time
+s.points                  // [x, y, z, w] each; the rim at distance 1 in x and y, z and w in the next plane
+s.edges                   // [a, b, kind]: true edges; kind says which mirror they cross
+s.rings; s.spokes; s.faces // closed walks (the rim first), walks between them, flat sides
+s.fold; s.whole           // how often the front view repeats; { corners, edges } of the whole body, as text
+foldTurned(s, 0.8)        // the corners in our space after a turn through the hidden directions
+foldLoops(s)              // walks round the middle that never cross: hoops, rings, lace
+```
+
+`corners` (260), `edges` (420), `faces` (48) and `rings` (3) are the most it returns. `blocks: [{ type: 'A', n: 12 }, { type: 'B', n: 6 }]` chooses the body yourself. In three.js, `createFold({ seed, dims })` is the bare body as a group with `.turn(angle)`. All of this is written from the published mathematics of reflection groups (Coxeter) and of building bodies from one point (Wythoff). It contains no learned weights.
+
 ## The mathematics by itself
 
 `const D = await loadDimensions()` from `astrobotanyjs` brings the library of `src/dim/`. It has no three.js in it.
