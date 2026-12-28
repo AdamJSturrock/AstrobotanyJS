@@ -11,9 +11,10 @@ The first release.
 - **Pantry**: a picture of a thing from all 1,197 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
 - **Fly through the gorge and the reef**: a flight that finds its own way under the arches; touch to take over and fly where you like, or walk. Try `/gorge/`.
+- **Cook with the very slices you cut**: "Cook with it" on `/cut/` takes your slices to the kitchen, where they fall onto the plate one by one.
 - **The slow knife cuts real things**: anything of the pantry lies on the board in its own shape and is cut with its own inside. 21 foods and 11 other feels; honey strings, sherbet breaks, crystals ring. Try `/cut/`.
 - **A gorge and a reef that phones can carry**: detail follows distance, moss is laid in handfuls, and what the rock hides is not drawn. The page fetches only the plants it needs.
-- **Plants that stood still now move**: 143 families have a movement of their own in calm air: a swallow climbs a vine, a glass coil winds and lets go, rings lift one after another. Shading follows the movement, and far copies move too.
+- **Plants that stood still now move**: 140 families have a movement of their own in calm air: a swallow climbs a vine, a glass coil winds and lets go, rings lift one after another. Shading follows the movement, and far copies move too.
 - **A governor for frame rate**: `createGovernor` watches real frame times and steps the picture down, and carefully up again. The worlds, the gorge and the reef use it; add `?stats` to see it work.
 - **Ground underfoot in the worlds**: up to five real ground textures near you, blended by slope and damp, plants and stones in clusters, and shade where things meet the ground.
 - **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.
@@ -30,7 +31,7 @@ The first release.
 - **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
 - **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
-- **Second editions**: the 195 plainest plants drawn again. These 195 names now grow a different plant from the same seed; `edition: 1` grows the old one.
+- **Second editions**: the 211 plainest plants drawn again. These 211 names now grow a different plant from the same seed; `edition: 1` grows the old one.
 - **Stones in many shapes**: each of the 37 kinds has seven or eight habits, 15 crystal materials and 28 mineral palettes. Seeds other than 101 now grow a different stone.
 - **Tests in half the time**: the same suite on more machines at once.
 - **Effects on WebGPU**: a layer made before its plants no longer stops the page.
