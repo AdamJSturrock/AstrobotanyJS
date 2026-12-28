@@ -35,11 +35,11 @@ export function gemMaterial(growing = false) {
   const m = plantMaterial('solid', growing), lite = FINE.quality === 'lite', map = detailTexture()
   for (const k of ['thicknessColorNode', 'thicknessDistortionNode', 'thicknessAmbientNode', 'thicknessAttenuationNode', 'thicknessPowerNode', 'thicknessScaleNode']) m[k] = null
   m.side = THREE.FrontSide
-  const A = attribute('gem', 'vec4'), B = attribute('gem2', 'vec4'), ink = attribute('ink', 'vec4'), glow = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), tip = uniform(new THREE.Vector3(1, 1, 1)).onObjectUpdate((f, self) => { const v = factsOf(f)?.stone?.tip; if (v) self.value.fromArray(v) }), IN = four('inA'), IB = four('inB')
+  const A = attribute('gem', 'vec4'), B = attribute('gem2', 'vec4'), ink = attribute('ink', 'vec4').clamp(0, 1), glow = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), tip = uniform(new THREE.Vector3(1, 1, 1)).onObjectUpdate((f, self) => { const v = factsOf(f)?.stone?.tip; if (v) self.value.fromArray(v) }), IN = four('inA'), IB = four('inB')
   // The colour is asked for first; what it finds on the way is kept for the normal, the gloss and the light.
   const kN = property('vec3', 'gemNormal'), kL = property('vec3', 'gemLight'), kR = property('float', 'gemRough')
   m.colorNode = Fn(() => {
-    const P = A.xyz.mul(LONG).toVar(), rim = A.w, code = B.w.abs().sub(0.25), six = code.greaterThan(0.45), own = code.sub(six.select(0.5, 0)).div(0.24).toVar(), both = B.w.lessThan(0), hx = B.x.mul(WIDE), hz = B.y.mul(WIDE), top = B.z.mul(LONG).toVar()
+    const P = A.xyz.mul(LONG).toVar(), rim = A.w.clamp(0, 1).toVar(), code = B.w.abs().sub(0.25), six = code.greaterThan(0.45), own = code.sub(six.select(0.5, 0)).div(0.24).toVar(), both = B.w.lessThan(0), hx = B.x.mul(WIDE), hz = B.y.mul(WIDE), top = B.z.mul(LONG).toVar()
     // The crystal's own space from how it lies on the screen: one step along the facet here is one step along it there.
     const X1 = dFdx(positionView).toVar(), X2 = dFdy(positionView).toVar(), P1 = dFdx(P).toVar(), P2 = dFdy(P).toVar(), g = cross(X1, X2).toVar(), s = sign(g.dot(positionViewDirection)), N = g.div(g.length().max(1e-20)).mul(s).toVar(), q = cross(P1, P2), n = q.div(q.length().max(1e-20)).mul(s).toVar()
     const T = X1.div(X1.length().max(1e-20)).toVar(), S = cross(N, T).toVar(), t = P1.div(P1.length().max(1e-20)).toVar(), b = cross(n, t).toVar(), into = v => t.mul(v.dot(T)).add(b.mul(v.dot(S))).add(n.mul(v.dot(N))), out = v => T.mul(v.dot(t)).add(S.mul(v.dot(b))).add(N.mul(v.dot(n)))
@@ -52,8 +52,8 @@ export function gemMaterial(growing = false) {
     const ring = P.xz.length().mul(5).add(P.y.mul(1.7)).add(rows.mul(2)), steps = smoothstep(0.42, 0.5, ring.fract()).sub(0.5).mul(smoothstep(0.35, 0.1, px.mul(6))).mul(wall.oneMinus())
     const spot = texture(map, face.mul(0.42).add(id)), pit = smoothstep(0.8, 0.95, spot.w).mul(0.35), matt = smoothstep(0.65, 0.2, IB.w), tilt = side.mul(0.085).mul(matt.mul(0.8).add(0.2)).toVar(), wob = spot.x.sub(0.5).mul(0.1)
     const nl = n.add(vec3(0, 1, 0).mul(tilt)).add(t.mul(wob.add(steps.mul(0.1)))).add(b.mul(spot.y.sub(0.5).mul(0.06).add(pit.mul(0.25)))).normalize().toVar()
-    // The rim of a facet is ground round: it leans towards the next facet, and catches the light as a line.
-    const e1 = dFdx(rim), e2 = dFdy(rim), lean = T.mul(e1.div(X1.length().max(1e-20))).add(S.mul(e2.sub(e1.mul(X2.dot(T).div(X1.length().max(1e-20)))).div(X2.dot(S).abs().max(1e-20)).mul(sign(X2.dot(S))))).toVar(), edge = smoothstep(0.25, 1, rim).toVar()
+    // The rim of a facet is ground round: it leans towards the next facet, and catches the light as a line. Thinner than a pixel it would only sparkle, so there it stays flat.
+    const e1 = dFdx(A.w).toVar(), e2 = dFdy(A.w).toVar(), lean = T.mul(e1.div(X1.length().max(1e-20))).add(S.mul(e2.sub(e1.mul(X2.dot(T).div(X1.length().max(1e-20)))).div(X2.dot(S).abs().max(1e-20)).mul(sign(X2.dot(S))))).toVar(), edge = smoothstep(0.25, 1, rim).mul(smoothstep(0.9, 0.35, e1.abs().add(e2.abs()))).toVar()
     const nv = out(nl).add(lean.div(lean.length().max(1e-6)).mul(edge).mul(0.55)).normalize().toVar()
 
     // ---- Into it.
@@ -91,7 +91,7 @@ export function gemMaterial(growing = false) {
     const milk = float(1).sub(skin.x.mul(1.05).min(1)).mul(0.45).add(IN.y.mul(deep.mul(-0.9).exp().oneMinus().mul(0.75).add(0.25))).add(cloud.mul(IN.y.mul(0.5).add(0.1))).saturate().toVar(); c.assign(mix(c, base.mul(cloud.mul(0.35).add(0.82)).add(flat.mul(0.05)), milk))
     // Shimmer: sheets a wave apart, their colour from the angle.
     const play = out(D).dot(V).add(s1.x.mul(0.6)).add(own).add(s2.x.mul(0.5)), rainbow = vec3(play.mul(9).cos(), play.mul(9).add(2.1).cos(), play.mul(9).add(4.2).cos()).mul(0.5).add(0.5); c.assign(mix(c, rainbow.mul(rainbow).mul(0.95).add(base.mul(0.3)), IB.z.mul(smoothstep(0.36, 0.66, s1.y.mul(0.5).add(s2.x.mul(0.6)))).mul(0.6)))
-    c.addAssign(flat.mul(0.55).add(0.4).mul(smoothstep(0.55, 1, rim).pow(2)).mul(spot.x.mul(0.5).add(0.2))); c.mulAssign(steps.mul(0.12).add(1)).mulAssign(side.mul(0.07).mul(matt).add(1)).mulAssign(pit.mul(-0.35).add(1))
+    c.addAssign(flat.mul(0.55).add(0.4).mul(smoothstep(0.55, 1, rim).pow(2)).mul(smoothstep(0.9, 0.35, e1.abs().add(e2.abs())).mul(0.6).add(0.4)).mul(spot.x.mul(0.5).add(0.2))); c.mulAssign(steps.mul(0.12).add(1)).mulAssign(side.mul(0.07).mul(matt).add(1)).mulAssign(pit.mul(-0.35).add(1))
     // Its own light sits in the middle of it, seen past the facets.
     const core = D.xz.length().max(1e-3), miss = O.x.mul(D.z).sub(O.z.mul(D.x)).abs().div(core).div(wide), heart = miss.mul(miss).mul(-3.2).exp().mul(1.5).add(0.25), lamp = glow.xyz.mul(glow.xyz).mul(glow.w).mul(heart).mul(cloud.mul(0.6).add(0.7)).add(glow.xyz.mul(glow.xyz).mul(ghosts).mul(glow.w).mul(0.9))
     kN.assign(nv); kL.assign(lamp); kR.assign(IB.w.add(spot.x.sub(0.5).mul(0.05)).add(pit.mul(0.15)).add(milk.mul(0.06)).clamp(0.03, 1))
