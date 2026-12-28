@@ -43,7 +43,7 @@ const lights = dishLight(scene, renderer, mesh.scheme)    // light, room and tab
 - `dishParts(mesh)`: the parts as meshes of their own.
 - `mesh.vesselData`: the vessel on its own, `mesh.vapour`: where it steams, `mesh.pools`: where broth stands.
 
-`src/kitchen/worker.js` cooks off the main thread, as the page does. A dish takes about one to seven seconds of work, by its form and detail.
+`src/kitchen/worker.js` cooks off the main thread. The page's own worker, `examples/kitchen/cook.js`, does the same but fetches only the plants of the dish on the built site. A dish takes about one to seven seconds of work, by its form and detail.
 
 ## Limits
 
