@@ -268,6 +268,9 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
     // Footsteps are felt through the foot, by plants that sense far.
     const gain = ss(0.5, 0.75, sense), feet = Fn(() => { const sum = float(0).toVar(); If(gain.greaterThan(0), () => { Loop(STEPS, ({ i }) => { const s = steps.element(i), S = local(vec3(s.x, 0, s.y)); sum.assign(sum.max(s.w.mul(ss(R.mul(1.6), R.mul(0.4), S.xz.length())).mul(flinchNode(world.time.sub(s.z).sub(wave.mul(bind.x)), float(0))))) }) }); return sum.mul(gain) })
     const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
+    // Named here, outside every branch: three.js sets a variable up again in each scope that meets it first, and would undo the turns below.
+    // An InstancedMesh's normals come turned already; they go back to the plant's own frame, where leaves fold and skins bend, until the end.
+    normalLocal.assign(M ? normalGeometry : normalLocal)
     const p = positionLocal.toVar(), acts = play?.vertex(hyper, box, height) // what this plant is doing now, and how grown this vertex's organ is
     live.assign(vec4(0, 0, 1, packed ? copy.phase : 0)) // a copy's own time rides in the free fourth place
     // Animated falling leaves: detach from canopy pivot, spiral/tumble/flutter down to litter, settle and fade, then loop.
@@ -333,15 +336,15 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))))
       }
       stirNode(own4, { at: p, rest: positionGeometry, pivot, part, height, much: aliveAmt.mul(effAge), now,
-        normal: bend => normalLocal.assign(normalLocal.sub(M && !copy ? transformNormal(bend, M).mul(bend.length()) : bend).normalize()) })
+        normal: bend => normalLocal.assign(normalLocal.sub(bend).normalize()) })
     })
     wobbleNode(wear, { at: p, height, alive: aliveAmt, now, T: local(world.touch.xyz), strength: touchy ? world.touch.w : float(0), times: world.touchTime, clock: world.time, reach: R })
     if (four) { const n4 = normalLocal.toVar(); w4.assign(four.warp(p, n4, effAge)); normalLocal.assign(n4) }
     If(moving.greaterThan(0), () => { p.assign(carryNode(p, skin.w, hover, roam, roll, spin, plantVector('centre'), plant('radius', 1), plant('own', 0), now)) })
     if (acts) acts.warp(p)
     if (!M) return p
-    // Only now the copy's turn, size and place. An InstancedMesh's normals three.js has already turned; a field's are turned here.
-    if (copy) normalLocal.assign(transformNormal(normalLocal, M))
+    // Only now the copy's turn, size and place. Lengths squared: what is stretched one way has its normals leaning the other.
+    const size = k => { const c = M.element(k).xyz; return c.dot(c).max(1e-12) }; normalLocal.assign(copy ? transformNormal(normalLocal, M) : M.mul(vec4(normalLocal.div(vec3(size(0), size(1), size(2))), 0)).xyz.normalize())
     return M.mul(vec4(p, 1)).xyz
   })()
 
