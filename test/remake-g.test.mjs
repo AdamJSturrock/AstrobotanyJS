@@ -30,7 +30,7 @@ function insideOut(m) {
 
 test('all twenty-three have a second edition; the first is byte for byte what it was; either may be the default', () => {
   const was = EDITION.now; for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof drawn(id)?.build, 'function', id); if (process.version.startsWith('v22.')) assert.equal(print(grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 })), WAS[id], id) }
-  try { for (const now of [1, 2]) { EDITION.now = now; assert.equal(resolve({ family: 'cytospire', seed: 3 }).edition ?? 1, now) } } finally { EDITION.now = was }
+  try { for (const now of [1, 2]) { EDITION.now = now; assert.equal(resolve({ family: 'phyfresnel', seed: 3 }).edition ?? 1, now) } } finally { EDITION.now = was }
   for (const id of ['linkwreath', 'phygyroid']) { const g = resolve({ family: id, seed: 12, edition: 2 }); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.equal(print(grow(g, { detail: 0.15 })), print(grow(g, { detail: 0.15 }))) }
 })
 test('sound and right side out, above the ground', () => { const bad = []; each((family, seed) => { const m = grow({ family, seed, edition: 2 }, { detail: 0.4 }), n = insideOut(m); bad.push(...inspect(m).map(x => `${family} ${seed}: ${x}`)); if (n) bad.push(`${family} ${seed}: ${n} pieces inside out`) }); assert.deepEqual(bad, []) })

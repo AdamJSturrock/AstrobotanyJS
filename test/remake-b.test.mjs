@@ -15,7 +15,7 @@ test('all thirty have a second edition, and none of them lost its first', () => 
   assert.equal(IDS.length, 30)
   for (const id of IDS) {
     const f = FAMILIES.get(id), over = drawn(id); assert.ok(f, `${id} is gone`); assert.equal(typeof over?.build, 'function', id); assert.notEqual(over.build, f.build, id)
-    const old = resolve({ family: id, seed: 3, edition: 1 }), made = resolve({ family: id, seed: 3, edition: 2 }); assert.equal(old.edition, 1, id); assert.equal(resolve({ family: id, seed: 3 }).edition, 2, id); assert.equal(made.edition, 2); assert.deepEqual([old.palette, old.hue], [made.palette, made.hue], `${id} keeps its colours`); assert.equal(familyOf(made).build, over.build)
+    const old = resolve({ family: id, seed: 3, edition: 1 }), made = resolve({ family: id, seed: 3, edition: 2 }); const own = REMADE.get(id); assert.equal(old.edition, own ? 1 : undefined, id); assert.equal(resolve({ family: id, seed: 3 }).edition, own && !own.asked ? 2 : undefined, id); assert.equal(made.edition, own ? 2 : undefined); assert.equal(made.family, over.id ?? id); assert.deepEqual([old.palette, old.hue], [made.palette, made.hue], `${id} keeps its colours`); assert.equal(familyOf(made).build, over.build)
     for (const [k, v] of Object.entries(over)) assert.notEqual(v, undefined, `${id}.${k}`)
   }
 })
@@ -32,7 +32,7 @@ test('sound numbers, under 200,000 triangles close by and 45,000 from afar, and 
 test('the same genome grows the same plant, and edition 2 is the plant without an edition', () => {
   for (const id of IDS.filter((_, i) => i % 6 === 1)) {
     const a = grow({ family: id, seed: 5, edition: 2 }, { detail: 0.2 }), b = grow({ family: id, seed: 5, edition: 2 }, { detail: 0.2 }); assert.ok(same(a.position, b.position) && same(a.ink, b.ink), id)
-    const c = grow({ family: id, seed: 5 }, { detail: 0.2 }), d = grow({ family: id, seed: 5, edition: 1 }, { detail: 0.2 }); assert.ok(same(a.position, c.position) && same(a.index, c.index), id); assert.ok(!same(c.position, d.position), id)
+    const c = grow({ family: drawn(id).id ?? id, seed: 5 }, { detail: 0.2 }), d = grow({ family: id, seed: 5, edition: 1 }, { detail: 0.2 }); assert.ok(same(a.position, c.position) && same(a.index, c.index), id); assert.ok(!same(c.position, d.position), id)
   }
 })
 

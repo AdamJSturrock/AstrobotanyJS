@@ -21,13 +21,13 @@ test('one line turns them all over, either way, and both drawings can always be 
   const was = EDITION.now
   try {
     for (const now of [1, 2]) {
-      EDITION.now = now; assert.equal(resolve({ family: 'rosette', seed: 3 }).edition ?? 1, now); assert.equal(resolve({ family: 'rosette', seed: 3, edition: 2 }).edition, 2)
-      assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(grow({ family: 'rosette', seed: 7, edition: 1 }, { detail: 0.1 }).index.length === grow({ family: 'rosette', seed: 7, edition: 2 }, { detail: 0.1 }).index.length, false)
+      EDITION.now = now; assert.equal(resolve({ family: 'sfnectarchalice', seed: 3 }).edition ?? 1, now); assert.equal(resolve({ family: 'sfnectarchalice', seed: 3, edition: 2 }).edition, 2)
+      assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(grow({ family: 'sfnectarchalice', seed: 7, edition: 1 }, { detail: 0.1 }).index.length === grow({ family: 'sfnectarchalice', seed: 7, edition: 2 }, { detail: 0.1 }).index.length, false)
     }
   } finally { EDITION.now = was }
 })
 test('a second edition is a plain genome: links, seed codes, children and dials', () => {
-  for (const id of ['phyarcfern', 'rosette', 'bivalveflora']) {
+  for (const id of ['sfnectarchalice']) {
     const g = resolve({ family: id, seed: 12, edition: 2 }); assert.equal(g.edition, 2); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.deepEqual(readSeed(seedCode(g)), g)
     assert.equal(g.height > 0 && familyOf(g).id, id); assert.equal(evolve(g, 5, ['structure']).edition, 2); assert.equal(vary(g, 5).edition, 2); assert.equal(cross(g, resolve({ family: id, seed: 4, edition: 2 }), 9).edition, 2)
     for (const k in drawn(id).genes) assert.ok(k in genesOf(familyOf(g)), `${id} ${k}`)

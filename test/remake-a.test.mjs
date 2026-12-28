@@ -19,11 +19,11 @@ test('with `edition: 1` the old plant grows, byte for byte', { skip: !process.ve
   for (const id of IDS) { const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(print(d), WAS[id], id) }
 })
 test('the new drawing is what grows, one line turns them all back, and the old ones can still be asked for', () => {
-  assert.equal(EDITION.now, 2); assert.equal(resolve({ family: 'caltrop', seed: 3 }).edition, 2); assert.equal(resolve({ family: 'caltrop', seed: 3, edition: 1 }).edition, 1); assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(print(grow({ family: 'caltrop', seed: 7, edition: 1 }, { detail: 0.2 })), WAS.caltrop)
-  try { EDITION.now = 1; assert.ok(!('edition' in resolve({ family: 'caltrop', seed: 3 }))); assert.equal(resolve({ family: 'caltrop', seed: 3, edition: 2 }).edition, 2) } finally { EDITION.now = 2 }
+  assert.equal(EDITION.now, 2); assert.equal(resolve({ family: 'sporeplume', seed: 3 }).edition, 2); assert.equal(resolve({ family: 'sporeplume', seed: 3, edition: 1 }).edition, 1); assert.ok(!('edition' in resolve({ family: 'spruce', seed: 3, edition: 2 }))); assert.equal(print(grow({ family: 'sporeplume', seed: 7, edition: 1 }, { detail: 0.2 })), WAS.sporeplume)
+  try { EDITION.now = 1; assert.ok(!('edition' in resolve({ family: 'sporeplume', seed: 3 }))); assert.equal(resolve({ family: 'sporeplume', seed: 3, edition: 2 }).edition, 2) } finally { EDITION.now = 2 }
 })
 test('a second edition is a plain genome: links, seed codes, children and dials', () => {
-  for (const id of ['cosmonolith', 'spicesaffron', 'diatomwheel']) {
+  for (const id of ['sporeshell', 'spicesaffron', 'diatomwheel']) {
     const g = resolve({ family: id, seed: 12, edition: 2 }); assert.equal(g.edition, 2); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.deepEqual(readSeed(seedCode(g)), g)
     assert.equal(g.height > 0 && familyOf(g).id, id); assert.equal(evolve(g, 5, ['structure']).edition, 2); assert.equal(vary(g, 5).edition, 2); assert.equal(cross(g, resolve({ family: id, seed: 4, edition: 2 }), 9).edition, 2)
     for (const k in drawn(id).genes) assert.ok(k in genesOf(familyOf(g)), `${id} ${k}`)
