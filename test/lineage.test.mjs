@@ -14,8 +14,8 @@ test('cross and splice give what they gave before breeding was added', () => {
   const got = [cross(a, b, 3), splice(a, b, 3), splice('oak', 'puffbush', 4, { mode: 'graft' }), splice('kelp', 'briarrose', 7, { mode: 'graft', slots: { skeleton: 'b', stem: 'b', covering: 'a', organ: 'a', growth: 'a', roots: 'b' } })].map(g => [sha(JSON.stringify(g)), sha(grow(g, { detail: 0.3 }).position)].join(':'))
   assert.deepEqual(got, GOLDEN)
 })
-// The first two have a gillcap for a parent, which was drawn again: they changed with it on 28 December 2026, and only they.
-const GOLDEN = ['267cf60b0f91baa8:6593e33e000285f4', '4d42c458dc484680:44f24e5da27343bb', 'c2813f2d1da5f691:fc066484c76b7c15', 'e2d89b2b039a7446:6126ba002c687bc2']
+// The first two have a gillcap for a parent and the last a briarrose, which were drawn again: they changed with them on 28 December 2026, and only they.
+const GOLDEN = ['267cf60b0f91baa8:6593e33e000285f4', '4d42c458dc484680:44f24e5da27343bb', 'c2813f2d1da5f691:fc066484c76b7c15', 'c95b7a06aa60e4b6:52b6a3c31c20ee04']
 
 test('children of two kinds carry both: one body, the other heads, and colours from each', () => {
   const l = createLineage({ seed: 4 })

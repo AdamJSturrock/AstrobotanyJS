@@ -25,7 +25,7 @@ export function landMaterial(air, { sets = false, plain = false } = {}) {
     const have = LAYERS.map(k => maps[k] ?? null), one = have.find(Boolean); if (!one || !sets) return; const { colour, normal, glow } = groundTextures(have.map(q => q ?? one), { anisotropy: plain ? 4 : 8 }); glow.dispose(); ink.value.dispose(); bump.value.dispose(); ink.value = colour; bump.value = normal
     have.forEach((q, i) => { on[i].value = q ? 1 : 0; if (!q) return; per[i].value = 1 / (q.metres ?? 4); rise[i].value = q.relief ?? 0.2; const o = [0, 0, 0]; let k = 0; for (let j = 0; j < q.colour.length; j += 68, k++) for (let c = 0; c < 3; c++) o[c] += lin(q.colour[j + c]); mean[i].value.set(...o.map(x => x / k)) }); m.memory = colour.image.data.length * 2 * 4 / 3; m.addEventListener('dispose', () => { colour.dispose(); normal.dispose() })
   }
-  const bare = new THREE.DataTexture(new Uint8Array(4), 1, 1); bare.needsUpdate = true; const foot = m.foot = { map: texture(bare), centre: uniform(new THREE.Vector2(1e6, 1e6)) }
+  const bare = new THREE.DataTexture(new Uint8Array(4), 1, 1); bare.needsUpdate = true; /* what the finest touches of the ground may cost, 0..1 */ const fine = m.fine = uniform(1), foot = m.foot = { map: texture(bare), centre: uniform(new THREE.Vector2(1e6, 1e6)) }
   const P = positionWorld, G = attribute('ground', 'vec4'), E = attribute('extra', 'vec4'), n = normalWorldGeometry
   // Two scales a turn apart, so the picture never lines up with itself; the far one also carries the colour of whole hillsides.
   const rough = property('float', 'landRough'), light = property('float', 'landLight'), facing = property('vec3', 'landFacing')
@@ -33,7 +33,7 @@ export function landMaterial(air, { sets = false, plain = false } = {}) {
     const near = cameraPosition.sub(P).length().toVar(), up = n.y.clamp(0, 1).toVar(), steep = smoothstep(0.86, 0.62, up).toVar(), turn = v => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8))), turned = turn(xz).toVar()
     const gx = P.dFdx().toVar(), gy = P.dFdy().toVar(), look = (t, q, dx, dy, k) => t.sample(q.div(k)).grad(dx.div(k), dy.div(k)), R = texture(relief)
     const a = texture(soft, xz.div(7.3)).toVar(), b = texture(soft, turned.div(61)).toVar(), wide = texture(soft, turned.yx.div(290)).x.toVar(), wx = n.x.abs().div(n.x.abs().add(n.z.abs()).max(0.001)).toVar()
-    const close = (sets ? smoothstep(plain ? 30 : 46, plain ? 13 : 22, near).mul(on[0]) : float(0)).toVar(), flat = vec4(0.5).toVar(), broad = vec4(0.5).toVar(), sideX = vec4(0.5).toVar(), sideZ = vec4(0.5).toVar()
+    const close = (sets ? smoothstep(fine.mul(0.4).add(0.6).mul(plain ? 30 : 46), fine.mul(0.4).add(0.6).mul(plain ? 13 : 22), near).mul(on[0]) : float(0)).toVar(), flat = vec4(0.5).toVar(), broad = vec4(0.5).toVar(), sideX = vec4(0.5).toVar(), sideZ = vec4(0.5).toVar()
     // Noise relief carries what the baked grounds do not: the distance, and cliffs.
     If(close.lessThan(0.99), () => { flat.assign(look(R, turned, turn(gx.xz), turn(gy.xz), 2.3)); broad.assign(look(R, xz, gx.xz, gy.xz, 13.7)) })
     If(steep.greaterThan(0.01), () => { const k = vec2(11.3, 15); sideX.assign(look(R, P.zy, gx.zy, gy.zy, k)); sideZ.assign(look(R, P.xy, gx.xy, gy.xy, k)) })
@@ -45,7 +45,7 @@ export function landMaterial(air, { sets = false, plain = false } = {}) {
     if (sets) If(close.greaterThan(0.01), () => {
       const q = get(ink, 0, xz, gx.xz, gy.xz).toVar(), t = get(bump, 0, xz, gx.xz, gy.xz).toVar(); grain.assign(share(q, 0)); tilt.assign(t.xy.mul(2).sub(1)); feel.assign(t.zw); h.assign(mix(h, q.w, close.mul(steep.oneMinus())))
       // Small things shade what lies behind them: two looks towards the sun through the heights.
-      If(near.lessThan(16), () => { for (const d of [0.03, 0.1]) dark.assign(dark.max(get(ink, 0, xz.add(sun.mul(d)), gx.xz, gy.xz).w.sub(q.w).mul(rise[0]).sub(d * 0.8).div(0.02 + d * 0.3).clamp())); dark.mulAssign(smoothstep(16, 9, near)) })
+      If(near.lessThan(fine.mul(16)), () => { for (const d of [0.03, 0.1]) dark.assign(dark.max(get(ink, 0, xz.add(sun.mul(d)), gx.xz, gy.xz).w.sub(q.w).mul(rise[0]).sub(d * 0.8).div(0.02 + d * 0.3).clamp())); dark.mulAssign(smoothstep(16, 9, near.div(fine.max(0.01)))) })
     })
     const crisp = close.mul(0.09).oneMinus().sub(0.84).toVar() // edges are soft far off and sharp at your feet
     const over = (w, k = 0.9, soften = 1) => smoothstep(crisp.mul(-soften).add(0.5), crisp.mul(soften).add(0.5), w.add(h.sub(0.5).mul(k)).add(b.y.sub(0.5).mul(0.35))).mul(smoothstep(0.02, 0.12, w))
@@ -74,7 +74,7 @@ export function landMaterial(air, { sets = false, plain = false } = {}) {
     ground.assign(mix(ground, rock, stone)); ground.assign(mix(ground, col(c.snow).mul(a.x.mul(0.12).add(0.9)), snow))
     const wet = E.x.max(u.wet.mul(smoothstep(0.75, 0.35, h).mul(0.55).add(0.35))).mul(snow.oneMinus()).toVar(); ground.mulAssign(mix(1, 0.52, wet)); ground.mulAssign(mix(0.5, 1, E.w))
     // Up close: grains finer than the baked pictures, at two sizes, one for a stride away and one for a hand.
-    const hand = smoothstep(11, 3, near).mul(steep.oneMinus()).toVar(), speck = vec2(0).toVar(); if (sets) If(hand.greaterThan(0.01), () => { const f = look(R, turned, turn(gx.xz), turn(gy.xz), 1.7).toVar(), g = look(R, xz, gx.xz, gy.xz, 0.47).toVar(); speck.assign(f.xy.add(g.xy).sub(1).mul(hand).mul(0.55)); ground.mulAssign(f.z.add(g.z).sub(1).mul(hand).mul(0.5).add(1).clamp(0.4, 1.6)) })
+    const hand = smoothstep(11, 3, near).mul(steep.oneMinus()).mul(fine).toVar(), speck = vec2(0).toVar(); if (sets) If(hand.greaterThan(0.01), () => { const f = look(R, turned, turn(gx.xz), turn(gy.xz), 1.7).toVar(), g = look(R, xz, gx.xz, gy.xz, 0.47).toVar(); speck.assign(f.xy.add(g.xy).sub(1).mul(hand).mul(0.55)); ground.mulAssign(f.z.add(g.z).sub(1).mul(hand).mul(0.5).add(1).clamp(0.4, 1.6)) })
     // Crevices, the shade of small things, and the dark where something stands on the ground.
     ground.mulAssign(mix(1, feel.y.mul(feel.y).mul(0.65).add(0.35), close.mul(snow.mul(0.6).oneMinus()))); ground.mulAssign(dark.mul(0.42).mul(snow.oneMinus()).oneMinus()); ground.mulAssign(feet.x.mul(0.72).oneMinus())
     // Light in the cracks: lava where it is hot, something living where it is not.

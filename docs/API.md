@@ -34,6 +34,7 @@ The package is not on npm yet: install it with `npm install three@0.187.0 github
 - [Level of detail](#level-of-detail): `createLOD`, `PlantLOD`, `LEVELS`
 - [Card plants](#card-plants): `cardPlant`, `whyNotCards`, `CARDS`, `createCards`, `createCardField`
 - [Impostors](#impostors): `bakeImpostor`, `createImpostorField`, `createImpostor`, `whyNotImpostor`
+- [The governor](#the-governor): `createGovernor`, `GOVERNOR_STEPS`, `governorLine`, `showStats`, `surviveLoss`
 - [Forests](#forests): `plantWorld`, `layoutWorld`, `layerOf`
 - [Forest colliders](#forest-colliders): `forestColliders`, `createForestColliders`, `fieldColliders`, `capsulesOf`
 - [Fields](#fields): `ladder`, `fieldSpecies`, `simplify`, `hull`, `plantField`, `farMaterial`
@@ -1228,6 +1229,26 @@ With 10,000 plants (57,500 capsules) a query of half a metre took 2 to 5 microse
 
 The same without three.js, for a server or a worker. `matrices`: one `Float32Array` with 16 numbers a copy, such as `instanceMatrix.array`, or a list of matrices. `capsulesOf` gives one plant's capsules in its own space.
 
+## The governor
+
+Holds the frame rate on a machine you do not know. [Plants in games](GAMES.md#hold-the-frame-rate) shows it at work.
+
+### `createGovernor({ steps = GOVERNOR_STEPS, target = 50, start = 0, apply, warm = 3, look = 2, settle = 1, climb = 10, trial = 8, bar = 60, most = 900, gap = 400 }) -> governor`
+
+`steps` are best first; `apply(step, index, before)` puts one into force. The rest are seconds: `warm` not judged at the start, `look` judged by, `settle` not judged after a change, `climb` of ease before a better step is tried, `trial` it has to prove itself, `bar` a failed step is left alone (doubled each time, at most `most`). `gap` is in milliseconds: a longer frame is passed over, unless three come in a row.
+
+| Member | Meaning |
+| --- | --- |
+| `frame(ms)` | once a frame, before drawing. `performance.now()` if left out |
+| `hush(seconds)` | do not judge now. Good for 25 seconds at a stretch |
+| `hold(index)`, `hold(null)` | stay on one step; let go |
+| `fresh()` | a new scene: forget what failed |
+| `lost()` | the graphics card went away: lowest step, slow to climb. `surviveLoss` calls it |
+| `on(f)` | `f({ step, index, from, why })`; `why` is `slow`, `ease`, `held`, `start` or `lost` |
+| `index`, `step`, `fps`, `longest`, `median`, `worst`, `trying`, `capped`, `changes`, `losses` | how things stand; times in milliseconds |
+
+`governorLine(governor, renderer)` is the line as text, `showStats(governor, renderer)` puts it on the page. `surviveLoss(renderer, { governor, rebuild, say })` waits until the page is seen, rebuilds, and watches the new renderer; after the third loss in two minutes it only says so.
+
 ## Worlds
 
 A whole planet from one seed: land, water, sky, weather and who lives where. [WORLDS.md](WORLDS.md) explains it.
@@ -1246,7 +1267,7 @@ renderer.setAnimationLoop(() => { world.update(camera, 1 / 60); renderer.render(
 | `createWorldPlan({ seed, planet, size = 1024, detail = 1 })` | `{ height, normal, slope, moisture, temperature, biome, water, trail, ground, chunk, species, landmarks, spawn, climate }` |
 | `plan.chunk(cx, cz, level)` | `{ heights, normals, ground, extra, water, instances }`, the same in any order |
 | `chunkMesh(chunk, { west, east, north, south })`, `waterMesh(chunk)`, `stitchChunk` | meshes without cracks; each side takes its neighbour's level |
-| `createWorld({ seed, planet, plan, renderer, scene, quality, parts, time, weather, ground })` | `{ group, plan, parts, ready, update, setTime, setWeather, show, height, stats, on, dispose }` |
+| `createWorld({ seed, planet, plan, renderer, scene, quality, parts, time, weather, ground })` | `{ group, plan, parts, ready, update, setTime, setWeather, show, tune, height, stats, on, dispose }` |
 | `exportWorldGLB(plan, { x, z, metres, step, triangles, instancing })` | bytes of a GLB: land, liquid, landmarks, plants |
 | `heightsOf`, `heightPNG`, `heightRAW`, `splatOf`, `placements`, `exportWorldKit` | 16 bit heights, ground maps, where every plant stands, and all of it in one ZIP |
 
