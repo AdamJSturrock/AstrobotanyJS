@@ -211,6 +211,7 @@ const bump = Fn(([height, n]) => { const px = dFdx(positionView), py = dFdy(posi
  * four: fourthKit() of src/three/fourth.js, for plants that turn or are sliced in four dimensions; without it nothing here changes.
  */
 export function plantMaterial(kind = 'solid', growing = false, copy = null, swing = null, card = null, play = null, ail = null, fine = null, four = null) {
+  const breezy = world.breezy // as it is now, not when the shader is built
   const glass = kind === 'glass', m = new THREE.MeshSSSNodeMaterial({ side: kind === 'solid' && !four ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass })
   const ink = card?.ink ?? attribute('ink', 'vec4'), glow = card?.glow ?? attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4'), faced = card?.normal ?? normalView
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
@@ -316,7 +317,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
       })
       p.addAssign(swayNode(p, ail ? ail.stiff(bind) : bind, skin.w, height, acts ? reach.mul(effAge).mul(ampScale).mul(acts.swing) : reach.mul(effAge).mul(ampScale), water, restless.mul(aliveAmt).add(felt.x.mul(shy.abs()).mul(0.8)), now))
-      if (world.breezy) { const at = modelWorldMatrix.mul(M ? M.mul(vec4(pivot, 1)) : vec4(pivot, 1)).xyz, w = gustNode(at, world.time).toVar(), push = modelWorldMatrixInverse.mul(vec4(w.xyz, 0)).xyz.mul(modelScale.x); p.addAssign(push.mul(bind.x.mul(bind.x)).mul(height).mul(effAge).mul(0.05)); p.addAssign(axis.mul(w.w).mul(bind.z).mul(reach).mul(skin.w).mul(0.35)) } // the valley's gust, where this limb stands
+      if (breezy) { const at = modelWorldMatrix.mul(M ? M.mul(vec4(pivot, 1)) : vec4(pivot, 1)).xyz, w = gustNode(at, world.time).toVar(), push = modelWorldMatrixInverse.mul(vec4(w.xyz, 0)).xyz.mul(modelScale.x); p.addAssign(push.mul(bind.x.mul(bind.x)).mul(height).mul(effAge).mul(0.05)); p.addAssign(axis.mul(w.w).mul(bind.z).mul(reach).mul(skin.w).mul(0.35)) } // the valley's gust, where this limb stands
       p.y.addAssign(bind.z.mul(reach).mul(effAge).mul(ampScale).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
       if (touchy) {
         // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
