@@ -12,10 +12,11 @@ function ask(options, id) {
 onmessage = async ({ data: { id, options, help: other, begun } }) => {
   if (begun) return void taken.add(begun); if (other) return help(plantsFor(other), id)
   try {
-    prepare(plantsFor(options).map(w => w.genome)); ask(options, id); const steps = gorgeInSteps(options, step => postMessage({ id, step })); let r = steps.next()
+    prepare(plantsFor(options).map(w => w.genome)); ask(options, id); // The place comes in parts: first what one can stand in, a copy, for its stone is still being planted; then large plants, handed over as they are; then their light.
+    const steps = gorgeInSteps(options, step => postMessage({ id, step }), part => postMessage({ id, part }, part.first ? [] : transfers(part))); let r = steps.next()
     while (!r.done) {
       await new Promise(r => setTimeout(r)); const key = keyOf(r.value), w = waiting.get(key); let d = null, got = w && await w.promise; if (got && !got.bad) d = got.d
       else { helper?.postMessage({ begun: key }); try { d = (await growWhenLoaded(r.value.genome, r.value.options)).d } catch (e) { if (e?.load) throw e; console.warn(e) } } r = steps.next(d)
-    } postMessage({ id, g: r.value }, transfers(r.value))
+    } postMessage({ id, done: true })
   } catch (e) { postMessage({ id, error: String(e?.stack ?? e) }) }
 }

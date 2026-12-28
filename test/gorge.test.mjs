@@ -47,18 +47,50 @@ test('a phone\'s gorge and reef stay within their triangles all along the path, 
   globalThis.self ??= globalThis; const three = await import('three/webgpu'), { createGorge } = await import('../src/three/gorge.js'), { GOVERNOR_STEPS } = await import('../src/three/governor.js')
   for (const medium of ['air', 'water']) {
     const grown = G.growGorge({ seed: 5, medium, quality: { ...G.GORGE_QUALITY.low, hero: 3000, triangles: 900 } }), place = createGorge(grown, { mirror: medium === 'air' }), camera = new three.PerspectiveCamera(64, 0.52, 0.06, 140), L = grown.less
-    assert.equal(L.sets.length, grown.sets.length); for (const [i, s] of L.sets.entries()) { assert.ok(s.cards.length > 0, `${grown.sets[i].kind} has no picture`); assert.ok(s.first + s.cards.length <= L.atlas.cols * L.atlas.rows) }
+    for (const { sets, less } of [{ sets: grown.sets.slice(0, L.sets.length), less: L }, ...grown.parts]) for (const [i, s] of less.sets.entries()) { assert.ok(s.cards.length > 0, `${sets[i].kind} has no picture`); assert.ok(s.first + s.cards.length <= less.atlas.cols * less.atlas.rows) }
     for (const [step, tall, most] of [[1, 741, 350000], [5, 465, 180000]]) { place.tune(GOVERNOR_STEPS[step], true); for (let i = 0; i <= 12; i++) { const v = place.at(i / 12); camera.position.set(...v.eye); camera.lookAt(...v.at); camera.rotateY(Math.sin(i) * 0.8); camera.updateMatrixWorld(); place.update(camera, tall); const s = place.stats(); assert.ok(s.triangles < most, `${medium}, step ${step + 1}: ${s.triangles}`); assert.ok(s.rock > 3000 && s.meshes + s.cards > 2) } }
+    const F = grown.flight; place.tune(GOVERNOR_STEPS[1], true); camera.rotation.order = 'YXZ'; for (let t = 0; t < F.time; t += 1.5) { const p = G.poseAt(F, t, []); camera.position.set(p[0], p[1], p[2]); camera.rotation.set(p[4], p[3], p[5]); camera.updateMatrixWorld(); place.update(camera, 741); const s = place.stats(); let draws = 0; place.group.traverse(o => { if (o.isMesh && o.visible && (o.geometry.instanceCount ?? 1) > 0) draws++ }); assert.ok(s.triangles < 350000 && draws <= 105, `${medium}, ${t} s into the flight: ${s.triangles} triangles, ${draws} draws`); assert.ok(s.rock > 1500) }
     place.dispose()
   }
 })
 
-test('what hides behind rock is left out, and nothing that shows is', async () => {
-  const { sightOf, rockBlocks, STATIONS } = await import('../src/gorge/less.js'), plan = G.gorgePlan({ seed: 2, medium: 'water' }), rock = G.growRock(plan, { cell: 0.42 }), grid = G.createLight(plan, { step: 0.6 }), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = G.viewAt(plan, i / 40); return [...eye, ...at] }), { see, eyes } = sightOf(grid, views), R = rockBlocks(rock, see), P = rock.position
-  const total = R.blocks.reduce((n, b) => n + b.ranges[0][1], 0) + R.never[1]; assert.equal(total, rock.index.length, 'every triangle is in one place'); assert.ok(R.never[1] > 0.05 * total, 'some of it is never seen')
-  // Straight lines from the path through the plan itself: what they hit must be in a block that is said to be seen from there.
-  let hits = 0, lost = 0; for (let k = 0; k < 6; k++) { const at = k * 3, e = eyes[at]; for (let j = 0; j < 60; j++) { const a = j * 2.4, y = 0.9 - 1.8 * (j + 0.5) / 60, r = Math.sqrt(1 - y * y), d = [Math.cos(a) * r, y, Math.sin(a) * r]; let t = 0.3, h = 1; for (let i = 0; i < 90 && h > 0.02 && t < 30; i++) { h = plan.sd(e[0] + d[0] * t, e[1] + d[1] * t, e[2] + d[2] * t); t += Math.max(0.02, h * 0.7) } if (h > 0.05) continue; hits++; if (!(see(e[0] + d[0] * t, e[1] + d[1] * t, e[2] + d[2] * t, 0.3) >> at & 1)) lost++ } }
-  assert.ok(hits > 100, `${hits} hits`); assert.ok(lost <= hits * 0.01, `${lost} of ${hits} lost`); assert.equal(eyes.length, STATIONS); void P
+const walk = (sd, e, d, far = 30) => { let t = 0.3, h = 1; for (let i = 0; i < 110 && h > 0.02 && t < far; i++) { h = sd(e[0] + d[0] * t, e[1] + d[1] * t, e[2] + d[2] * t); t += Math.max(0.02, h * 0.7) } return h > 0.05 ? null : [0, 1, 2].map(k => e[k] + d[k] * t) }
+const ball = (j, n, k = 0) => { const a = j * 2.4 + k, y = 0.95 - 1.9 * (j + 0.5) / n, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r] }
+test('from 200 points anywhere in the open, nothing that shows is left out, and much that hides is', async () => {
+  const { rockBlocks, lessSets } = await import('../src/gorge/less.js'); for (const medium of ['air', 'water']) {
+    const plan = G.gorgePlan({ seed: 2, medium }), rock = G.growRock(plan, { cell: 0.42 }), room = G.gridOf(G.createLight(plan, { step: 0.55 })), sight = G.createSight(room), R = rockBlocks(rock); assert.equal(R.blocks.reduce((n, b) => n + b.ranges[0][1], 0), rock.index.length, 'every triangle is in one block')
+    const rnd = plan.rng('test'), eyes = []; while (eyes.length < 100) { const e = [rnd.range(-6, 6), rnd.range(0.4, plan.H * 0.68), rnd.range(-plan.long + 1, plan.back - 1)]; if (plan.sd(...e) > 0.5) eyes.push(e) }
+    const sets = G.plantGorge(plan, rock, G.growFillers(plan, { detail: 0.4 }), { quality: 0.12 }).slice(0, 8), L = lessSets(sets, sight, eyes.slice(0, 20), { tile: 16 }).sets; for (const l of L) assert.ok(l.cards.length > 0)
+    let hits = 0, lost = 0, hidden = 0, asked = 0, plants = 0, gone = 0; for (const [n, e] of eyes.entries()) {
+      const shown = R.blocks.map(b => { for (let i = 0; i < b.spots.length; i += 4) if (sight.shows(...e, ...b.spots.slice(i, i + 4))) return true; return false }); asked += shown.length; hidden += shown.filter(v => !v).length
+      for (let j = 0; j < 40; j++) { const p = walk(plan.sd, e, ball(j, 40, n)); if (!p || p.some((v, k) => v < plan.lo[k] + 0.5 || v > plan.hi[k] - 0.5)) continue; hits++; let ok = false; for (const [i, b] of R.blocks.entries()) if (shown[i] && Math.hypot(p[0] - b.at[0], p[1] - b.at[1], p[2] - b.at[2]) < b.r + 0.35) { ok = true; break } if (!ok) lost++ }
+      for (const l of L) for (let i = 0; i < l.at.length / 4; i += 3) { const [x, y, z, r] = l.at.subarray(i * 4, i * 4 + 4); if (Math.hypot(x - e[0], y - e[1], z - e[2]) > 24) continue; let free = true; for (let k = 1; k < 60 && free; k++) free = plan.sd(e[0] + (x - e[0]) * k / 60, e[1] + (y - e[1]) * k / 60, e[2] + (z - e[2]) * k / 60) > 0; if (!free) continue; plants++; if (!sight.shows(...e, x, y, z, Math.min(2.2, r))) gone++ }
+    }
+    assert.ok(hits > 2000, `${hits} hits`); assert.ok(lost <= hits * 0.002, `${medium}: ${lost} of ${hits} places on the rock left out`); assert.ok(plants > 100 && gone === 0, `${medium}: ${gone} of ${plants} plants left out`); assert.ok(hidden > asked * 0.05, `${hidden} of ${asked} hidden`)
+  }
+})
+
+test('the flight: clear of the rock in 20 seeds, 60 to 90 seconds, no jump in place or direction, and round again', () => {
+  for (const medium of ['air', 'water']) for (let seed = 1; seed <= 20; seed++) {
+    const plan = G.gorgePlan({ seed, medium }), f = G.flightOf(plan, { things: [{ p: [plan.axis(-2) + 1.6, 1, -2], r: 0.8, hero: true }] }), dt = 1 / 30; assert.ok(f.time >= 60 && f.time <= 90, `${f.time}`); let a = G.poseAt(f, 0, []), v = null, low = 9, high = 0
+    for (let t = dt; t < f.time * 1.1; t += dt) { const b = G.poseAt(f, t, []), w = b.map((q, i) => (q - a[i]) / dt); assert.ok(plan.sd(b[0], b[1], b[2]) > 0.35, `${medium} ${seed}: ${plan.sd(b[0], b[1], b[2]).toFixed(2)} m from rock after ${t.toFixed(1)} s`); assert.ok(Math.hypot(w[0], w[1], w[2]) < 1.4, `${medium} ${seed}: ${Math.hypot(w[0], w[1], w[2])} m/s`); assert.ok(Math.hypot(w[3], w[4]) < 1.1 && Math.abs(w[5]) < 0.3, `${medium} ${seed}: turns too fast at ${t.toFixed(1)}`); if (v) assert.ok(Math.hypot(...[0, 1, 2].map(i => w[i] - v[i])) < 0.25, 'a jerk'); v = w; a = b; low = Math.min(low, b[1]); high = Math.max(high, b[1]) }
+    assert.ok(high - low > 2.5, 'it rises'); if (medium === 'air') assert.ok(low < 1.3, `low over the water: ${low}`)
+  }
+})
+
+test('the stick: never into rock, over to the flight and back without a jump', () => {
+  for (const seed of [3, 4, 11]) {
+    const plan = G.gorgePlan({ seed }), f = G.flightOf(plan), pilot = G.createPilot(plan, f), r = plan.rng('stick'), dt = 1 / 30; pilot.fly({ from: 8, now: true }); let a = [...pilot.at], go = [0, 0, 0], turn = [0, 0], v = null
+    for (let i = 0; i < 6000; i++) {
+      if (i % 700 === 300) pilot.free(); if (i % 700 === 0 && i) pilot.fly(); if (i % 45 === 0) { go = [r.range(-1, 1), r.range(-1, 1), r.range(-0.3, 1)]; turn = [r.range(-0.06, 0.06), r.range(-0.02, 0.02)] } const b = [...pilot.step(dt, { go, turn })], d = plan.sd(b[0], b[1], b[2], false), w = [0, 1, 2].map(k => (b[k] - a[k]) / dt)
+      assert.ok(d > 0.15, `seed ${seed}: ${d.toFixed(2)} m from rock`); assert.ok(Math.hypot(...w) < 5, `${Math.hypot(...w)} m/s, ${pilot.mode}`); assert.ok(b[1] > 0.1 && b[1] < plan.H * 0.75); assert.ok(Math.abs(Math.atan2(Math.sin(b[3] - a[3]), Math.cos(b[3] - a[3]))) < 0.16, 'the look jumps'); if (v) assert.ok(Math.hypot(...w.map((q, k) => q - v[k])) < 1.6, `a jump in speed, ${pilot.mode}`); v = w; a = b
+    }
+  }
+})
+
+test('a place comes in parts, first what one can stand in, and the parts make the whole', () => {
+  const sent = [], o = { seed: 5, quality: TINY }, steps = G.gorgeInSteps(o, undefined, p => sent.push(p)); let r = steps.next(), wants = 0; while (!r.done) { if (!wants++) assert.ok(sent[0]?.first, 'the place stands before the first large plant is asked for'); r = steps.next(null) } assert.equal(r.value, null); assert.ok(sent[0].first.flight.count > 200 && sent[0].first.less.rock.blocks.length > 20); assert.ok(sent.at(-1).light)
+  const whole = G.growGorge(o); assert.ok(whole.parts.length >= 2); assert.equal(whole.sets.length, whole.less.sets.length + whole.parts.reduce((n, p) => n + p.sets.length, 0)); for (const p of whole.parts) assert.equal(p.sets.length, p.less.sets.length)
 })
 
 test('the plants a place will want are known before it is grown', () => { for (const medium of ['air', 'water']) { const o = { seed: 9, medium, quality: 'low' }, list = G.plantsFor(o).map(w => JSON.stringify(w)), s = G.gorgeInSteps(o); let r = s.next(); while (!r.done) { assert.ok(list.includes(JSON.stringify(r.value)), r.value.genome.family); r = s.next(null) } } })
