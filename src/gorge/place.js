@@ -33,6 +33,8 @@ export const HABITS = {
   soft: { ny: [-1, -0.3], y: [1.4, 13], n: 170, gap: 0.5, size: [0.6, 1.8], damp: 0.2, lean: 1, keep: 0, far: 6.5 },
   turf: { ny: [0, 1], y: [-7, 10], n: 800, gap: 0.2, size: [0.6, 1.6], damp: 0.6, lean: 0.3, keep: 0 },
 }
+/** The reef below a gorge: few of the small plants, and only shapes one can read. */
+export const DEEP_HABITS = Object.fromEntries(Object.entries({ table: 0.35, fan: 0.4, tube: 0.4, kelp: 0.35, cup: 0.3, feather: 0.25, soft: 0.25 }).map(([k, n]) => [k, { ...HABITS[k], n: HABITS[k].n * n, far: 5 }]))
 /** surfaceSites(mesh, rng, n) -> [{ p, n }]: points spread over a mesh by area. weight(p, n) 0..1 thins them. */
 export function surfaceSites(m, rng, n, weight = null) {
   const T = m.index.length / 3, sum = new Float32Array(T), P = m.position, N = m.normal, I = m.index; let a = 0; const at = (i, k) => [0, 1, 2].map(c => k[i * 3 + c])
