@@ -13,6 +13,7 @@ import { itemOf, plantOf } from '../pantry/index.js'
 import { FORMS as FIRST } from './forms.js'
 import { ALIEN } from './forms-alien.js'
 import { ALIEN2 } from './forms-alien2.js'
+import { ALIEN3 } from './forms-alien3.js'
 import { LATE } from './forms-late.js'
 import { MORE } from './forms-more.js'
 import { forgetBits } from './bits.js'
@@ -24,9 +25,9 @@ export { forgetBits }
 export { COOK, cut } from './bits.js'
 export { dishParts } from './parts.js'
 
-const FORMS = { ...FIRST, ...LATE, ...MORE, ...ALIEN, ...ALIEN2 }
+const FORMS = { ...FIRST, ...LATE, ...MORE, ...ALIEN, ...ALIEN2, ...ALIEN3 }
 /** Forms that still need work: they cook when asked for by name, but no list shows them and no seed draws them. */
-export const DRAFTS = ['skewers', 'bento', 'boat', 'tacos', 'buns', 'jars', 'cheese']
+export const DRAFTS = []
 export const DISHES = Object.fromEntries(Object.entries(FORMS).filter(([id]) => !DRAFTS.includes(id)).map(([id, f]) => [id, { name: f.name, course: f.course }]))
 export const COURSES = [...new Set(Object.values(DISHES).map(f => f.course))]
 /** What each place in a dish may hold: insides a knife finds (parts/harvest-table.js) or kinds of plant, and the known heroes of the larder. */
