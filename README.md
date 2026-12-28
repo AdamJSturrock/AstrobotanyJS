@@ -63,7 +63,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Worlds:** a planet's star, ground and gravity decide what grows there | [Ice moon](https://adamjsturrock.github.io/AstrobotanyJS/#world=Ice%20moon) | [Worlds](docs/FEATURES.md#worlds) |
 | **Whole worlds:** one number makes a planet you can walk, with its sky, water, weather and forests | [Walk one](https://adamjsturrock.github.io/AstrobotanyJS/world/) | [Worlds](docs/WORLDS.md) |
 | **42 planets:** each with its own biomes, and a reason its plants look that way | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Planets](docs/PLANETS.md) |
-| **Four dimensions:** turn any plant through a direction you cannot point in, or grow one of 32 born with four to 32 | [Dimensions](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/) | [Dimensions](docs/DIMENSIONS.md) |
+| **Four dimensions:** turn any plant through a direction you cannot point in, or grow one of 38 born with four to 32 | [Dimensions](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/) | [Dimensions](docs/DIMENSIONS.md) |
 | **Hybrids:** splice two families into one plant | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Hybrids](docs/FEATURES.md#hybrids) |
 | **Living ground:** 24 alien grounds, and roots that carry light between plants | [Ground](https://adamjsturrock.github.io/AstrobotanyJS/ground/) | [Ground](docs/FEATURES.md#living-ground) |
 | **Holograms:** any plant, stone or fruit as projected light, in 24 looks | [Hologram hall](https://adamjsturrock.github.io/AstrobotanyJS/holo/) | [Holograms](docs/HOLOGRAMS.md) |
