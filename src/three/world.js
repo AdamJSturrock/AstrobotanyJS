@@ -9,6 +9,7 @@ import { createWorldPlants, createWorldTurf } from './world-plants.js'
 import { createWeather, WEATHERS } from './world-weather.js'
 import { createBeach, createDoor, createFalls, createLifeInAir } from './world-extras.js'
 import { createContact, createScatter } from './world-contact.js'
+import { createTuning } from './governor.js'
 import { groundSet } from '../ground/index.js'
 import { crew as createCrew } from '../world/grower.js'
 import { smooth } from '../core/math.js'
@@ -33,7 +34,7 @@ const PARTS = ['terrain', 'water', 'sky', 'plants', 'rocks', 'turf', 'weather', 
  * The land is there after `await world.ready()`; plants come one species at a time while you are already walking.
  */
 export function createWorld({ seed = 1, planet, plan = null, size, detail, renderer = null, scene = null, quality = 'medium', parts = {}, time = 0.34, weather = 'clear', ground = null, worker = null, crew: hands = 2 } = {}) {
-  const from = performance.now(), q = typeof quality === 'string' ? WORLD_QUALITY[quality] ?? (() => { throw new RangeError(`Unknown quality "${quality}". Known: ${Object.keys(WORLD_QUALITY).join(', ')}`) })() : { ...WORLD_QUALITY.medium, ...quality }, on = Object.fromEntries(PARTS.map(k => [k, parts[k] ?? true])); if (!q.turf) on.turf = false
+  const from = performance.now(), full = typeof quality === 'string' ? WORLD_QUALITY[quality] ?? (() => { throw new RangeError(`Unknown quality "${quality}". Known: ${Object.keys(WORLD_QUALITY).join(', ')}`) })() : { ...WORLD_QUALITY.medium, ...quality }, on = Object.fromEntries(PARTS.map(k => [k, parts[k] ?? true])), q = { ...full }; if (!q.turf) on.turf = false
   const P = plan ?? createWorldPlan({ seed, planet, size, detail }), planned = performance.now() - from, { climate } = P, group = new THREE.Group(), out = {}; group.name = `world ${P.seed}`
   // The star stands to one side of the first view, so its light rakes across the land instead of flattening it.
   climate.azimuth ??= -P.spawn.yaw - 0.75; const air = createAir(climate), { uniforms: u } = air
@@ -70,6 +71,14 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
     if (started) return; started = true; if (baked && stone) laid = layGround().then(() => heard.ground.forEach(f => f()), e => console.warn('The living ground was not baked:', e))
     for (const s of queue) ask(life.jobOf(s)).then(d => { if (!gone) arrived.push([s, d]) }, e => { pending--; console.warn(`${s.family} did not grow:`, e) })
   }
+  // What a governor may take away and give back while you walk (governor.js): numbers only, so no shader is made again.
+  const dial = createTuning(['shadows', 'turf', 'plants', 'reach', 'ground', 'effects']), last = { ...dial.value }; let beat = 0
+  function tuned(now = false) {
+    const v = dial.value, far = Object.keys(v).some(k => Math.abs(v[k] - last[k]) > 0.05 || v[k] !== last[k] && v[k] === dial.goal[k]); if (!far && !now) return; Object.assign(last, v)
+    q.budget = full.budget * v.plants; q.reach = full.reach * v.reach; life?.touch(); if (turf) turf.keep = v.turf; if (loose) loose.keep = v.turf; if (stone?.fine) stone.fine.value = v.ground; if (airborne) airborne.object.visible = v.effects > 0.05 && airborne.wanted !== false; if (wet) wet.thin(v.effects * 0.7 + 0.3)
+  }
+  /** Shadows: half the size, then only of what is near, then not in every frame. */
+  function shade() { if (!full.shadows) return; const s = dial.goal.shadows, map = full.map * (s < 1 ? 0.5 : 1), e = sunLight.shadow; if (q.map !== map) { q.map = map; e.mapSize.set(map, map); life?.casts(s < 1 ? 1 : full.shadows) } e.autoUpdate = s > 0.4; if (s <= 0.4 && ++beat % 3 === 0) e.needsUpdate = true }
   const arrived = [], setTime = t => { now = ((t % 1) + 1) % 1; air.setDay(now, sky.storm) }
   const world = {
     group, plan: P, parts: out, air, seed: P.seed, quality: q,
@@ -78,7 +87,9 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
     setWeather(name, amount = 1) { if (wet) goal = wet.set(name, amount); else goal = { storm: WEATHERS[name].storm * amount, wind: 1 }; return world },
     get weather() { return wet?.name ?? 'clear' },
     /** show('water', false) hides a part, show('water', true) brings it back. */
-    show(name, shown = true) { if (!PARTS.includes(name)) throw new RangeError(`A world has no part "${name}". Parts: ${PARTS.join(', ')}`); if (out[name]) out[name].visible = shown; return world },
+    show(name, shown = true) { if (!PARTS.includes(name)) throw new RangeError(`A world has no part "${name}". Parts: ${PARTS.join(', ')}`); if (out[name]) out[name].visible = shown; if (name === 'effects' && airborne) { airborne.wanted = shown; out.effects.visible = shown && dial.value.effects > 0.05 } return world },
+    /** tune(step): any of shadows, turf, plants, reach, ground and effects, 0..1 of what this quality spends, as in GOVERNOR_STEPS. It glides there; now: at once. */
+    tune(step, now = false) { dial.to(step, now); shade(); if (now) tuned(true); return world },
     /** Puts the world in a scene, with its haze. */
     attach(s) { host = s; s.add(group); s.fogNode = on.sky ? air.fogNode : null; return world },
     height: P.height,
@@ -95,7 +106,7 @@ export function createWorld({ seed = 1, planet, plan = null, size, detail, rende
     /** Once a frame, before rendering. */
     update(camera, dt = 1 / 60) {
       const ease = 1 - Math.exp(-dt * 0.9); sky = { storm: sky.storm + (goal.storm - sky.storm) * ease, wind: sky.wind + (goal.wind - sky.wind) * ease }; air.setDay(now, sky.storm); flora.strength.value = climate.wind.speed * sky.wind; flora.direction.value = climate.wind.angle
-      const spare = q.plain ? 3 : 5; land?.update(camera, spare)
+      if (dial.glide(dt)) tuned(); shade(); const spare = q.plain ? 3 : 5; land?.update(camera, spare)
       // A grown species is taken in between frames, one at a time: its card is photographed then, which takes a moment.
       if (arrived.length && ++wait > 2) { const [s, d] = arrived.shift(); life.add(s, d, true); pending--; wait = 0; heard.grown.forEach(f => f(s, pending)) }
       life?.update(camera, dt, spare); turf?.update(camera, spare * 0.6); beach?.update(camera); contact?.update(camera); loose?.update(camera, spare * 0.4); airborne?.update(camera, dt); if (host && renderer) door?.update(renderer, host, camera, dt)
