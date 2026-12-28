@@ -29,7 +29,7 @@ apart('caltrop', 'thornburr', { name: 'Thornburrs', nouns: ['burr', 'horn', 'spi
   genes: { runners: [3, 9, 6, 'Runners', 'shape'], reach: [0.8, 1.5, 1.1, 'Reach of the runners', 'shape'], burrSize: [0.7, 1.25, 1, 'Burr size', 'tips'], horns: [0.6, 1.4, 1, 'Horns', 'tips'], burrs: [0.1, 1.7, 0.7, 'Fallen burrs', 'tips'], leafy: [0, 1.2, 0.6, 'Leaves', 'cover'], blooms: [0, 1, 0.5, 'Flowers', 'tips'], run: [0.4, 0.8], spark: [0, 0.3], signal: [0.2, 0.5], train: [1.5, 3] }, build: caltrop,
 })
 apart('thermalsail', 'stripewing', { name: 'Stripewings', nouns: ['wing', 'glider', 'sail', 'kite', 'stripe'], echo: 'nothing: a leaf that never came down', about: 'A broad leaf with two long wings, striped along the veins, that lives on rising air. Its young hang about beside it until they have found the way of it. Light goes out along the stripes when it turns.',
-  poster: 3, form: { single: 1 },
+  poster: 13, form: { single: 1 },
   genes: { hover: [0.55, 1], roam: [0.35, 0.8], span: [0.85, 1.1, 1, 'Span', 'shape'], broad: [0.65, 1.45, 1, 'Broad leaf', 'shape'], swept: [0.3, 1.7, 1, 'Swept wings', 'shape'], shoal: [0, 3.49, 1, 'Young ones', 'shape'], beatUp: [-0.2, 1.4, 0.75, 'Lift of the wings', 'shape'], curl: [0, 1.7, 0.8, 'Curl of the tips', 'shape'], tail: [0.6, 1.5, 1, 'Tail', 'shape'], trail: [0.2, 1, 0.5, 'Hang of the tail', 'shape'], wave: [0.4, 0.8], run: [0.4, 0.8], signal: [0.2, 0.5], train: [1.5, 3], veins: [0.3, 0.7] }, build: thermalsail,
 })
 again('veglotusroot', {
