@@ -11,6 +11,8 @@ import { grow } from '../grow.js'
 import { bearsOf } from '../parts/harvest-table.js'
 import { itemOf, plantOf } from '../pantry/index.js'
 import { FORMS as FIRST } from './forms.js'
+import { ALIEN } from './forms-alien.js'
+import { ALIEN2 } from './forms-alien2.js'
 import { LATE } from './forms-late.js'
 import { MORE } from './forms-more.js'
 import { forgetBits } from './bits.js'
@@ -22,7 +24,7 @@ export { forgetBits }
 export { COOK, cut } from './bits.js'
 export { dishParts } from './parts.js'
 
-const FORMS = { ...FIRST, ...LATE, ...MORE }
+const FORMS = { ...FIRST, ...LATE, ...MORE, ...ALIEN, ...ALIEN2 }
 /** Forms that still need work: they cook when asked for by name, but no list shows them and no seed draws them. */
 export const DRAFTS = ['skewers', 'bento', 'boat', 'tacos', 'buns', 'jars', 'cheese']
 export const DISHES = Object.fromEntries(Object.entries(FORMS).filter(([id]) => !DRAFTS.includes(id)).map(([id, f]) => [id, { name: f.name, course: f.course }]))
@@ -49,11 +51,11 @@ const TONES = { ink: 5, bone: 3, dusk: 2 }
 /** A recipe from a seed. form or course choose; from: items that must be in it, each put where it suits. */
 export function resolveDish(ask = 1) {
   const o = typeof ask === 'object' ? ask : { seed: ask }; if (o.kind === 'dish') return o; const seed = o.seed ?? 1, r = new Rng(`dish:${seed}`), ids = Object.keys(DISHES).filter(k => !o.course || FORMS[k].course === o.course), form = o.form ?? r.pick(ids), F = FORMS[form]; if (!F) throw new Error(`Unknown dish "${form}". Dishes: ${Object.keys(DISHES).join(', ')}`)
-  const got = {}, used = new Set(), mine = (o.from ?? []).map(itemOf), order = []
+  const got = {}, used = new Set(), mine = (o.from ?? []).map(itemOf).filter(i => i.safe !== 'never'), order = []
   const pick = (role, { apart: far, near } = {}) => ({ role, far, near }), slots = F.slots({ pick })
   for (const [name, { role, far, near }] of Object.entries(slots)) {
     const q = r.fork(`${form}:${name}`), R = ROLES[role], heroes = R.heroes?.split(' ') ?? [], all = listOf(role), i = mine.findIndex(m => all.includes(m.family) || heroes.includes(m.family)); let item = i >= 0 ? mine.splice(i, 1)[0] : null
-    if (!item) { let best = -1e9; for (let k = 0; k < 9; k++) { const hero = heroes.length && q.chance(0.45), id = hero ? q.pick(heroes) : q.pick(all.length ? all : heroes); if (used.has(id)) continue; const it = itemOf(`${id}/fruit/${hero ? FAMILIES.get(id).poster ?? 1 : q.int(1, 400)}`), [L, a, b] = lab(it), s = Math.hypot(a, b) * 1.4 + q.range(0, 0.08) + (far && got[far] ? min(0.4, apart(it, got[far])) * 0.9 : 0) - (near && got[near] ? apart(it, got[near]) * 0.9 : 0) - Math.abs(L - 0.62) * 0.25; if (s > best) { best = s; item = it } } }
+    if (!item) { let best = -1e9; for (let k = 0; k < 9; k++) { const hero = heroes.length && q.chance(0.45), id = hero ? q.pick(heroes) : q.pick(all.length ? all : heroes); if (used.has(id)) continue; const it = itemOf(`${id}/fruit/${hero ? FAMILIES.get(id).poster ?? 1 : q.int(1, 400)}`); if (it.safe === 'never') continue; const [L, a, b] = lab(it), s = Math.hypot(a, b) * 1.4 + q.range(0, 0.08) + (far && got[far] ? min(0.4, apart(it, got[far])) * 0.9 : 0) - (near && got[near] ? apart(it, got[near]) * 0.9 : 0) - Math.abs(L - 0.62) * 0.25; if (s > best) { best = s; item = it } } }
     used.add(item.family); got[name] = item; order.push(name)
   }
   const says = { say: k => say(got[k]) }, cap = s => s.replace(/^./, c => c.toUpperCase())
