@@ -7,6 +7,7 @@ import { GRAIN, GRAIN_BUMP, GRAIN_TONE, GROUND_SLOTS, grainNoise, MIDDLE, SLOW, 
 import { hex } from '../core/color.js'
 import { detailTexture } from './detail.js'
 import { clock, stepGlow, world } from './material.js'
+import { pressFacts, pressNodes, pressOver } from './press.js'
 
 export { GROUND_SLOTS }
 const SLOTS = 4, NEVER = -1e4, toView = v => cameraViewMatrix.mul(vec4(v, 0)).xyz.normalize()
@@ -42,16 +43,18 @@ const picture = (data, n, nearest) => { const t = new THREE.DataTexture(data, n,
  * wet: { level, fade } (metres: below level the low ground lies), steep [0.16, 0.36] (where slopes begin and are full, 1 - normal.y),
  * patches (0..1, how much of the flat they cover), shift [0, 0] (metres: another part of the endless pattern), displace (0..1: how much of the relief really stands up; needs vertices about `step` metres apart
  * near the camera, and a mesh may say its own in mesh.userData.displace), step (0.06), steps (light up under footsteps), relief (1),
- * quality ('high'; 'low' for weak phones: fewer looks into the hollows and one size of grain less).
+ * quality ('high'; 'low' for weak phones: fewer looks into the hollows and one size of grain less),
+ * press (from createPress in press.js, so the ground gives way where something stands on it and keeps the mark; docs/PRESS.md). Without it nothing changes.
  * Once a frame call material.userData.ground.update(camera): the relief stands up round it, and spills painted since are fetched.
  */
-export function groundMaterial(set, { mask = null, roots = null, stains = null, wet = null, steep = [0.16, 0.36], patches = 0.4, shift = [0, 0], displace = 0, step = 0.06, steps = false, relief = 1, anisotropy = 8, quality = 'high' } = {}) {
+export function groundMaterial(set, { mask = null, roots = null, stains = null, wet = null, steep = [0.16, 0.36], patches = 0.4, shift = [0, 0], displace = 0, step = 0.06, steps = false, relief = 1, anisotropy = 8, quality = 'high', press = null } = {}) {
   if (set.colour) set = { flat: set }
   const slots = GROUND_SLOTS.filter(k => set[k]), list = slots.map(k => set[k]), layer = k => slots.indexOf(k), tex = groundTextures(list, { anisotropy }), [noise, grain] = noiseTextures(), m = new THREE.MeshStandardNodeMaterial(), n = list[0].size
   const facts = uniformArray(list.map(q => new THREE.Vector4(1 / q.metres, q.relief, q.recipe.pulse ?? 0, q.recipe.soft ?? 0)), 'vec4'), feel = uniformArray(list.map(q => new THREE.Vector4(...(GROUNDS[q.recipe.kind].grain ?? [0.5, 0, 0, 0]))), 'vec4')
   const airs = uniformArray(list.map(q => new THREE.Vector4(q.recipe.wind ?? 0, q.recipe.film ?? 0, q.recipe.wet ?? 0, 0)), 'vec4'), windy = list.some(q => q.recipe.wind > 0), filmy = list.some(q => q.recipe.film > 0), damps = list.some(q => q.recipe.wet > 0.05), fast = quality === 'low'
   // What each ground looks like from far away: its mean colour, light and roughness.
   const lin = b => { const x = b / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }, mean = list.map(q => { const o = [0, 0, 0, 0, 0, 0, 0]; let k = 0; for (let i = 0; i < n * n; i += 13, k++) { for (let c = 0; c < 3; c++) { o[c] += lin(q.colour[i * 4 + c]); o[4 + c] += lin(q.glow[i * 4 + c]) } o[3] += q.roughness[i] / 255 } return o.map(x => x / k) }), farInk = uniformArray(mean.map(o => new THREE.Vector4(...o.slice(0, 4))), 'vec4'), farLit = uniformArray(mean.map(o => new THREE.Vector4(...o.slice(4), 0)), 'vec4')
+  const answers = press ? pressFacts(list) : null
   const c = set.flat.recipe.colours, col3 = (h, k = 1) => new THREE.Vector3(...hex(h).map(x => x * k)), blendOf = (a, b, t) => new THREE.Vector3().lerpVectors(col3(a), col3(b), t)
   const u = m.userData.ground = { wetLevel: uniform(wet?.level ?? -1e6), wetFade: uniform(wet?.fade ?? 0.35), steep: uniform(new THREE.Vector2(...steep)), patches: uniform(patches), relief: uniform(relief), displace: uniform(displace), rain: uniform(0), eye: uniform(new THREE.Vector3()), glow: uniform(1), soil: uniform(blendOf(c.rockDark, c.bark, 0.5).multiplyScalar(0.5)), thread: uniform(blendOf(c.bone, c.glow, 0.35)), pulse: uniform(col3(c.glow)), worn: uniform(blendOf(c.rockPale, c.rock, 0.5)), textures: tex, slots, ...(({ weights, slotAt, rise }) => ({ weights, slotAt, rise: (...a) => rise(...a) * u.displace.value }))(layGround(set, { mask, wet, steep, patches, shift, blur: step * 0.8 })) }
   const ink = property('vec4', 'groundInk'), face = property('vec3', 'groundFace'), rest = property('vec3', 'groundRest'), light = property('vec3', 'groundLight'), at = (map, uv, l, dx, dy) => texture(map, uv).depth(l).grad(dx, dy), base = varyingProperty('float', 'vGroundY')
@@ -89,9 +92,9 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
     // One layer: from above, twice where its two offsets meet (so the same spot never comes round again), and from both sides on cliffs.
     const side = N.abs().pow(5).toVar(); side.divAssign(side.x.add(side.y).add(side.z))
     // The vertices carry the broad relief; what is finer than they are is found here, by sliding along the line of sight until it meets the true height.
-    const X = P.toVar(), view = cameraPosition.sub(P).div(away).toVar(), close = smoothstep(8, 4, away).mul(side.y).mul(marks.x.mul(0.85).add(marks.w.mul(0.6)).clamp().oneMinus()).toVar()
+    const X = P.toVar(), view = cameraPosition.sub(P).div(away).toVar(), trod = press ? pressNodes(press, { P, N, view, away, sun: world.sun, quality }) : null; if (press) X.addAssign(vec3(trod.slide.x, 0, trod.slide.y)); const at0 = press ? X.xz.toVar() : P.xz, close = smoothstep(8, 4, away).mul(side.y).mul(marks.x.mul(0.85).add(marks.w.mul(0.6)).clamp().oneMinus()).toVar()
     const nearest = (k, l, xz) => { const o = { o: L.swap.lessThan(0.5).select(L.o0.o, L.o1.o), c: L.swap.lessThan(0.5).select(L.o0.c, L.o1.c), s: L.swap.lessThan(0.5).select(L.o0.s, L.o1.s) }; return texture(tex.colour, spun(xz.mul(k), o).add(o.o)).depth(l).grad(spun(dPx.xz.mul(k), o), spun(dPy.xz.mul(k), o)).w }
-    If(close.greaterThan(0.02), () => { const f = facts.element(L.a), drawn = P.y.sub(base).toVar(), run = view.xz.div(view.y.max(0.3)).toVar(), up = float(0).toVar(); for (let k = 0; k < (fast ? 1 : 2); k++) up.addAssign(nearest(f.x, L.a, P.xz.add(run.mul(up))).sub(0.5).mul(f.y).sub(drawn).sub(up).clamp(-0.05, 0.05).mul(0.4)); X.addAssign(vec3(run.x, 0, run.y).mul(up).mul(close)) }) // short steps: long ones would draw a sharp edge twice
+    If(close.greaterThan(0.02), () => { const f = facts.element(L.a), drawn = P.y.sub(base).toVar(), run = view.xz.div(view.y.max(0.3)).toVar(), up = float(0).toVar(); for (let k = 0; k < (fast ? 1 : 2); k++) up.addAssign(nearest(f.x, L.a, at0.add(run.mul(up))).sub(0.5).mul(f.y).sub(drawn).sub(up).clamp(-0.05, 0.05).mul(0.4)); X.addAssign(vec3(run.x, 0, run.y).mul(up).mul(close)) }) // short steps: long ones would draw a sharp edge twice
     const layerAt = (l, shadows) => {
       const f = facts.element(l), k = f.x.toVar(), C = vec4(0).toVar(), G = vec4(0).toVar(), S = vec2(0).toVar(), n = vec3(0).toVar(), dx = dPx.mul(k), dy = dPy.mul(k), uv = X.xz.mul(k).toVar(), dark = float(0).toVar()
       // Read one turned and shifted copy; its slopes are turned back into the frame they were asked in.
@@ -109,7 +112,8 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
       return { C, G, S, n, f, dark }
     }
     const A = layerAt(L.a, true), n = A.n, C = A.C, G = A.G, S = A.S, pulse = A.f.z.toVar(), soft = A.f.w.toVar(), touch = feel.element(L.a).toVar(), plain = farInk.element(L.a).toVar(), hum = farLit.element(L.a).xyz.toVar(), air = airs.element(L.a).toVar()
-    If(L.wb.greaterThan(0.01), () => { const B = layerAt(L.b, false), k = won(L.wa, C.w, L.wb, B.C.w).toVar(); C.assign(mix(C, B.C, k)); G.assign(mix(G, B.G, k)); S.assign(mix(S, B.S, k)); n.assign(mix(n, B.n, k)); A.dark.mulAssign(k.oneMinus()); pulse.assign(mix(pulse, B.f.z, k)); soft.assign(mix(soft, B.f.w, k)); touch.assign(mix(touch, feel.element(L.b), k)); plain.assign(mix(plain, farInk.element(L.b), L.wb)); hum.assign(mix(hum, farLit.element(L.b).xyz, L.wb)); air.assign(mix(air, airs.element(L.b), k)) })
+    const fact = press ? Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, v.element(L.a).toVar()])) : null
+    If(L.wb.greaterThan(0.01), () => { const B = layerAt(L.b, false), k = won(L.wa, C.w, L.wb, B.C.w).toVar(); C.assign(mix(C, B.C, k)); G.assign(mix(G, B.G, k)); S.assign(mix(S, B.S, k)); n.assign(mix(n, B.n, k)); A.dark.mulAssign(k.oneMinus()); pulse.assign(mix(pulse, B.f.z, k)); soft.assign(mix(soft, B.f.w, k)); touch.assign(mix(touch, feel.element(L.b), k)); plain.assign(mix(plain, farInk.element(L.b), L.wb)); hum.assign(mix(hum, farLit.element(L.b).xyz, L.wb)); air.assign(mix(air, airs.element(L.b), k)); if (press) for (const q in fact) fact[q].assign(mix(fact[q], answers[q].element(L.b), k)) })
     const col = C.xyz.toVar(), rough = S.x.toVar(), shade = S.y.toVar()
 
     // Up close: sand, fibre, crackle or pores finer than the map, as this ground asks, at two sizes: one for a stride away, one for a hand. Still water has none.
@@ -146,6 +150,7 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
     }
     const film = damp.mul(smoothstep(0.75, 0.2, C.w.add(damp.oneMinus().mul(0.5)))).toVar(); col.mulAssign(damp.mul(0.35).add(film.mul(0.25)).oneMinus()); rough.assign(mix(rough.mul(damp.mul(0.35).oneMinus()), 0.03, film)); n.assign(mix(n.normalize(), N, film.mul(0.9)))
     if (steps) lit.addAssign(u.pulse.mul(stepGlow(P)).mul(0.5))
+    if (press) { const Q = P.xz.add(trod.slide).toVar(), metal = G.w.toVar(); n.assign(n.normalize()); pressOver(press, trod, { P, N, col, rough, shade, n, lit, metal, fact, high: C.w, crack: smoothstep(0.85, 0.45, S.y).max(smoothstep(0.32, 0.1, C.w)), threads: texture(noise, Q.div(3.9)).z.max(texture(noise, Q.yx.div(7.3)).z.mul(0.8)), grit: texture(grain, Q.div(GRAIN)) }); G.w.assign(metal) }
     face.assign(n.normalize()); rest.assign(vec3(rough.clamp(0.03, 1), shade, G.w)); light.assign(lit); return ink.assign(vec4(col.max(0), 1))
   })()
   m.normalNode = toView(face); m.roughnessNode = rest.x; m.aoNode = rest.y; m.metalnessNode = rest.z; m.emissiveNode = light.mul(u.glow).mul(world.glow).mul(1.5)
