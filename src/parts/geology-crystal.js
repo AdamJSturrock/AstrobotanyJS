@@ -63,13 +63,13 @@ export function hopperCube(ctx, m, c, ax, s, film, { steps = 5, depth = 0.55, ri
   for (let fc = 0; fc < 6; fc++) {
     const N0 = mul(ax[fc >> 1], fc & 1 ? -1 : 1), n = norm(N0), u = ax[((fc >> 1) + 1) % 3], v = ax[((fc >> 1) + 2) % 3], at = (a, b, h) => add(c, add(mul(N0, s * h), add(mul(u, s * a), mul(v, s * b))))
     m.at().root(c, UP, false).flex(0)
-    const quad = (p, q, r, t, nn, ink, ao, glow, e = 0) => { const b = m.n; [p, q, r, t].forEach((w, i) => { m.ink(i > 1 ? ink.map(x => x * 0.8) : ink, ao).skin(0.05, 0.95, 0.35 + 0.55 * (ctx.g.metal ?? 0.8)).glow(glow > 0.5 ? pal.glow2 : pal.glow, glow * ctx.lit); m.v(...w, ...nn) }); dot(cross(sub(q, p), sub(r, p)), nn) > 0 ? m.quad(b, b + 1, b + 2, b + 3) : m.quad(b, b + 3, b + 2, b + 1) }
+    const quad = (p, q, r, t, nn, ink, ao, glow, e = 0) => { const b = m.n; [p, q, r, t].forEach((w, i) => { m.ink(i > 1 ? ink.map(x => x * 0.8) : ink, ao).skin(0.05, 0.95, 0.28 + 0.28 * (ctx.g.metal ?? 0.8)).glow(glow > 0.5 ? pal.glow2 : pal.glow, glow * ctx.lit); m.v(...w, ...nn) }); dot(cross(sub(q, p), sub(r, p)), nn) > 0 ? m.quad(b, b + 1, b + 2, b + 3) : m.quad(b, b + 3, b + 2, b + 1) }
     // Terraces: arm k of step i lies at level(i, k), each arm a little lower than the one before, so the step runs round in a spiral.
     const dr = (1 - 0.12 - rim) / (steps - 0.5), R = i => i ? Math.max(0.1, 1 - rim - dr * (i - 1)) : 1, level = (i, k) => 1 - depth / steps * i * (1 + 0.12 * i) - (i && i < steps ? depth / steps * 0.16 * k : 0), C = [[1, 1], [-1, 1], [-1, -1], [1, -1]]
     for (let i = 0; i < steps; i++) for (let k = 0; k < 4; k++) {
       const r = R(i), r2 = R(i + 1), [a0, b0] = C[k], [a1, b1] = C[(k + 1) % 4], side = norm(sub(at((a0 + a1) / 2, (b0 + b1) / 2, 0), c)), y = level(i, k), y2 = level(i + 1, k), col = film(fc * 0.13 + i / steps), sh = 0.92 - 0.1 * i
       quad(at(a0 * r, b0 * r, y), at(a1 * r, b1 * r, y), at(a1 * r2, b1 * r2, y), at(a0 * r2, b0 * r2, y), n, col.map(x => x * (0.85 + 0.15 * (k & 1))), sh, i ? 0 : 0.03)
-      quad(at(a0 * r2, b0 * r2, y), at(a1 * r2, b1 * r2, y), at(a1 * r2, b1 * r2, y2), at(a0 * r2, b0 * r2, y2), mul(side, -1), film(fc * 0.13 + i / steps + 0.18).map(x => x * 0.62), sh * 0.7, i === steps - 1 ? lit * 0.5 : 0)
+      quad(at(a0 * r2, b0 * r2, y), at(a1 * r2, b1 * r2, y), at(a1 * r2, b1 * r2, y2), at(a0 * r2, b0 * r2, y2), mul(side, -1), film(fc * 0.13 + i / steps + 0.18).map(x => x * 0.85), sh * 0.8, i === steps - 1 ? lit * 0.5 : 0)
       const up = level(i, (k + 3) % 4); if (Math.abs(up - y) > 1e-9) quad(at(a0 * r, b0 * r, Math.max(up, y)), at(a0 * r2, b0 * r2, Math.max(up, y)), at(a0 * r2, b0 * r2, Math.min(up, y)), at(a0 * r, b0 * r, Math.min(up, y)), mul(norm(sub(at(a1, b1, 0), at(a0, b0, 0))), k ? 1 : -1), col, sh, 0)
     }
     const r = R(steps), h = level(steps, 0)
