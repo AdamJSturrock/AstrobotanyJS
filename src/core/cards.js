@@ -282,13 +282,21 @@ export function cardPlant(d, options = {}) {
     p.list !== 1 && p.girth > least && p.size > big * 0.05 && p.seen > seen * 0.008 || p.seen > seen * 0.045 && p.flat > 0.22 || p.list === 1 && p.seen > seen * 0.02 && p.flat > 0.1 && p.t.length > 60 && !p.kids.length && sqrt(p.a.spread[2]) > big * 0.02 || p.role === ROLE.ROOT && p.seen > seen * 0.03))
   for (const p of want) { const long = p.size / big; p.least = p.list === 1 ? 24 : max(8, round((p.girth > 0.02 ? 6 : 4) * (1 + long * 12))); p.worth = p.seen / p.least }
   const bodies = []; let used = 0; const room = o.triangles * o.solid; for (const p of [...want].sort((a, b) => b.worth - a.worth || a.id - b.id)) if (used + p.least <= room) { bodies.push(p); used += p.least; p.body = true }
-  // Knobs, scales and spots that hardly stand out from a stem are painted on it: a card for them would lie inside the stem.
-  for (const p of pieces) { const h = !p.body && p.on >= 0 ? all[p.on] : null; if (h?.body && p.role !== ROLE.FALL && p.size < h.girth * big * 1.5) { p.painted = p.size < h.girth * big * 0.75; (h.paint ??= []).push(p) } }
-  // What glows inside a clear stem would be shut in by a solid one: it is painted on it as well.
-  for (const h of bodies) if (h.list === 2 && sqrt(h.a.spread[1]) < big * 0.08) for (const p of pieces) if (!p.body && !p.painted && p.list !== 2 && p.role !== ROLE.FALL && [0, 1, 2].every(k => p.lo[k] > h.lo[k] - big * 0.004 && p.hi[k] < h.hi[k] + big * 0.004)) { p.painted = true; (h.paint ??= []).push(p) }
-  const leafage = pieces.filter(p => !p.body && !(p.painted))
-  // With hardly any leafage the stems may have everything.
-  const share = leafage.reduce((s, p) => s + p.seen, 0) / seen, solidRoom = share < 0.02 ? o.triangles : max(used, min(room * 1.4, o.triangles * (1 - share)))
+  let leafage, solidRoom; const light = new Map()
+  for (;;) {
+    // Knobs, scales and spots that hardly stand out from a stem are painted on it: a card for them would lie inside the stem.
+    for (const p of pieces) { const h = !p.body && p.on >= 0 ? all[p.on] : null; if (h?.body && p.role !== ROLE.FALL && p.size < h.girth * big * 1.5) { p.painted = p.size < h.girth * big * 0.75; (h.paint ??= []).push(p) } }
+    // What glows inside a clear stem would be shut in by a solid one: it is painted on it as well.
+    for (const h of bodies) if (h.list === 2 && sqrt(h.a.spread[1]) < big * 0.08) for (const p of pieces) if (!p.body && !p.painted && p.list !== 2 && p.role !== ROLE.FALL && [0, 1, 2].every(k => p.lo[k] > h.lo[k] - big * 0.004 && p.hi[k] < h.hi[k] + big * 0.004)) { p.painted = true; (h.paint ??= []).push(p) }
+    leafage = pieces.filter(p => !p.body && !(p.painted))
+    // With hardly any leafage the stems may have everything.
+    const share = leafage.reduce((s, p) => s + p.seen, 0) / seen; solidRoom = share < 0.02 ? o.triangles : max(used, min(room * 1.4, o.triangles * (1 - share)))
+    // Some shapes, a long coil above all, cannot be thinned as far as their share. When that breaks the budget, the one that overspends most becomes a card.
+    const every = bodies.reduce((s, p) => s + sqrt(p.seen * p.least), 0) || 1; let total = 0, worst = null, over = 0
+    for (const p of bodies) { const may = max(p.least, solidRoom * sqrt(p.seen * p.least) / every), was = light.get(p), m = was?.may === may ? was.m : lighten(only(d, p.t), may, true), n = m.index.length / 3; light.set(p, { may, m }); total += n; if (n - may > over) { over = n - may; worst = p } }
+    if (total <= o.triangles * 1.02 || !worst) break
+    bodies.splice(bodies.indexOf(worst), 1); used -= worst.least; worst.body = false; for (const p of pieces) { p.painted = false; p.paint = undefined }
+  }
 
   // ---- 2. groups. A unit is a piece with all that grows from it; one that is too large for a card falls apart into its own parts.
   for (const p of leafage) { const h = p.on >= 0 ? all[p.on] : null; if (h && !h.body && !h.painted && h.m[0] > 0 && h.role !== ROLE.FALL && p.role !== ROLE.FALL) { h.kids.push(p); p.held = true } }
@@ -331,9 +339,9 @@ export function cardPlant(d, options = {}) {
     const side = cross(e1, n); jobs.push({ g, n, tile: tile(tris, n, e1, tiles.length) }, { g, n: side, tile: tile(tris, side, e1, tiles.length), second: true })
   }
   // A body is seen from the sides that most of its light copy faces; each of its triangles takes the picture it faces.
-  const seenAll = bodies.reduce((s, p) => s + sqrt(p.seen * p.least), 0) || 1, solids = []
+  const solids = []
   for (const p of bodies) {
-    const full = only(d, p.t), m = lighten(full, max(p.least, solidRoom * sqrt(p.seen * p.least) / seenAll), true), T = m.index.length / 3, [e1, e2, e3] = p.a.axes, ways = [e2, e2.map(x => -x), e3, e3.map(x => -x), e1, e1.map(x => -x)], face = [], take = new Float64Array(6)
+    const { m } = light.get(p), T = m.index.length / 3, [e1, e2, e3] = p.a.axes, ways = [e2, e2.map(x => -x), e3, e3.map(x => -x), e1, e1.map(x => -x)], face = [], take = new Float64Array(6)
     for (let t = 0; t < T; t++) { const [a, b, c] = [0, 1, 2].map(k => m.index[t * 3 + k] * 3), N = cross([0, 1, 2].map(k => m.position[b + k] - m.position[a + k]), [0, 1, 2].map(k => m.position[c + k] - m.position[a + k])); face.push(N); let q = 0; ways.forEach((x, i) => { if (dot(x, N) > dot(ways[q], N)) q = i }); take[q] += hypot(...N) }
     const sum = take.reduce((a, b) => a + b, 0) || 1, use = ways.map((x, i) => i).filter(i => take[i] > sum * (i > 3 ? 0.07 : 0.03)), pics = new Map()
     const own = p.paint ? p.t.concat(...p.paint.map(q => q.t)) : p.t
