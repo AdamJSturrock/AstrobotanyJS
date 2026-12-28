@@ -31,7 +31,7 @@ async function run(sorry) {
   async function ready(p) {
     const seen = new Set(), all = [], list = [], r = renderer, gone = () => p !== deep || r !== renderer; const c = camera.clone(); { const v = p.at(0); c.position.set(...v.eye); c.lookAt(...v.at); c.updateMatrixWorld(); p.update(c, renderer.domElement.height) } p.group.traverse(o => { if (!o.isMesh) return; all.push(o); if (Array.isArray(o.material) || seen.has(o.material)) return; seen.add(o.material); list.push(o) })
     for (const o of list) { await warm(o); await breath(); if (gone()) return false } while (warm.busy) await breath(); if (gone()) return false // no two at once: see warm.js
-    const t = new THREE.RenderTarget(16, 16), shown = all.map(o => o.visible); try {
+    const t = new THREE.RenderTarget(16, 16, { type: THREE.HalfFloatType, samples: r.samples }), shown = all.map(o => o.visible); try {
       for (const o of all) o.visible = false
       for (let i = 0; i < all.length; i += 5) {
         const few = all.slice(i, i + 5), others = scene.children.filter(o => o !== p.group && o.visible); for (const o of others) o.visible = false; for (const o of few) o.visible = true; p.group.visible = true
