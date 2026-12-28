@@ -53,10 +53,25 @@ jobs:
       - run: npm ci
       - name: Pack it, install it somewhere empty and run the guide's code
         run: node tools/pack-check.mjs
+  # What no number shows: a plant drawn alone and as a copy in a field, compared as pictures.
+  pictures:
+    name: Copies look like the plant
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: pip install playwright pillow
+      - name: Draw them and compare
+        run: python3 tools/copies-check.py
   # The live site follows main: once everything above has passed, build it and put it on the gh-pages branch.
   publish:
     name: Publish the live site
-    needs: [test, package]
+    needs: [test, package, pictures]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'AdamJSturrock/AstrobotanyJS'
     runs-on: ubuntu-latest
     timeout-minutes: 10
