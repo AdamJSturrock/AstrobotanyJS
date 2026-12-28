@@ -8,13 +8,15 @@ import { bead, drip, pool, strand } from './goo-parts.js'
 export { add, at2, BALL, BALL4, barkPaint, bead, blend, cells, chain, clamp, cross, curve, dist, dot, drip, fbm, flesh, hex, lump, mad, mix, mixc, mul, noise, norm, pool, smooth, strand, sub, surface, swayAt, TAU, thread, torus, tube, tune, turned, urn }
 /** As frame() of core/math.js, but straight up it is the plant's own axes, so that points of the plant can be used in it as they are. */
 export const frame = (o, y = [0, 1, 0], hint) => !hint && y[0] === 0 && y[2] === 0 && y[1] > 0 ? { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] } : tilted(o, y, hint)
+/** A frame leaning along y whose x stays on the plant's +x side, so that an angle in it points where it does in the plant. */
+export const level = (o, y) => { y = norm(y); const x = norm(sub([1, 0, 0], mul(y, y[0]))); return { o, x, y, z: cross(x, y) } }
 /** A frame that grows along y and looks along z: for leaves. */
 export const facing = (o, y, z) => tilted(o, y, cross(norm(y), z))
 export const UP = [0, 1, 0], DOWN = [0, -1, 0], bell = x => Math.exp(-x * x)
 /** A food colour, leaning towards the plant's own: k 0 as on Earth .. 1 all its own. */
 export const own = (ctx, h, key = 'disc', k = 0.3) => blend(typeof h === 'string' ? hex(h) : h, ctx.pal[key], k)
 /** Three tones of dough from raw to burnt, t 0..1. */
-export const baked = ctx => { const a = own(ctx, '#f7e2b4', 'rim', 0.16), b = own(ctx, '#c46f24', 'disc', 0.13), c = own(ctx, '#4a1a0a', 'stem', 0.12); return t => t < 0.5 ? mixc(a, b, clamp(t * 2)) : mixc(b, c, clamp(t * 2 - 1)) }
+export const baked = ctx => { const a = own(ctx, '#f7dda6', 'rim', 0.08), b = own(ctx, '#c46f24', 'disc', 0.06), c = own(ctx, '#4a1a0a', 'stem', 0.08); return t => t < 0.5 ? mixc(a, b, clamp(t * 2)) : mixc(b, c, clamp(t * 2 - 1)) }
 /** Brush for one look: gloss 1 is wet and mirrors a window (its family wears a little goo), under 0.3 is dry. */
 export const dry = (m, c, ao = 1, soft = 0.4) => m.ink(c, ao).skin(soft, 0.16, 0).glow(), wet = (m, c, ao = 1, soft = 0.55) => m.ink(c, ao).skin(soft, 1, 0).glow()
 
@@ -63,6 +65,8 @@ export function strew(ctx, m, from, to, count, want, make) {
 }
 /** A stick of sprinkle, a seed: length L, thick r, lying on n. */
 export const stick = (m, p, n, dir, L, r, look) => { const d = norm(sub(dir, mul(n, dot(dir, n)))); turned(m, mad(mad(p, n, r * 0.6), d, -L / 2), d, r, [[0, 0], [0.9, 0.35], [1, 1], [1, L / r - 1], [0.9, L / r - 0.35], [0, L / r]], { sides: 5, paint: look }) }
+/** Turns everything written since from about the upright axis, pivots and all: for a body built along x that should face you. */
+export function swing(m, from, a) { const c = Math.cos(a), s = Math.sin(a), spin = (A, i) => { const x = A[i], z = A[i + 2]; A[i] = c * x + s * z; A[i + 2] = c * z - s * x }; for (let i = from; i < m.n; i++) { spin(m.posA, i * 3); spin(m.norA, i * 3); spin(m.rootA, i * 7); spin(m.rootA, i * 7 + 3) } }
 /** Wisps of steam that rise from p: thin sheets which fade at their edges (their family wears gauze). */
 export function steam(ctx, m, p, w, tall, n = 3, tint = [0.9, 0.95, 1]) {
   for (let i = 0; i < n; i++) { const a = i * 2.4 + ctx.rng.next(), x = [Math.cos(a), 0, Math.sin(a)], ph = ctx.rng.next(), L = tall * ctx.rng.range(0.65, 1.1), o = mad(p, x, w * 0.35 * i / n); m.at(frame(o), 1); const N = ctx.k(16)

@@ -10,13 +10,13 @@ import { doughnutFungus, iceCream, pancakeLichen, popcornBush, sausageGourd, sus
 const BARE = { fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], iridescence: [0, 0], beat: [0, 0], breath: [0, 0] }
 export const food = (id, name, build, forms, bears, o) => defineFamily({ id, name, habitat: 'kitchen', late: true, ownMatter: true, turns: 'forms', skins: { plain: 1 }, form: Object.fromEntries(forms.map(f => [f, 1])), bears: { own: true, seeds: 'none', ...bears }, ...o, genes: { ...BARE, goo: [0.6, 0.75], ...o.genes }, build })
 
-food('noodlevine', 'Noodle vines', noodleVine, ['nest', 'curtain', 'fork', 'worms'], { what: 'bud', inside: 'helix', noun: 'Noodles', group: 'grain' }, {
+food('noodlevine', 'Noodle vines', noodleVine, ['nest', 'curtain', 'fork', 'worms'], { own: false, what: 'bud', inside: 'helix', noun: 'Noodles', group: 'grain' }, {
   poster: 101, echo: 'dodder and spaghetti squash', height: [0.9, 3], nouns: ['noodle', 'vermicelli', 'tangle', 'tagliatelle', 'ravel'], flesh: { wood: 'maze', heart: 'coil' },
   about: 'It has no leaves: it drinks light through hundreds of soft threads, and keeps them supple in a sauce of its own. They hang from a bough to dry, wind themselves on a fork, pile up in a leaf where two sticks lift them, or live in the ground and stand up to see who is there.',
   pantry: { kind: 'grain', taste: { umami: 0.8, sweet: 0.35, salt: 0.5 }, texture: 'elastic', scent: 'wheat and warm broth', heat: 0.4, poison: 0, colours: { skin: '#f3d27c', flesh: '#ffe9b0', juice: '#e39a3a' }, cooking: 'It softens in three minutes and lets go of its knots.' },
   genes: { noodle: [0.75, 1.4, 1, 'Thickness', 'shape'], fullness: [0.7, 1.25, 1, 'How many', 'shape'], arms: [1, 5, 3, 'Forks', 'shape'], spread: [0.1, 1], restless: [0.7, 1.6], run: [0.2, 0.6], signal: [0.2, 0.5], shy: [0.3, 1.2], coil: [0.2, 0.7] },
 })
-food('candyfloss', 'Candyfloss canes', candyFloss, ['cone', 'orchard', 'helter', 'thunderhead'], { what: 'head', inside: 'gleba', noun: 'Floss', group: 'seed head' }, {
+food('candyfloss', 'Candyfloss canes', candyFloss, ['cone', 'orchard', 'helter', 'thunderhead'], { own: false, what: 'head', inside: 'gleba', noun: 'Floss', group: 'seed head' }, {
   poster: 102, echo: 'cotton, cattails and spun sugar', height: [1, 4], nouns: ['floss', 'cane', 'spun', 'candycloud', 'whisp'], flesh: { wood: 'nautilus', heart: 'star' },
   about: 'The cane pumps hot sap to its tip and lets the wind spin it. The threads are its net: they catch the pollen that drifts by, and rain washes it down to the roots, sweet.',
   pantry: { kind: 'flower', taste: { sweet: 1, sour: 0.2, echo: 0.3 }, texture: 'foamy', scent: 'burnt sugar and a fairground', heat: 0, poison: 0, colours: { skin: '#ffb3d6', flesh: '#ffd9ec', juice: '#ff6fae' }, cooking: 'It vanishes, and leaves a drop of syrup.' },

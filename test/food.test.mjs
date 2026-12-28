@@ -60,7 +60,7 @@ test('sawn through, nothing hangs in the air', () => {
 
 test('picked and cut, each shows its own inside', () => {
   for (const f of ALL ? F : F.filter((_, i) => i % 3 === 0)) {
-    const g = fruitOf(resolve({ family: f.id, seed: f.poster })); assert.equal(g.inside, f.bears.inside); assert.equal(g.from, 'plant', f.id)
+    const g = fruitOf(resolve({ family: f.id, seed: f.poster })); assert.equal(g.inside, f.bears.inside); assert.equal(g.from, f.bears.own ? 'plant' : 'drawn', f.id)
     const m = growFruit(g, { form: ({ across: 'crosscut' })[bestCut(g.inside)] ?? 'halves', detail: 0.2 }); assert.deepEqual(inspect(m), [], f.id); assert.ok(m.triangles > 500, f.id)
   }
 })
