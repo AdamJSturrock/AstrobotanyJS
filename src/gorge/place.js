@@ -50,7 +50,7 @@ export function plantGorge(plan, rock, fillers, { quality = 1, habits = HABITS, 
   // Nothing hangs in the line from where you stand to the falls.
   const V = plan.medium === 'air' ? [plan.axis(1.6) - plan.near * plan.W * 0.16, 1.75, 1.6] : null, inSight = p => { if (!V || p[2] > -2) return false; const t = (p[2] - 1.6) / (-plan.long + 0.6), x = V[0] + (plan.fallX - V[0]) * t; return Math.abs(p[0] - x) < 0.55 + 1.1 * t && p[1] > 1 && p[1] < 9 }
   // And nothing large stands right before the eye.
-  const eyes = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map(s => { const z = 1.6 + (-plan.long + 5.4) * s; return [plan.axis(z), 1.9 + (plan.medium === 'water' ? 1.4 : 0), z] }); eyes[0][0] -= plan.near * plan.W * 0.16
+  const eyes = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map(s => { const z = plan.under ? plan.pools[0] - 1.2 + (plan.pools[1] + 2.2 - plan.pools[0]) * s : 1.6 + (-plan.long + 5.4) * s; return [plan.axis(z), 1.9 + (plan.medium === 'water' ? 1.4 : 0), z] }); eyes[0][0] -= plan.near * plan.W * 0.16
   // The big plants beside you keep their room, and the line from your eye to them stays open.
   const open = (p, s) => around.every(({ p: h, tall, wide }) => { const e = eyes[0], c = [h[0], h[1] + tall * 0.55, h[2]], d = c.map((v, i) => v - e[i]), t = clamp(d.reduce((a, v, i) => a + v * (p[i] + (i === 1 ? s * 0.5 : 0) - e[i]), 0) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)); return Math.hypot(p[0] - h[0], p[2] - h[2]) > wide * 0.6 + s * 0.12 && Math.hypot(...d.map((v, i) => e[i] + v * t - p[i] - (i === 1 ? s * 0.5 : 0))) > 0.12 + s * 0.45 })
   // Near the path everything is dense; far down the gorge half of it is enough.
