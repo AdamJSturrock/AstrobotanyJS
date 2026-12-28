@@ -38,7 +38,7 @@ export class Hands {
 
   /** A living vessel (vessels.js) in the dish's colours. The drawing of it that three.js shows is its own mesh, awake; ours stands in for it. */
   vessel(ask) {
-    const p = this.plan, t = (c, L, k = 1) => toHex(tune(hex(c), L, k)), palette = { base: t(p.clay, -0.1), stem: p.clay, top: t(p.clay, 0.12, 1.1), disc: t(p.clay, 0.2, 1.2), throat: t(p.back, 0, 1), rim: t(p.main, -0.1, 0.9), tip: p.accent, thread: t(p.accent, 0.05, 0.8), glow: p.light, glow2: p.accent }
+    const p = this.plan, t = (c, L, k = 1) => toHex(tune(hex(c), L, k)), palette = { base: t(p.clay, -0.1), stem: p.clay, top: t(p.clay, 0.03, 0.9), disc: t(p.clay, 0.1, 1), throat: t(p.back, 0, 1), rim: t(p.main, -0.1, 0.9), tip: p.accent, thread: t(p.accent, 0.05, 0.8), glow: p.light, glow2: p.accent }
     const spec = resolveVessel({ seed: this.recipe.seed, palette, hue: 0, ...ask }), f = vesselFacts(spec), d = this.vesselData = growVessel(spec, { detail: min(0.7, this.fine) }); d.genome.genes.stage = 0.4; /* grown: 0 would be a sprout */ this.put(bitOf(d, { strays: true }), { y: 0, rock: false }); for (let j = 0; j < this.tray.n; j++) for (let i = 0; i < this.tray.n; i++) { const y = f.heightAt((i + 0.5) * this.tray.c - this.tray.R, (j + 0.5) * this.tray.c - this.tray.R); this.tray.h[j * this.tray.n + i] = Number.isFinite(y) ? y : 0 } this.bare(); d.spec = spec
     /** How far liquid at height y reaches from the middle, the least over every way. */
     const at = y => { let best = 1; for (let a = 0; a < 24; a++) { let q = 0.004; while (q < 0.2 && f.heightAt(Math.cos(a / 24 * TAU) * q, Math.sin(a / 24 * TAU) * q) < y) q += 0.0015; best = min(best, q) } return best }; return { ...f, spec, at, room: f.R * 0.8 }
