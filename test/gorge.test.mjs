@@ -106,6 +106,8 @@ test('the stick: never into rock, over to the flight and back without a jump', (
 
 test('a place comes in parts, first what one can stand in, and the parts make the whole', () => {
   const sent = [], o = { seed: 5, quality: TINY }, steps = G.gorgeInSteps(o, undefined, p => sent.push(p)); let r = steps.next(), wants = 0; while (!r.done) { if (!wants++) assert.ok(sent[0]?.first, 'the place stands before the first large plant is asked for'); r = steps.next(null) } assert.equal(r.value, null); assert.ok(sent[0].first.flight.count > 200 && sent[0].first.less.rock.blocks.length > 20); assert.ok(sent.at(-1).light)
+  // Whoever flies there makes the plan again from its options: with or without a look asked for, it must be the same place.
+  for (const more of [{}, { look: 'acidglade' }]) for (let seed = 3; seed < 6; seed++) { const g = G.growGorge({ seed, ...more, quality: { ...TINY, cell: 0.9, moss: 200, triangles: 300, hero: 400 } }), p = G.gorgePlan(g.options), q = G.gorgePlan({ seed, ...more }); assert.equal(p.look, g.plan.look); assert.equal(p.liquid, g.plan.liquid); assert.equal(p.sd(1, 2, -9), q.sd(1, 2, -9)); assert.ok(Math.abs(p.axis(-7) - g.views[Math.round(8.6 / (g.plan.long - 5.4) * 40)][0]) < 1.2) }
   const whole = G.growGorge(o); assert.ok(whole.parts.length >= 2); assert.equal(whole.sets.length, whole.less.sets.length + whole.parts.reduce((n, p) => n + p.sets.length, 0)); for (const p of whole.parts) assert.equal(p.sets.length, p.less.sets.length)
 })
 
