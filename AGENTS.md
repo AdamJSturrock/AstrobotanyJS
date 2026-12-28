@@ -32,6 +32,7 @@ A whole page, no bundler. Serve the folder that holds `node_modules`. With a bun
   "three/webgpu": "./node_modules/three/build/three.webgpu.js",
   "three/tsl": "./node_modules/three/build/three.tsl.js",
   "three/addons/": "./node_modules/three/examples/jsm/",
+  "astrobotanyjs/three": "./node_modules/astrobotanyjs/src/three/index.js",
   "astrobotanyjs/three/index": "./node_modules/astrobotanyjs/src/three/index.js"
 } }</script>
 <script type="module">
@@ -139,7 +140,7 @@ scene.add(createPlant(genome, { detail: 0.5 }))   // { family: 'netwood', seed: 
 ## Common mistakes
 
 - **Using `WebGLRenderer`.** Plants need `WebGPURenderer`. It falls back to WebGL 2 by itself where there is no WebGPU. `plantField` alone does not: check `renderer.backend.isWebGPUBackend` and use `createField` or `plantWorld` otherwise.
-- **Importing `astrobotanyjs/three`.** It is `astrobotanyjs/three/index`.
+- **Importing `astrobotanyjs/three` in a browser without a bundler.** The import map has to name it, as above; `astrobotanyjs/three` and `astrobotanyjs/three/index` are the same file.
 - **Importing `src/three/plant.js` on its own.** The families are then missing and you get "Unknown family". Use the entry points in the table.
 - **Giving `speciesOf` a planet's name.** `speciesOf('Ice moon', 7)` does not complain, and grows a plant of no world. Pass `PLANETS['Ice moon']`, or `worldOf` of it.
 - **Guessing family ids.** They are single lower-case words (`netwood`, `skybell`). Look them up in `FAMILIES`; an unknown one throws.
