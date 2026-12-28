@@ -8,6 +8,8 @@ The first release.
 
 ### What it has
 
+- **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
+- **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
 - **Second editions**: the 60 plainest plants drawn again. `edition: 2` grows the new one; without it nothing changes.
 - **Stones in many shapes**: each of the 37 kinds has seven or eight habits, 15 crystal materials and 28 mineral palettes. Seeds other than 101 now grow a different stone.

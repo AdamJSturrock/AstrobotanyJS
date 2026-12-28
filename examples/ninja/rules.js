@@ -36,6 +36,8 @@ export const CAST = [
 ]
 /** The one you leave alone. */
 export const BOMB = { id: 'huffball', name: 'Huffball', seed: 7, does: 'bomb', wet: 'froth', size: 0.86, hint: 'Do. Not. Cut. This.', note: 'We did say.' }
+/** Guests of this run join the kinds the rules know. */
+export const learn = kinds => { for (const k of kinds) KIND[k.id] = k }
 export const KIND = Object.fromEntries([...CAST, BOMB].map((k, i) => [k.id, Object.assign(k, { nth: i })]))
 /** How a liquid behaves in the air and on the glass. drag 1/s, bead size, run: units a second down the glass, thick 0..1, glow 0..1, string: how far it draws out, bright: gloss. */
 export const LIQUIDS = {
@@ -50,7 +52,8 @@ export const BOSS_COATS = [['coronapple', 4], ['nestquince', 4], ['bloodmango', 
 
 /** Wave n (from 1) of a run: { fresh: a kind never seen before or null, kinds, launches, boss, end }. A launch: { at, kind, side: which nostril,
  *  aim: -1..1 of half the width where it hangs, top: how high, turn, tilt, luck: a number of its own }. Pure. */
-export function waveOf(seed, n, { calm = false } = {}) {
+export function waveOf(seed, n, { calm = false, crop = [] } = {}) {
+  if (crop.length && (calm || n % BOSS_EVERY)) return mixed(seed, n, { calm, crop })
   const r = dice(`${seed}/${n}`), known = Math.min(CAST.length, n + 1), fresh = n === 1 ? CAST[0] : CAST[n] ?? null, launches = [], up = (at, kind, side, aim) => launches.push({ at: +at.toFixed(3), kind: kind.id, side: side < 0 ? -1 : 1, aim: Math.max(-0.62, Math.min(0.62, aim)), top: 0.6 + 2.9 * r(), turn: (r() - 0.5) * 2.4, tilt: (r() - 0.5) * 2.6, luck: r() })
   if (!calm && n % BOSS_EVERY === 0) return { n, fresh: null, kinds: BOSS_COATS.map(c => c[0]), launches: [], boss: { hits: BOSS_COATS.map(([id, h]) => [id, h + Math.floor(n / BOSS_EVERY / 2)]), seconds: 24 }, end: 26 }
   // Who is in season: the newcomer, its predecessors, and one or two old friends.
@@ -68,6 +71,15 @@ export function waveOf(seed, n, { calm = false } = {}) {
   return { n, fresh, kinds: kinds.map(k => k.id), launches: launches.sort((a, b) => a.at - b.at), boss: null, end: t + 0.6 }
 }
 
+/** The same wave with guests in it: two or three things nobody has seen before for every known face. The heroes turn up in their own order, one every other wave. */
+function mixed(seed, n, { calm, crop }) {
+  const r = dice(`${seed}/${n}/guests`), met = Math.min(CAST.length, 1 + Math.ceil(n / 2)), old = n % 2 ? CAST[met - 1] : null, guest = i => crop[((i % crop.length) + crop.length) % crop.length], fresh = old ?? guest(n * 2 - 4)
+  const cast = [...new Set([fresh, ...(n === 1 ? [guest(0)] : [guest(n * 2 - 4), guest(n * 2 - 3), guest(n > 2 ? n * 2 - 6 : 2)]), CAST[Math.floor(r() * met)], ...(n > 5 ? [guest(Math.floor(r() * n * 2))] : [])])], plain = waveOf(seed, n, { calm }), swap = new Map()
+  // The plain wave keeps its shape and its timing; who is in it changes.
+  const launches = plain.launches.map((l, i) => l.kind === BOMB.id ? l : { ...l, kind: i === 0 && plain.fresh ? fresh.id : swap.get(l.kind + i % 3) ?? (() => { const k = cast[Math.floor(r() * cast.length)].id; swap.set(l.kind + i % 3, k); return k })() })
+  return { ...plain, fresh, kinds: cast.map(k => k.id), launches }
+}
+
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 /** Times the points for the chain you are on. */
 export const worth = chain => chain < 3 ? 1 : chain < 6 ? 2 : chain < 10 ? 3 : 4
@@ -78,12 +90,13 @@ export const cheer = chain => CHEERS.filter(c => chain === c[0])[0]?.[1] ?? null
  * One run. mode: 'harvest' (three hankies), 'today' (the same, on the day's seed), 'daydream' (nothing to lose).
  * cut(what) and miss(kind) say what happened and return what it meant: { points, chain, times, effects: [names], lives, over, say }.
  */
-export function createRun({ mode = 'harvest', seed = 'now', lives = LIVES } = {}) {
+export function createRun({ mode = 'harvest', seed = 'now', lives = LIVES, crop = [] } = {}) {
+  learn(crop)
   const calm = mode === 'daydream', s = { mode, seed: mode === 'today' ? `day ${seed}` : seed, calm, score: 0, lives, chain: 0, best: 0, last: -9, honey: 0, twin: 0, dull: 0, cuts: 0, fruits: 0, freed: 0, over: false, seen: new Set() }
   const link = t => { s.chain = t - s.last < CHAIN_GAP || t < s.honey ? s.chain + 1 : 1; s.last = t; s.best = Math.max(s.best, s.chain) }
   const lose = effects => { if (calm) return; s.lives--; effects.push('ouch'); if (s.lives <= 0) { s.lives = 0; s.over = true } }
   return Object.assign(s, {
-    wave: n => waveOf(s.seed, n, { calm }),
+    crop, wave: n => waveOf(s.seed, n, { calm, crop: s.crop }),
     /**
      * A blade went through something. t: game time, kind: its id, part: true for a piece that was cut before, along: 0 straight across its axis .. 1 end to end, speed: units a second,
      * cracked: this geode has had its first cut, freed: planets let go, swell: 0..1 how far a heart has swollen, boss: { left } hits the coat still takes.
