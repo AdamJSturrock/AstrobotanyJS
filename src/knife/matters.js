@@ -16,9 +16,9 @@ matter('honeycomb', 'Star honeycomb', 'The wax gives with a snap. The honey does
 matter('glass', 'Emberglass', 'Seven skins of cold glass, each with its own note, over something that never cooled.', {
   body: { shape: 'dome', long: 2.3, high: 1.2, deep: 1.4, ends: 0.8 }, slice: 0.26, ends: 'shatter', answer: { dent: 0.004, drag: 0.6, slip: 0.1, layers: 7, lean: 0.12, keep: 0 },
   crumbs: { many: 60, size: 0.022, shape: 'shard', wild: 1, of: [0, 1, 2], lit: true }, flow: { much: 0.8, thick: 0.09, slow: 0.55, from: 'core', hot: true }, colours: ['#2456ff', '#2fd0ff', '#8d4dff', '#ff5a1a', '#ffd76a'], light: '#5a8cff', sound: { kind: 'chime', tone: 1250, wet: 0.25 } })
-matter('jelly', 'Aquarium jelly', 'It shivers before you touch it. What swims inside moves politely out of the way.', {
+matter('jelly', 'Aquarium jelly', 'It shivers before you touch it. What hangs inside moves politely out of the way.', {
   body: { shape: 'scallop', long: 2.1, high: 1.12, deep: 1.3, ends: 0.2 }, slice: 0.36, ends: 'flop', answer: { dent: 0.17, keep: 0.4, drag: 0.3, spring: 1, damp: 2.2, lean: 0.5 },
-  crumbs: { many: 12, size: 0.03, shape: 'bead', wild: 0.4 }, holds: [['embryo', 5, 0.2], ['pearl', 12, 0.05], ['planet', 3, 0.14]], colours: ['#12e6b4', '#1660ff', '#c24dff', '#eafffa', '#ff8ad0'], light: '#48ecd0', sound: { kind: 'squelch', tone: 210, wet: 0.9 } })
+  crumbs: { many: 12, size: 0.03, shape: 'bead', wild: 0.4 }, holds: [['starcarn/fruit/100', 4, 0.19], ['caviargrape/fruit/102', 5, 0.15], ['orrerypod/fruit/102', 4, 0.22], ['sodabulb/fruit/101', 5, 0.12], ['chocolatebark/fruit/101', 6, 0.08]], colours: ['#12e6b4', '#1660ff', '#c24dff', '#eafffa', '#ff8ad0'], light: '#48ecd0', sound: { kind: 'squelch', tone: 210, wet: 0.9 } })
 matter('sand', 'Kinetic dune', 'It cuts like butter, stands a moment, and then remembers that it is sand.', {
   body: { shape: 'block', long: 2.2, high: 1.05, deep: 1.25, ends: 0.03 }, slice: 0.24, ends: 'crumble', answer: { dent: 0.03, drag: 0.5, lean: 0.2 },
   crumbs: { many: 2200, size: 0.0085, shape: 'grain', wild: 0.35 }, colours: ['#ff6f91', '#7b4ae8', '#26c6c9', '#ffc36b', '#fff1dc'], light: '#ff9bb0', sound: { kind: 'sift', tone: 2600, wet: 0 } })
@@ -98,11 +98,5 @@ export const MATTERS = M
 export const MATTER_IDS = Object.keys(M)
 /** The ones the page opens with: looked at closely, on both renderers. */
 export const SHOWN = ['soap', 'honeycomb', 'glass', 'jelly', 'sand', 'chocolate']
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hexOf = c => '#' + c.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')
-/** A pantry item as a thing to cut: the matter it is made of, in the item's own colours and under its own name. Hand it to createCutting({ matter }). */
-export function matterFor(item) {
-  const { id, why } = matterOf(item), m = M[id], c = item.colours; if (!c) return { ...m, item, why }
-  // Each colour of the paint keeps its own lightness and takes most of its hue from the part of the item it stands for.
-  const part = [c.flesh, c.juice, c.skin, c.flesh, c.glow], light = q => 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2], colours = m.colours.map((h, i) => { const a = rgb(h), b = rgb(part[i] ?? h), k = (light(a) + 12) / (light(b) + 12); return hexOf(a.map((v, n) => v * 0.25 + b[n] * (0.45 * k + 0.3))) })
-  return { ...m, paint: m.paint ?? m.id, name: item.name, say: item.cutting ?? m.say, colours, light: c.glow ?? m.light, item, why }
-}
+/** A pantry item as a thing to cut, in its own shape and colours: thingFor() of foods.js. Hand it to createCutting({ matter }). */
+export { thingFor as matterFor } from './foods.js'

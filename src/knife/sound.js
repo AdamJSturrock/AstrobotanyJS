@@ -20,6 +20,8 @@ export function createCutSound() {
     if (t === 'touch') { hiss(f * 0.6, f * 0.3, 0.05, 0.1); tone(130, 80, 0.06, 0.16); return } if (t === 'lift') return hiss(2600, 900, 0.18, 0.03 + w * 0.05)
     if (t === 'land') { tone(kind === 'chime' ? 210 : 96, 52, 0.14, 0.34 * k); hiss(700, 220, 0.1, 0.2 * k); if (kind === 'chime') bell(f * r(0.7, 1.4), 0.05 * k, x) ; return }
     if (t === 'string') return tone(r(500, 900), r(1100, 1700), 0.05, 0.03 + w * 0.03, { x }); if (t === 'pour') { for (let i = 0; i < 7; i++) tone(r(150, 330), r(300, 620), r(0.05, 0.12), 0.09, { at: i * r(0.07, 0.13), x: r(-0.3, 0.3) }); return hiss(700, 300, 0.8, 0.07, { a: 0.2 }) } if (t === 'heal') { tone(220, 120, 0.3, 0.12, { wob: 30, rate: 11 }); return }
+    if (t === 'laid') { tone(120, 58, 0.16, 0.3); hiss(500, 200, 0.12, 0.14); return }
+    if (t === 'snap') { tone(f * 0.4 + 90, 70, 0.07, 0.3, { type: 'triangle' }); for (let i = 0; i < 7; i++) hiss(f * r(1.2, 3.2), f * 0.8, r(0.012, 0.03), 0.3, { q: 2, at: i * r(0.004, 0.022), x: r(-0.5, 0.5) }); if (kind === 'chime') for (let i = 0; i < 3; i++) bell(f * r(0.8, 2), 0.045, r(-0.5, 0.5), i * 0.05); return }
     if (t === 'shatter') { for (let i = 0; i < 12; i++) { hiss(f * r(2, 5), f * 1.5, 0.025, 0.16, { at: i * r(0.01, 0.035), q: 3, x: r(-0.6, 0.6) }); if (i % 2) bell(f * r(0.9, 2.6), 0.022, r(-0.6, 0.6), i * 0.035) } return } if (t === 'slump') return hiss(3200, 900, 0.9, 0.16, { a: 0.12, q: 0.6 })
     const big = t === 'give' ? 1.3 : t === 'through' ? 1.1 : t === 'grain' ? 0.32 : 0.85, v = big * (0.35 + 0.65 * k)
     if (kind === 'chime') { hiss(f * 4 * j, f * 2, 0.02, 0.18 * v, { q: 4, x }); if (t !== 'grain') bell(f * [1, 1.125, 1.25, 1.5, 1.667, 2][Math.floor(r(0, 6))], 0.075 * v, x) }
@@ -27,15 +29,19 @@ export function createCutSound() {
     else if (kind === 'crunch' || kind === 'crackle') for (let i = 0; i < (t === 'grain' ? 2 : 6); i++) hiss(f * r(0.8, 2.4), f * 0.6, r(0.012, 0.035), 0.24 * v, { q: 1.6, at: i * r(0.01, 0.03), x: r(-0.4, 0.4) })
     else if (kind === 'tick') for (let i = 0; i < (t === 'grain' ? 3 : 8); i++) tone(f * r(0.8, 1.7), f * r(0.7, 1.5), 0.018, 0.09 * v, { at: r(0, 0.09), x: r(-0.5, 0.5) })
     else if (kind === 'pop') for (let i = 0; i < (t === 'grain' ? 1 : 4); i++) tone(f * r(0.6, 1), f * r(1.8, 2.8), 0.035, 0.2 * v, { at: i * r(0.02, 0.06), x: r(-0.4, 0.4) })
+    else if (kind === 'fizz') { if (t !== 'grain') hiss(f, f * 0.55, 0.4, 0.13 * v, { a: 0.02, q: 0.7, x }); for (let i = 0; i < (t === 'grain' ? 3 : 9); i++) tone(f * r(0.25, 0.7), f * r(0.6, 1.1), 0.02, 0.045 * v, { at: r(0, 0.3), x: r(-0.6, 0.6) }) }
+    else if (kind === 'stretch') { if (t !== 'grain') { tone(f * 0.8 * j, f * 1.9, 0.34, 0.15 * v, { type: 'triangle', wob: 26, rate: 13, a: 0.05, x }); hiss(f * 5, f * 2.4, 0.26, 0.07 * v, { a: 0.08, q: 3, x }) } }
+    else if (kind === 'puff') { if (t !== 'grain') { hiss(f * 3, f * 0.9, 0.22, 0.2 * v, { a: 0.03, q: 0.6, x }); tone(f * 0.6, f * 0.35, 0.16, 0.2 * v, { x }) } else hiss(f * 4, f * 2, 0.05, 0.08 * v, { q: 0.8, x }) }
+    else if (kind === 'squeak') { tone(f * r(1.1, 1.5), f * r(1.7, 2.1), t === 'grain' ? 0.045 : 0.12, 0.1 * v, { type: 'triangle', wob: f * 0.08, rate: 70, x }); hiss(f * 3, f * 1.6, 0.05, 0.12 * v, { q: 2, x }) }
     else if (kind === 'squelch') { tone(f * 1.7 * j, f * 0.7, 0.13, 0.26 * v, { wob: 50, rate: 26, x }); tone(f * 0.8, f * 2.2, 0.07, 0.13 * v, { at: 0.09, x }) }
     else if (kind === 'shave' || kind === 'sift' || kind === 'tear') { if (t !== 'grain') hiss(f * 1.6, f * 0.7, 0.22, 0.13 * v, { a: 0.04, x }) } else if (kind === 'sigh') { if (t !== 'grain') hiss(f, f * 0.4, 0.5, 0.13 * v, { a: 0.14, q: 0.7, x }) } else if (kind === 'creak') { if (t !== 'grain') tone(f * j, f * 1.25, 0.16, 0.1 * v, { type: 'sawtooth', wob: 40, rate: 47, x }); hiss(1800, 900, 0.03, 0.16 * v, { x }) } else { hiss(f * 2.5, f, 0.08, 0.16 * v, { x }); tone(f * 0.6, f * 0.4, 0.09, 0.18 * v, { x }) }
     if (w > 0.3 && t !== 'grain') tone(f * 0.5 + 90, 70, 0.09, 0.14 * w * v, { wob: 34, rate: 30, at: 0.03 })
   }
   /** Once a frame: the rub of the edge while it moves, tighter the harder it is pressed. */
   function press(blade, m) {
-    if (!bed || !on) return; const t = ac.currentTime, go = (blade.state === 'in' || blade.state === 'dent') ? Math.min(1, Math.abs(blade.speed) * 1.4 + blade.force * 0.12) : 0, { kind, tone: f, wet: w } = m.sound, loud = { shave: 0.2, sift: 0.24, tear: 0.17, sigh: 0.1, squelch: 0.07, press: 0.08, crunch: 0.06 }[kind] ?? 0.035
+    if (!bed || !on) return; const t = ac.currentTime, go = (blade.state === 'in' || blade.state === 'dent') ? Math.min(1, Math.abs(blade.speed) * 1.4 + blade.force * 0.12) : 0, { kind, tone: f, wet: w } = m.sound, loud = { shave: 0.2, sift: 0.24, tear: 0.17, sigh: 0.1, squelch: 0.07, press: 0.08, crunch: 0.06, fizz: 0.22, stretch: 0.09, puff: 0.12, squeak: 0.05 }[kind] ?? 0.035
     bed.f.frequency.setTargetAtTime(f * (0.75 + 0.6 * blade.force + 0.3 * blade.depth), t, 0.04); bed.f.Q.setTargetAtTime(kind === 'shave' || kind === 'tear' ? 1.6 : 0.8, t, 0.1); bed.g.gain.setTargetAtTime(go * loud, t, 0.03); bed.ag.gain.setTargetAtTime(go * loud * (kind === 'tear' ? 0.9 : kind === 'shave' ? 0.35 : 0.1), t, 0.03); bed.am.frequency.setTargetAtTime(kind === 'tear' ? 42 : 14 + 20 * go, t, 0.05); bed.s2.frequency.setTargetAtTime(60 + f * 0.05 + 60 * blade.force, t, 0.05); bed.g2.gain.setTargetAtTime(go * 0.05 * (0.4 + w), t, 0.05)
   }
-  const TYPES = ['touch', 'give', 'slip', 'layer', 'grain', 'through', 'lift', 'land', 'string', 'pour', 'heal', 'shatter', 'slump']
+  const TYPES = ['touch', 'give', 'slip', 'layer', 'grain', 'through', 'lift', 'land', 'string', 'pour', 'heal', 'shatter', 'slump', 'snap', 'laid']
   return { start, stop() { on = false; if (ac) out.gain.setTargetAtTime(0, ac.currentTime, 0.05) }, get on() { return on }, hear, press, /** Listens to a createCutting(). */ join(c) { for (const t of TYPES) c.on(t, hear); return this } }
 }

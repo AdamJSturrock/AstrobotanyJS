@@ -48,7 +48,7 @@ After adding families, run the build again and save. New families, and new habit
 - **Waiting.** The plant you choose grows in a worker and appears when it is ready, so the game does not stop. A saved garden's plants, and those a friend places, grow on the game's own thread when Spawn first asks for them: each different one can hold a frame for a tenth of a second or more. TreeGen does the same.
 - **Movement** is `src/motion.js`: breathing, throbbing, beating, riding on what a part sits on, sway, searching arms, floating and spinning. A test runs both on nine families and finds them within 1% of a plant's size, usually 0.1%.
 - **Glass** (jelly, bladders) is drawn as a fine sieve, clear face on and closed at its edge. It needs no blending or sorting, and you see what is inside.
-- **Left out:** touch, footsteps, seasons, ageing, falling leaves (they lie on the ground), turning through the fourth dimension (four families stand still in it), the singularity lenses and the X-ray skin. Plants that roam or roll stay on their spot, where their posts and your click are.
+- **Left out:** touch, footsteps, seasons, ageing, falling leaves (they lie on the ground), turning through the fourth dimension (the families that turn or fold through it stand at rest), the singularity lenses and the X-ray skin. Plants that roam or roll stay on their spot, where their posts and your click are.
 
 ## Using it from game code
 
