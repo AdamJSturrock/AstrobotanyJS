@@ -6,7 +6,7 @@ import { attribute, float, Fn, positionGeometry, texture, varying, varyingProper
 import { STATIONS } from '../gorge/less.js'
 
 /** How many pixels tall a plant stands when its mesh, and its coarser one, take over from the card; and a handful of moss. */
-const WHOLE = 210, COARSE = 74, TUFT = 34, ALIVE = 105, FINEST = 0.42, FACES = [210, 62]
+const WHOLE = 210, COARSE = 74, TUFT = 34, ALIVE = 62, FINEST = 0.42, FACES = [210, 62]
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rowsOf = (n, stride, use = THREE.DynamicDrawUsage) => new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, n) * stride), stride).setUsage(use), quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0; return g }
 
 /**
