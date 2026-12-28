@@ -17,14 +17,16 @@ const noise = (x, z, s) => { const i = floor(x), j = floor(z), u = ease(x - i), 
 const F = new Float32Array(1), I = new Uint32Array(F.buffer)
 /** A number as a half float; the very small become 0. */
 export const half = v => { F[0] = v; const b = I[0], e = (b >>> 23 & 255) - 112; return e <= 0 ? 0 : (b >>> 16 & 0x8000) | e << 10 | b >>> 13 & 1023 }
+// A byte as a half float between 0 and 1, and back: what is packed and what is fresh lies in the map that way.
+const HALF = Uint16Array.from({ length: 256 }, (_, i) => half(i / 255)), byteOf = v => v ? round(2 ** ((v >> 10) - 25) * (1024 + (v & 1023)) * 255) : 0
 /** Metres that the ends of the far trace's scale stand for, down and up. */
 export const FAR_DEEP = 0.15
 
-/** Fine lines for light to run along, 512 across THREADS metres: r how near a thread is (1 on it, 0 a hand away), g how near a grain that can twinkle, b which grain, a slow clouds. Made once. */
+/** Fine lines for light to run along, 256 across THREADS metres: r how near a thread is (1 on it, 0 a hand away), g how near a grain that can twinkle, b which grain, a slow clouds. Made once. */
 export const THREADS = 2.6
 let lines = null
 export function threadNoise() {
-  if (lines) return lines; const n = 512, t = new Tile(n, 'threads'), w = [t.fbm(5, 4), t.fbm(5, 4)], A = t.cells(7, { warp: w, k: 0.07 }), B2 = t.cells(19, { warp: w, k: 0.03 }), C = t.cells(47, { warp: w, k: 0.012 }), P = t.cells(64), g = t.even(t.fbm(4, 3)), g2 = t.even(t.fbm(6, 3)), d = new Uint8Array(n * n * 4), byte = x => Math.round(clamp(x) * 255)
+  if (lines) return lines; const n = 256, t = new Tile(n, 'threads'), w = [t.fbm(5, 4), t.fbm(5, 4)], A = t.cells(7, { warp: w, k: 0.07 }), B2 = t.cells(19, { warp: w, k: 0.03 }), C = t.cells(47, { warp: w, k: 0.012 }), P = t.cells(64), g = t.even(t.fbm(4, 3)), g2 = t.even(t.fbm(6, 3)), d = new Uint8Array(n * n * 4), byte = x => Math.round(clamp(x) * 255)
   // Three nets, each finer than the one before, and each let go here and there, so that lines end and fork instead of closing into cells.
   for (let i = 0; i < n * n; i++) { const e = min(A.edge[i] / 7 + max(0, g[i] - 0.9) * 0.012, B2.edge[i] / 19 * 1.5 + max(0, g2[i] + 0.1) * 0.016, C.edge[i] / 47 * 2.4 + max(0, 0.35 - g2[i] * 0.6 + g[i] * 0.4) * 0.016); d[i * 4] = byte(1 - sqrt(clamp(e / 0.03))); d[i * 4 + 1] = byte(1 - P.d[i] * 1.6); d[i * 4 + 2] = byte(P.id[i]); d[i * 4 + 3] = byte(0.5 + g[i] * 0.17) }
   return lines = { n, data: d }
@@ -40,6 +42,7 @@ export const MARKS = {
   body: { width: 0.55, length: 1.6, parts: [[0, 0, 0.34, 1, 0.33, 0, 0.62]] },
   wheel: { width: 0.2, length: 0.26, parts: [[0, 0, 0.77, 1, 0.24, 0, 0.8]] },
 }
+for (const m of Object.values(MARKS)) for (const p of m.parts) p.push(Math.cos(p[5]), Math.sin(p[5]))
 
 /**
  * createPressField({ ground, hold, size, res, memory, seed }) -> a window of ground, size metres across (7), res cells (256, 512 or 1024) each way.
@@ -52,12 +55,12 @@ export const MARKS = {
 export function createPressField({ ground = 'sporedust', hold = null, size = 7, res = 512, memory = 500, seed = 7 } = {}) {
   if (![256, 512, 1024].includes(res)) throw new RangeError('A press window has 256, 512 or 1024 cells each way.'); if (!(size > 0.5 && size < 100)) throw new RangeError('A press window is 0.5 to 100 metres across.'); if (typeof ground === 'string' && !ANSWERS[ground]) throw new RangeError(`Unknown ground "${ground}". Kinds: ${Object.keys(ANSWERS).join(', ')}`)
   const N = res, M = N - 1, W = N / B, WW = W * W, cell = size / N, span = cell * B, FW = FAR / 4, whereIs = typeof ground === 'function' ? ground : () => ground
-  // h: metres under or over the untouched ground. pack: how trodden, or for plates how open the gap is. fresh: how lately. kind: which answer, 0 none.
-  const h = new Float32Array(N * N), pack = new Uint8Array(N * N), fresh = new Uint8Array(N * N), kind = new Uint8Array(N * N), map = new Uint16Array(N * N * 4), trace = new Uint8Array(FAR * FAR * 2), near = new Uint32Array(WW / 32), cover = new Uint8Array(WW)
+  // h: metres under or over the untouched ground. pack: how trodden, or for plates how open the gap is. kind: which answer, 0 none. How lately it was touched lies in the map alone, its fourth number.
+  const h = new Float32Array(N * N), pack = new Uint8Array(N * N), kind = new Uint8Array(N * N), map = new Uint16Array(N * N * 4), trace = new Uint8Array(FAR * FAR * 2), near = new Uint32Array(WW / 32), cover = new Uint8Array(WW)
   for (let i = 0; i < trace.length; i += 2) trace[i] = 128
   // One number each for every block: when it was last worked on, when it wants to be again, how many ticks it still slides, whether its map is behind, whether the card's copy is.
   const last = new Float64Array(WW), due = new Float64Array(WW).fill(Infinity), slide = new Uint8Array(WW), live = new Uint8Array(WW), stale = new Uint8Array(WW), dirty = new Uint8Array(WW), farLive = new Uint8Array(FW * FW), farDirty = new Uint8Array(FW * FW)
-  const answers = [null], known = new Map(), rimAt = new Int32Array(1 << 14), rimBy = new Float32Array(1 << 14)
+  const answers = [null], known = new Map(), rimAt = new Int32Array(1 << 13), rimBy = new Float32Array(1 << 13)
   // Pages: whole blocks that left the window: height in tenths of a millimetre, pack, kind, and when.
   const pages = max(1, memory | 0), pageH = new Int16Array(pages * 256), pagePack = new Uint8Array(pages * 256), pageKind = new Uint8Array(pages * 256), pageAt = new Float64Array(pages), pageKey = new Float64Array(pages).fill(NaN), book = new Map(); let nextPage = 0, turning = 0
   let cx = 0, cz = 0, now = 0, debt = 0, nextDue = Infinity, sliding = 0, odd = 0, anyStale = false, anyDirty = false, anyFar = false, liveChanged = false, deep = 0.02, tall = 0.01, marks = 0
@@ -74,7 +77,7 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
   /** The block's cells into the map the card reads, and their mean into the wide trace. */
   function write(s) {
     const x0 = s % W * B, z0 = floor(s / W) * B, bx = blockX(s), bz = blockZ(s); let any = 0
-    for (let z = 0; z < B; z++) for (let x = 0, k = (z0 + z) * N + x0, p = k * 4; x < B; x++, k++, p += 4) { const v = h[k]; if (v < 0) { map[p] = half(-v); map[p + 1] = 0 } else { map[p] = 0; map[p + 1] = half(v) } map[p + 2] = half(pack[k] / 255); map[p + 3] = half(fresh[k] / 255); any |= kind[k] }
+    for (let z = 0; z < B; z++) for (let x = 0, k = (z0 + z) * N + x0, p = k * 4; x < B; x++, k++, p += 4) { const v = h[k]; if (v < 0) { map[p] = half(-v); map[p + 1] = 0 } else { map[p] = 0; map[p + 1] = half(v) } map[p + 2] = HALF[pack[k]]; any |= kind[k] }
     stale[s] = 0; dirty[s] = 1; anyDirty = true; if (!!any !== !!live[s]) { live[s] = any ? 1 : 0; liveChanged = true }
     const f = farOf(bx, bz); if (!any && !farLive[f]) return; farLive[f] = any ? 1 : 0; farDirty[f] = 1; anyFar = true
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { let a = 0, b = 0; for (let v = 0; v < 4; v++) for (let u = 0, k = (z0 + j * 4 + v) * N + x0 + i * 4; u < 4; u++, k++) { a += h[k]; b += pack[k] } tracePut(f, i, j, a / 16, b / 16) }
@@ -92,7 +95,7 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
       const K = key(bx, bz); let q = book.get(K); if (q === undefined) { q = nextPage; nextPage = (nextPage + 1) % pages; if (!Number.isNaN(pageKey[q])) book.delete(pageKey[q]); book.set(K, q); pageKey[q] = K }
       pageAt[q] = now; const o = q * 256, w = now - last[s]; for (let z = 0, p = o; z < B; z++) for (let x = 0, k = (z0 + z) * N + x0; x < B; x++, k++, p++) { const id = kind[k], f = id && w > 0 ? faded(answers[id].heal, w) : 1; pageH[p] = round(max(-3, min(3, h[k] * f)) * 1e4); pagePack[p] = pack[k] * f; pageKind[p] = id }
     }
-    for (let z = 0; z < B; z++) { const k = (z0 + z) * N + x0; h.fill(0, k, k + B); pack.fill(0, k, k + B); fresh.fill(0, k, k + B); kind.fill(0, k, k + B); map.fill(0, k * 4, (k + B) * 4) }
+    for (let z = 0; z < B; z++) { const k = (z0 + z) * N + x0; h.fill(0, k, k + B); pack.fill(0, k, k + B); kind.fill(0, k, k + B); map.fill(0, k * 4, (k + B) * 4) }
     if (live[s]) { live[s] = 0; liveChanged = true } stale[s] = 0; slide[s] = 0; due[s] = Infinity; dirty[s] = 1; anyDirty = true
   }
   function enter(s, bx, bz) {
@@ -109,13 +112,14 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
     return true
   }
 
+  // Bytes are rounded up or down by the throw of a hash, or a slow healing would stop at the first small number.
   /** Heals a block for the time since it was last looked at, and says when it wants to be looked at again. */
   function heal(s) {
     const x0 = s % W * B, z0 = floor(s / W) * B, dt = now - last[s]; last[s] = now; let id = 0, mend = 1, dim = 1, wait = Infinity, moved = false
     for (let z = 0; z < B; z++) for (let x = 0, k = (z0 + z) * N + x0; x < B; x++, k++) {
       const q = kind[k]; if (!q) continue; if (q !== id) { id = q; const A = answers[id]; mend = faded(A.heal, dt); dim = exp(-3 * dt / A.fade) } const A = answers[id]
-      if (A.heal > 0) { if (h[k]) { h[k] *= mend; if (abs(h[k]) < 4e-4) h[k] = 0; moved = true } if (pack[k]) { pack[k] = floor(pack[k] * mend + 0.35); moved = true } if (h[k] || pack[k]) wait = min(wait, max(1 / 30, min(1.5, A.heal / 36))) }
-      if (fresh[k]) { fresh[k] = floor(fresh[k] * dim); moved = true; if (fresh[k]) wait = min(wait, max(1 / 30, min(0.5, A.fade / 40))) } if (!h[k] && !pack[k] && !fresh[k]) kind[k] = 0
+      if (A.heal > 0) { if (h[k]) { h[k] *= mend; if (abs(h[k]) < 4e-4) h[k] = 0; moved = true } if (pack[k]) { pack[k] = pack[k] < 3 ? 0 : floor(pack[k] * mend + (Math.imul(k + odd * 7919, 0x5f356495) >>> 16 & 255) / 256); moved = true } if (h[k] || pack[k]) wait = min(wait, max(1 / 30, min(1.5, A.heal / 36))) }
+      let lit = byteOf(map[k * 4 + 3]); if (lit) { lit = floor(lit * dim); map[k * 4 + 3] = HALF[lit]; moved = true; if (lit) wait = min(wait, max(1 / 30, min(0.5, A.fade / 40))) } if (!h[k] && !pack[k] && !lit) kind[k] = 0
     }
     if (moved) spoil(s); due[s] = now + wait
   }
@@ -143,7 +147,7 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
   // Distance to what presses, less than 0 inside, and how deep the nearest part goes.
   let parts = MARKS.foot.parts, L = 1, wideness = 1, wall = 0.02
   /** u, v: aside and ahead of the middle, metres. Leaves the deepest contact in `bite`. */
-  let bite = 0; const gapAt = (u, v) => { let gap = 9; bite = 0; for (let i = 0; i < parts.length; i++) { const p = parts[i], x = u / L / wideness - p[0], y = v / L - p[1], c = p[5] ? Math.cos(p[5]) : 1, s = p[5] ? Math.sin(p[5]) : 0, a = abs(x * c - y * s) - p[2] + p[4], b = abs(x * s + y * c) - p[3] + p[4], g = (min(0, max(a, b)) + sqrt(max(0, a) ** 2 + max(0, b) ** 2) - p[4]) * L; if (g < gap) gap = g; const t = (g + wall * 0.45) / wall; if (t < 1) { const q = p[6] * (t <= 0 ? 1 : 1 - ease(t)); if (q > bite) bite = q } } return gap }
+  let bite = 0; const gapAt = (u, v) => { let gap = 9; bite = 0; for (let i = 0; i < parts.length; i++) { const p = parts[i], x = u / L / wideness - p[0], y = v / L - p[1], c = p[7], s = p[8], a = abs(x * c - y * s) - p[2] + p[4], b = abs(x * s + y * c) - p[3] + p[4]; if (a > p[4] + 0.8 || b > p[4] + 0.8) { gap = min(gap, (max(a, b) - p[4]) * L); continue } const g = (min(0, max(a, b)) + sqrt(max(0, a) ** 2 + max(0, b) ** 2) - p[4]) * L; if (g < gap) gap = g; const t = (g + wall * 0.45) / wall; if (t < 1) { const q = p[6] * (t <= 0 ? 1 : 1 - ease(t)); if (q > bite) bite = q } } return gap }
   const lat = new Int16Array(4096), firm = new Float32Array(4096), plateKey = new Float64Array(64), plateHas = new Float32Array(64 * 6)
 
   function stamp(mark) {
@@ -172,7 +176,7 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
         const bar = sole ? smooth(-0.35, 0.3, Math.sin((v - 0.5 * abs(u)) * 88)) * (1 - 0.8 * smooth(0.6, 0.95, abs(u) / w * 2)) : wheel ? smooth(-0.3, 0.3, Math.sin((travel + v - abs(u) * 0.8) * 62)) : round_ && what === 'pad' ? smooth(-0.6, 0.6, Math.sin(sqrt(u * u + v * v) / l * 2 * 17)) : 0.5
         const dig = A.sink * load * bit * (1 + 0.12 * was + (fleck - 0.5) * 0.04) * give, groove = min(0.011, A.sink * 0.24) * (bar - 0.5) * bit * give; next = A.sink ? min(old, -max(0, dig + groove)) : 0; trod = clamp(bit * give * (A.sink ? 0.78 + 0.22 * bar : 0.35 + 0.65 * bar) * (0.85 + 0.3 * (fleck - 0.5))); light = bit * give; contact += bit; if (next < old) cut += old - next
       }
-      if (next !== old || trod * 255 > pack[k] || light > 0.02) { h[k] = next; if (next < deepest) deepest = next; if (next > lifts) lifts = next; pack[k] = max(pack[k], round(clamp(trod) * 255)); fresh[k] = max(fresh[k], round(clamp(light) * 255)); kind[k] = id; const s = floor((i & M) / B) + floor((j & M) / B) * W; if (!stale[s]) wakeUp(s, A) }
+      if (next !== old || trod * 255 > pack[k] || light > 0.02) { h[k] = next; if (next < deepest) deepest = next; if (next > lifts) lifts = next; pack[k] = max(pack[k], round(clamp(trod) * 255)); map[k * 4 + 3] = HALF[max(byteOf(map[k * 4 + 3]), round(clamp(light) * 255))]; kind[k] = id; const s = floor((i & M) / B) + floor((j & M) / B) * W; if (!stale[s]) wakeUp(s, A) }
       if (!A.plate && A.rim && A.sink && old >= 0 && was < 0.05 && bit < 0.01 && gap > 0 && gap < rimWide && count < rimAt.length) { const d = gap / rimWide, bank = 1 - ease(min(1, abs(d - 0.3) / (d < 0.3 ? 0.42 : 0.7))), by = bank * max(0.08, 0.75 + ((fleck - 0.5) * 0.9 + (block - 0.5) * 2) * A.edge) * (1 - 0.3 * v / (l / 2 + rimWide)) * give; if (by > 0) { rimAt[count] = k; rimBy[count++] = by; weights += by } }
     }
     if (count && cut > 0) { const by = cut * main.rim / weights, top = main.sink * 0.55 + 0.004; for (let q = 0; q < count; q++) { const k = rimAt[q], v = h[k] + rimBy[q] * by * clamp(1 - h[k] / top); h[k] = min(top, v); if (h[k] > lifts) lifts = h[k]; if (!kind[k]) kind[k] = indexOf(main); const s = floor((k & M) / B) + floor(k / N / B) * W; if (!stale[s]) wakeUp(s, main) } }
@@ -187,7 +191,7 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
   /** What it is like at a spot: { sink, rise (metres), pack, wet, fresh (0..1), answer }. The same object each time. Outside the window: untouched ground. */
   function at(x, z, into = out) {
     const X = x / cell - 0.5, Z = z / cell - 0.5, i = floor(X), j = floor(Z), H = N / 2 - 1; into.sink = into.rise = into.pack = into.wet = into.fresh = 0; into.answer = null; if (!(abs(i - cx * B) < H && abs(j - cz * B) < H)) return into; const u = X - i, v = Z - j, a = (j & M) * N + (i & M), b = (j & M) * N + (i + 1 & M), c = (j + 1 & M) * N + (i & M), d = (j + 1 & M) * N + (i + 1 & M), mixed = q => (q[a] * (1 - u) + q[b] * u) * (1 - v) + (q[c] * (1 - u) + q[d] * u) * v
-    const y = mixed(h), id = kind[a] || kind[b] || kind[c] || kind[d]; into.sink = max(0, -y); into.rise = max(0, y); into.pack = mixed(pack) / 255; into.fresh = mixed(fresh) / 255; into.answer = answers[id]; into.wet = id ? clamp(answers[id].wet * (answers[id].sink ? into.sink / answers[id].sink : into.pack)) : 0; return into
+    const y = mixed(h), id = kind[a] || kind[b] || kind[c] || kind[d]; into.sink = max(0, -y); into.rise = max(0, y); into.pack = mixed(pack) / 255; into.fresh = (byteOf(map[a * 4 + 3]) * (1 - u) + byteOf(map[b * 4 + 3]) * u) / 255 * (1 - v) + (byteOf(map[c * 4 + 3]) * (1 - u) + byteOf(map[d * 4 + 3]) * u) / 255 * v; into.answer = answers[id]; into.wet = id ? clamp(answers[id].wet * (answers[id].sink ? into.sink / answers[id].sink : into.pack)) : 0; return into
   }
 
   /** Rectangles that changed since the last call, f(x, y, w, h) in cells; what lies side by side goes in one. */
@@ -207,6 +211,6 @@ export function createPressField({ ground = 'sporedust', hold = null, size = 7, 
     stats() { let blocks = 0, moving = 0; for (let s = 0; s < WW; s++) { blocks += live[s]; moving += slide[s] > 0 } return { marks, blocks, moving, pages: book.size, bytes: api.bytes } },
     dispose() { book.clear() },
   }
-  api.bytes = [h, pack, fresh, kind, map, trace, near, cover, last, due, slide, live, stale, dirty, farLive, farDirty, rimAt, rimBy, pageH, pagePack, pageKind, pageAt, pageKey, lat, firm, plateKey, plateHas].reduce((s, q) => s + q.byteLength, 0)
+  api.bytes = [h, pack, kind, map, trace, near, cover, last, due, slide, live, stale, dirty, farLive, farDirty, rimAt, rimBy, pageH, pagePack, pageKind, pageAt, pageKey, lat, firm, plateKey, plateHas].reduce((s, q) => s + q.byteLength, 0)
   return api
 }

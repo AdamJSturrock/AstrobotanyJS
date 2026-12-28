@@ -51,7 +51,7 @@ const threadTexture = () => { if (lines) return lines; const { n, data } = threa
 /** What a material keeps of each of its grounds: how it answers, and in which colours. list: baked maps, or [{ kind, colours }]. */
 export function pressFacts(list, own = {}) {
   const of = q => { const kind = q.recipe?.kind ?? q.kind, c = q.recipe?.colours ?? q.colours, a = answerOf(kind, own[kind]); return { a, under: hex(c[a.under] ?? c.rockDark), light: hex(c[a.light] ?? c.glow) } }, all = list.map(of), arr = f => uniformArray(all.map(q => new THREE.Vector4(...f(q))), 'vec4')
-  return { look: arr(({ a }) => [a.wet, a.shine, a.glow, a.spark]), way: arr(({ a }) => [a.bare, a.run, a.tone, a.plate > 0 ? 1 : 0]), under: arr(({ a, under }) => [...under, a.sink]), light: arr(({ a, light }) => [...light, a.fade]) }
+  return { look: arr(({ a }) => [a.wet, a.shine, a.glow, a.spark]), way: arr(({ a }) => [a.bare, a.run, a.tone, a.plate > 0 ? 1 : 0]), under: arr(({ a, under }) => [...under, a.sink]), light: arr(({ a, light }) => [...light, a.fade]), path: arr(({ a }) => ['threads', 'cracks', 'points', 'rings'].map(k => a.path === k ? 1 : 0)) }
 }
 
 /**
@@ -91,19 +91,19 @@ export function pressNodes(press, { P, N, view, away, sun, quality = 'high' }) {
   return { slide, slope, depth, pack, fresh, dark, sky, here }
 }
 
-/** Light that runs from the last eight marks outward at `run` metres a second: 0..1 at xz. */
+/** Light that runs from the last eight marks outward at `run` metres a second, at xz: x a front with a tail behind it, y narrow rings. 0..1. */
 export function echoNode(press, xz, run, fade) {
-  const sum = float(0).toVar(); If(run.greaterThan(0.01).and(press.time.sub(press.latest).lessThan(fade.mul(1.2))), () => { Loop(ECHOES, ({ i }) => { const e = press.echoes.element(i), age = press.time.sub(e.z).toVar(), d = xz.sub(e.xy).length().toVar(), front = run.mul(age).sub(d).toVar(); sum.addAssign(smoothstep(0, 0.1, front).mul(front.div(run.mul(0.42).add(0.18)).negate().exp()).mul(smoothstep(fade, 0, age)).mul(smoothstep(run.mul(fade).mul(0.75).min(4.5), 0.1, d)).mul(e.w)) }) }); return sum.min(1.3)
+  const sum = vec2(0).toVar(); If(run.greaterThan(0.01).and(press.time.sub(press.latest).lessThan(fade.mul(1.2))), () => { Loop(ECHOES, ({ i }) => { const e = press.echoes.element(i), age = press.time.sub(e.z).toVar(), d = xz.sub(e.xy).length().toVar(), front = run.mul(age).sub(d).toVar(); const alive = smoothstep(fade, 0, age).mul(smoothstep(run.mul(fade).mul(0.75).min(3.2), 0.1, d)).mul(e.w), wide = run.mul(0.05).add(0.028), wave = x => x.div(wide).pow(2).negate().exp(); sum.addAssign(vec2(smoothstep(0, 0.1, front).mul(front.div(run.mul(0.42).add(0.18)).negate().exp()), wave(front).add(wave(front.sub(wide.mul(4.5))).mul(0.55)).add(wave(front.sub(wide.mul(9))).mul(0.25))).mul(alive)) }) }); return sum.min(1.2)
 }
 
 /**
- * How the pressed ground looks, laid over a finished ground: changes col, rough, shade, n (world, unit) and lit in place. mark: from pressNodes. fact: { look, way, under, light } (vec4 each, of this pixel's ground).
+ * How the pressed ground looks, laid over a finished ground: changes col, rough, shade, n (world, unit) and lit in place. mark: from pressNodes. fact: { look, way, under, light, path } (vec4 each, of this pixel's ground).
  * high: how high this spot of the ground's own relief stands, 0..1. crack: 0..1 where its joints are. grit: vec4 of the fine grain.
  */
 export function pressOver(press, mark, { P, N, col, rough, shade, n, lit, metal = null, fact, high, crack, grit }) {
-  const { slope, depth, pack, fresh, dark, sky, here } = mark, { look, way, under, light } = fact, sink = under.w, hard = smoothstep(0.004, 0.001, sink).toVar(), plates = way.w.mul(hard.oneMinus()).toVar(), xz = P.xz.add(mark.slide).toVar()
+  const { slope, depth, pack, fresh, dark, sky, here } = mark, { look, way, under, light, path } = fact, sink = under.w, hard = smoothstep(0.004, 0.001, sink).toVar(), plates = way.w.mul(hard.oneMinus()).toVar(), xz = P.xz.add(mark.slide).toVar()
   const ring = echoNode(press, xz, way.y, light.w).toVar()
-  If(here.greaterThan(0.002).or(ring.greaterThan(0.002)).or(fresh.greaterThan(0.002)), () => {
+  If(here.greaterThan(0.002).or(ring.x.add(ring.y).greaterThan(0.002)).or(fresh.greaterThan(0.002)), () => {
     const down = mix(depth.div(sink.max(0.004)).clamp(), pack, hard).toVar(), steep = smoothstep(0.25, 1.1, slope.length()).toVar(), rim = depth.negate().div(sink.max(0.004)).mul(3).clamp().toVar(), gone = grit.z.sub(0.5).add(high.sub(0.5).mul(0.7)).toVar()
     // The floor is trodden smooth, the walls are fresh and broken, the rim is loose and dry.
     n.assign(mix(n, N, down.mul(plates.oneMinus()).mul(mix(0.62, 0.15, hard)))); const rag = vec2(grit.x.sub(0.45), grit.z.sub(0.5)).mul(steep.max(rim.mul(0.6))).mul(0.5).mul(look.y.oneMinus())
@@ -115,11 +115,13 @@ export function pressOver(press, mark, { P, N, col, rough, shade, n, lit, metal 
     rough.assign(mix(rough, 0.07, look.y.mul(here).mul(0.85)))
     // Between tipped plates it is dark, or lit from below.
     const gap = pack.mul(plates).toVar(); col.mulAssign(gap.mul(0.8).oneMinus()); rough.assign(mix(rough, 0.95, gap))
-    col.mulAssign(sky.mul(sky).mul(0.45).add(0.55).mul(mix(1, sky, 0.5))); shade.mulAssign(mix(1, sky, 0.7)); col.mulAssign(dark.mul(0.74).oneMinus())
+    // Shade in a hole is not black: light goes to and fro between its walls and takes their colour deeper.
+    const bounce = dark.mul(0.62).max(sky.oneMinus().mul(0.5)).toVar(); col.assign(mix(col, col.mul(col.div(col.dot(vec3(0.3, 0.59, 0.11)).max(0.02)).mul(0.55).add(0.45)), bounce)); col.mulAssign(bounce.oneMinus()); shade.mulAssign(mix(1, sky, 0.45))
     // Light. Under the foot it wakes where the ground keeps it: in gaps, in cracks, along threads, in embers; and from there it runs.
-    const net = texture(threadTexture(), xz.div(THREADS)).toVar(), beat = sin(press.time.mul(4.1).add(net.z.mul(43))).mul(0.5).add(0.5).toVar(), line = smoothstep(0.7, 0.9, net.x).add(net.x.pow(4).mul(0.35)).toVar(), spark = smoothstep(0.62, 0.9, net.y).mul(smoothstep(0.35, 0.9, beat)).toVar(), ember = smoothstep(0.3, 0.75, net.w.add(grit.z.sub(0.5).mul(0.7)).add(beat.sub(0.5).mul(0.16))).toVar()
-    const keeps = mix(mix(line.mul(0.9).add(0.14), crack.mul(1.1).add(line.mul(0.25)).add(0.02), hard), gap.mul(1.7).add(0.03), plates).toVar(); keeps.assign(mix(keeps, ember.mul(0.85).add(0.12), look.w.min(1).mul(plates.oneMinus()).mul(hard.oneMinus()).mul(0.85)))
-    const path = mix(line, crack.mul(0.8).add(line.mul(0.35)), hard.max(plates)).toVar(); lit.addAssign(light.xyz.mul(fresh.pow(1.3).mul(keeps).add(ring.mul(path).mul(0.75)).add(spark.mul(look.w).mul(fresh.mul(0.8).add(ring.mul(0.7))))).mul(look.z).mul(0.6))
+    const net = texture(threadTexture(), xz.div(THREADS)).toVar(), beat = sin(press.time.mul(4.1).add(net.z.mul(43))).mul(0.5).add(0.5).toVar(), line = smoothstep(0.7, 0.9, net.x).add(net.x.pow(4).mul(0.35)).toVar(), spark = smoothstep(0.62, 0.9, net.y).mul(smoothstep(0.35, 0.9, beat)).toVar(), ember = smoothstep(0.3, 0.75, net.w.add(grit.z.sub(0.5).mul(0.7)).add(beat.sub(0.5).mul(0.16))).toVar(), fine = texture(threadTexture(), vec2(xz.x.mul(0.8).sub(xz.y.mul(0.6)), xz.x.mul(0.6).add(xz.y.mul(0.8))).div(THREADS * 0.31)).toVar(), glint = sin(press.time.mul(fine.z.mul(3).add(2)).add(fine.z.mul(91))).mul(0.5).add(0.5).toVar(), dots = smoothstep(fine.z.mul(-0.5).add(0.86), fine.z.mul(-0.5).add(1.02), fine.y).mul(glint.mul(glint).mul(1.5).add(0.2)).add(smoothstep(0.35, 0.8, net.w.add(fine.w.sub(0.5).mul(0.5))).mul(0.07)).add(line.mul(0.16)).toVar()
+    // On each ground light keeps to something of its own: threads, joints, single grains, or it goes in rings.
+    const along = line.mul(path.x).add(crack.add(line.mul(0.42)).mul(path.y)).add(dots.mul(path.z)).add(path.w.mul(0.3)).toVar(), keeps = mix(along.add(0.12), gap.mul(1.7).add(0.03), plates).toVar(); keeps.assign(mix(keeps, ember.mul(0.85).add(0.12), look.w.min(1).mul(plates.oneMinus()).mul(hard.oneMinus()).mul(path.z.oneMinus()).mul(0.85)))
+    const went = ring.x.mul(along).mul(path.w.oneMinus()).add(ring.y.mul(path.w).mul(0.5)).toVar(); lit.addAssign(mix(light.xyz, light.xyz.add(0.3), look.w.min(1).mul(hard).mul(0.6)).mul(fresh.pow(1.3).mul(keeps).add(went.mul(0.8)).add(spark.mul(look.w).mul(fresh.add(went.mul(0.6))))).mul(look.z).mul(0.6))
     if (metal) metal.mulAssign(open.max(damp).oneMinus())
   })
 }

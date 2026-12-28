@@ -150,7 +150,7 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
     }
     const film = damp.mul(smoothstep(0.75, 0.2, C.w.add(damp.oneMinus().mul(0.5)))).toVar(); col.mulAssign(damp.mul(0.35).add(film.mul(0.25)).oneMinus()); rough.assign(mix(rough.mul(damp.mul(0.35).oneMinus()), 0.03, film)); n.assign(mix(n.normalize(), N, film.mul(0.9)))
     if (steps) lit.addAssign(u.pulse.mul(stepGlow(P)).mul(0.5))
-    if (press) { const Q = P.xz.add(trod.slide).toVar(), metal = G.w.toVar(); n.assign(n.normalize()); pressOver(press, trod, { P, N, col, rough, shade, n, lit, metal, fact, high: C.w, crack: smoothstep(0.85, 0.45, S.y).max(smoothstep(0.32, 0.1, C.w)), grit: texture(grain, Q.div(GRAIN)) }); G.w.assign(metal) }
+    if (press) { const Q = P.xz.add(trod.slide).toVar(), metal = G.w.toVar(); n.assign(n.normalize()); pressOver(press, trod, { P, N, col, rough, shade, n, lit, metal, fact, high: C.w, crack: smoothstep(0.62, 0.3, S.y), grit: texture(grain, Q.div(GRAIN)) }); G.w.assign(metal) }
     face.assign(n.normalize()); rest.assign(vec3(rough.clamp(0.03, 1), shade, G.w)); light.assign(lit); return ink.assign(vec4(col.max(0), 1))
   })()
   m.normalNode = toView(face); m.roughnessNode = rest.x; m.aoNode = rest.y; m.metalnessNode = rest.z; m.emissiveNode = light.mul(u.glow).mul(world.glow).mul(1.5)
