@@ -1,11 +1,12 @@
 // Plant materials. Three for the whole world (solid, thin, glass); what differs between plants lives in attributes and in mesh.userData.plant.
 import { copyMatrixOf } from './instance.js'
 import * as THREE from 'three/webgpu'
-import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
+import { vec2, attribute, If, Loop, positionWorld, uniformArray, normalLocal, atan, cameraViewMatrix, cos, cross, dFdx, dFdy, dot, float, Fn, frontFacing, mix, modelScale, modelWorldMatrix, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionLocal, positionView, positionViewDirection, pow, reflect, sin, smoothstep, texture, transformNormal, uniform, varying, varyingProperty, vec3, vec4 } from 'three/tsl'
 import { detailTexture, SPECK } from './detail.js'
 import { plantSurface } from './surface.js'
 import { fourthKit } from './fourth.js'
 import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
+import { gusts, gustNode } from './gust-dials.js'
 import { CALM, FOLD, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
 /** Time for every plant. rate 0 holds it still, 2 runs it double; step by adding to t. */
@@ -21,6 +22,7 @@ const STEPS = 24, steps = uniformArray(Array.from({ length: STEPS }, () => new T
 export function step(x, z, strength = 1) { steps.array[stepAt].set(x, z, clock.t, strength); stepAt = (stepAt + 1) % STEPS }
 /** Shared knobs. Set .value on any of them at any time. */
 export const world = {
+  /** One field of gusts through the whole scene, and whether plants made now read it: see useGusts() in gusts.js. */ gusts, breezy: false,
   /** 0 air, 1 water; -1 lets each plant use its own element. */ medium: uniform(-1), strength: uniform(1), direction: uniform(0.4), 
   /** Brightness of bioluminescence. */ glow: uniform(1), /** How much the light travels, 0 steady. */ pulse: uniform(1), /** Fine surface detail. */ detail: uniform(1), /** Strength of fine surfaces (src/surface/), on plants that wear one. */ fine: uniform(1), time: clockNode,
   /** One of VIEWS. */ view: uniform(0), /** 0 keeps wandering plants on the spot. */ free: uniform(1),
@@ -211,6 +213,7 @@ const bump = Fn(([height, n]) => { const px = dFdx(positionView), py = dFdy(posi
  * four: fourthKit() of src/three/fourth.js, for plants that turn or are sliced in four dimensions; without it nothing here changes.
  */
 export function plantMaterial(kind = 'solid', growing = false, copy = null, swing = null, card = null, play = null, ail = null, fine = null, four = null) {
+  const breezy = world.breezy // as it is now, not when the shader is built
   const glass = kind === 'glass', m = new THREE.MeshSSSNodeMaterial({ side: kind === 'solid' && !four ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass })
   const ink = card?.ink ?? attribute('ink', 'vec4'), glow = card?.glow ?? attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4'), faced = card?.normal ?? normalView
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0))
@@ -316,6 +319,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         p.assign(rp.add(turnNode(p.sub(rp), c.div(cl.max(1e-6)), bristle.mul(k).mul(spine).mul(atan(cl, d.add(cl.lessThan(1e-6).select(1, 0)))).mul(0.5).mul(ss(0, 0.05, cl)).mul(ss(-0.1, 0.3, d)).mul(ss(0, height.mul(0.004), r)).mul(ss(height.mul(0.15), height.mul(0.06), r)))))
       })
       p.addAssign(swayNode(p, ail ? ail.stiff(bind) : bind, skin.w, height, acts ? reach.mul(effAge).mul(ampScale).mul(acts.swing) : reach.mul(effAge).mul(ampScale), water, restless.mul(aliveAmt).add(felt.x.mul(shy.abs()).mul(0.8)), now))
+      if (breezy) { const at = modelWorldMatrix.mul(M ? M.mul(vec4(pivot, 1)) : vec4(pivot, 1)).xyz, w = gustNode(at, world.time).toVar(), push = modelWorldMatrixInverse.mul(vec4(w.xyz, 0)).xyz.mul(modelScale.x); p.addAssign(push.mul(bind.x.mul(bind.x)).mul(height).mul(effAge).mul(0.05)); p.addAssign(axis.mul(w.w).mul(bind.z).mul(reach).mul(skin.w).mul(0.35)) } // the valley's gust, where this limb stands
       p.y.addAssign(bind.z.mul(reach).mul(effAge).mul(ampScale).mul(pow(skin.w.max(1e-4), 1.2)).mul(plant('wave', 0)).mul(aliveAmt).mul(crestNode(bind.w, rate, now)).mul(0.6))
       if (touchy) {
         // Tips lean away (towards the hand when bold), curl in and stand out, in their own swing, so a head goes with its stalk.
@@ -503,6 +507,6 @@ export function farMaterial(copy = null) {
 /** A stone keeps its crystals in a group called `gem` (gem.js); drawn by any other set of materials they are solid like the rest. */
 export const named = list => { list.gem = list[0]; return list }
 const sets = [], fines = [], sets4 = {}
-export const plantMaterials = (growing = false, four = null) => four ? sets4[four + +growing] ??= (kit => ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, null, kit)))(fourthKit(four, clock, factsOf)) : sets[+growing] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing)))
+export const plantMaterials = (growing = false, four = null) => four ? sets4[four + +growing] ??= (kit => ['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, null, kit)))(fourthKit(four, clock, factsOf)) : sets[+growing + (world.breezy ? 2 : 0)] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing)))
 /** The same three for plants that wear a fine surface, made when the first one does. */
-export const fineMaterials = (growing = false) => fines[+growing] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, true)))
+export const fineMaterials = (growing = false) => fines[+growing + (world.breezy ? 2 : 0)] ??= named(['solid', 'thin', 'glass'].map(k => plantMaterial(k, growing, null, null, null, null, null, true)))

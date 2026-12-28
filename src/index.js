@@ -41,7 +41,7 @@ export * from './fluids/index.js'
 export * from './magic.js'
 export { addFeature, asked, carriedBy, dress, FEATURES, featuresOf, FORMATS, FORMAT_NAMES, packFeatures, readFeatures, runFeatures, wire, withFeatures } from './features.js'
 export * from './surface/index.js'
-export { BIOMES as WORLD_BIOMES, CHUNK as WORLD_CHUNK, chunkMesh, climateOf, createWorldPlan, exportWorldGLB, exportWorldKit, heightPNG, heightRAW, heightsOf, LAYERS as WORLD_LAYERS, placements, ROW as WORLD_ROW, splatOf, stitch as stitchChunk, waterMesh } from './world/index.js'
+export { alienOf, BIOMES as WORLD_BIOMES, CHUNK as WORLD_CHUNK, chunkMesh, climateOf, createWorldPlan, earthly, exportWorldGLB, exportWorldKit, heightPNG, heightRAW, heightsOf, LAYERS as WORLD_LAYERS, placements, ROW as WORLD_ROW, splatOf, stitch as stitchChunk, waterMesh } from './world/index.js'
 // Plants in four dimensions and more: turn or slice any plant (still4, FOURTH); the rest of the mathematics comes when asked for.
 export { FOURTH, still4 } from './dim/warp.js'
 export const loadDimensions = () => import('./dim/index.js')
@@ -49,3 +49,5 @@ export const loadDimensions = () => import('./dim/index.js')
 export const loadKitchen = () => import('./kitchen/index.js')
 export { colourWord, ITEM_RARITY, itemOf, itemsEach, itemsOf, itemsWhere, KINDS as ITEM_KINDS, organsOf, plantOf, randomItem, tasteLine, TASTES, TEXTURES } from './pantry/index.js'
 export { bodyOf, growItem } from './pantry/grow.js'
+// An alien gorge or reef from one seed, as plain data: await loadGorge(), then growGorge({ seed, medium: 'air' | 'water' }). createGorge() in three.js draws it.
+export const loadGorge = () => import('./gorge/index.js')

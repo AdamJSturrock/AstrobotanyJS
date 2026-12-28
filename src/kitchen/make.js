@@ -1,7 +1,7 @@
 // The cook's hands: puts bits down so that they rest, pours sauces that find the hollows, and makes by hand what no plant gives ready
 // made: plates, rice, noodles, wrappers, spun sugar, steam. Written with the kit of the spice families. Everything goes into one mesh.
 import { abs, add, aim, bell, blend, clamp, cord, cos, cross, curve, exp, fbm, flat, floor, frame, GOLDEN, lathe, leaf, len, mad, max, min, mix, mul, noise, norm, nub, PI, ROLE, round, sheet, sin, smooth, splay, sub, surface, TAU, tune, UP, W, wisp } from '../parts/spice-kit.js'
-import { bitOf, boundsOf, cut, hues, S } from './bits.js'
+import { bitOf, boundsOf, cut, fillet, hues, S } from './bits.js'
 import { toned } from './scheme.js'
 import { growVessel, resolveVessel, vesselFacts } from './vessels.js'
 import { hex, toHex } from '../core/color.js'
@@ -12,12 +12,18 @@ export class Hands {
   constructor(ctx, m, recipe) { this.ctx = ctx; this.m = m; this.r = ctx.rng; this.recipe = recipe; this.tray = new Tray(); this.parts = []; this.fine = ctx.detail; m.head(false) }
   /** A cut of what lies in a slot, its hues led to the part it plays in the dish. */
   cut(slot, how, o) { const b = cut(this.items[slot], how, o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
+  /** A fillet of what lies in a slot, in the dish's colours. */
+  fillet(slot, o) { const b = fillet(this.items[slot], o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** What f makes is one part of the dish: { id, name, item, step }. */
   part(id, about, f) { const { m } = this, from = m.n; m.at().bind(0, 0.3).flex(0).glow(); const out = f(); if (m.n > from) { m.markRole(from, ROLE.TUBER); this.parts.push({ id, ...about, from, to: m.n }) } return out }
   /** Stamp what f writes into the tray (not what is see-through). */
   stamp(f) { const { m } = this, a = m.solid.length, b = m.veil.length, out = f(); this.tray.stamp(m.posA, m.solid.slice(a)); this.tray.stamp(m.posA, m.veil.slice(b)); return out }
   /** The bare vessel's height a hair above the truth: a sauce never dips under a curved plate. */
   high(x, z) { const b = this.base, e = b.c * 0.6; return max(b.at(x, z), b.at(x + e, z), b.at(x - e, z), b.at(x, z + e), b.at(x, z - e)) + 0.0003 }
+  /** The nearest place to x, z, on the way to the middle, that is over the vessel and not over its edge. */
+  within(x, z, room = 0.009) { const b = this.base; if (!b) return [x, z]; const h0 = b.at(0, 0), q = Math.hypot(x, z) || 1; for (let k = 1; k > 0.3; k -= 0.03) { const e = k + room / q; if (b.at(x * e, z * e) > h0 - 0.007 && b.at(x * k, z * k) > h0 - 0.007) return [x * k, z * k] } return [x, z] }
+  /** What f puts down goes under what leans over it: heights more than cap over the bare vessel do not count, so nothing rests on the tips of leaves and petals. */
+  low(cap, f) { const all = this.tray, b = this.base.h, t = this.tray = Object.assign(new Tray(all.R, all.n), { h: all.h.slice() }); for (let i = 0; i < b.length; i++) if (t.h[i] - b[i] > cap) t.h[i] = b[i]; const out = f(); this.tray = all; for (let i = 0; i < b.length; i++) all.h[i] = max(all.h[i], t.h[i]); return out }
   /** The empty vessel is known apart: sauces lie on it, food on both. */
   bare() { this.base = Object.assign(new Tray(this.tray.R, this.tray.n), { h: this.tray.h.slice() }); return this }
 
@@ -27,7 +33,7 @@ export class Hands {
    */
   put(b, { x = 0, z = 0, yaw = 0, to = null, lx = 0, lz = 0, y = null, sink = 0.04, rock = true, stamp = true, sway = 0, scale = 1, lift = 0, tint = null, phase = 0.3 } = {}) {
     if (to) { const q = norm(to); lz = -Math.asin(clamp(q[0], -1, 1)); lx = Math.atan2(q[2], q[1]); rock = false } // its face looks that way
-    const { m, tray } = this, n = b.P.length / 3, step = max(1, floor(n / 500)), some = []; for (let i = 0; i < n; i += step) some.push(i)
+    if (y === null && this.base) [x, z] = this.within(x, z); const { m, tray } = this, n = b.P.length / 3, step = max(1, floor(n / 500)), some = []; for (let i = 0; i < n; i += step) some.push(i)
     const low = (a, c, all) => { const M = turn(yaw, a, c), idx = all ? null : some, k = all ? n : some.length, Q = new Float32Array(k * 3); let sum = 0; for (let j = 0; j < k; j++) { const i = (idx ? idx[j] : j) * 3, q = spun(M, b.P[i] * scale, b.P[i + 1] * scale, b.P[i + 2] * scale); Q[j * 3] = q[0] + x; Q[j * 3 + 1] = q[1]; Q[j * 3 + 2] = q[2] + z; sum += q[1] } const up = y ?? tray.rest(Q, sink); return { M, Q, up, mid: up + sum / k } }
     let a = lx, c = lz; if (rock && y === null) { let best = low(a, c).mid; for (const s of [0.2, 0.1, 0.05]) for (let go = 0; go < 3; go++) { let won = false; for (const [u, v] of [[s, 0], [-s, 0], [0, s], [0, -s]]) { const q = low(a + u, c + v).mid + 0.0008 * (abs(a + u - lx) + abs(c + v - lz)); if (q < best - 1e-5) { best = q; a += u; c += v; won = true } } if (!won) break } }
     const { M, Q, up } = low(a, c, true), dy = up + lift, at = [x, dy, z]; m.at(); m.anchor([x, dy, z], UP).bind(0, phase)
@@ -40,10 +46,13 @@ export class Hands {
   vessel(ask) {
     const p = this.plan, t = (c, L, k = 1) => toHex(tune(hex(c), L, k)), palette = { base: t(p.clay, -0.1), stem: p.clay, top: t(p.clay, 0.03, 0.9), disc: t(p.clay, 0.1, 1), throat: t(p.back, 0, 1), rim: t(p.main, -0.1, 0.9), tip: p.accent, thread: t(p.accent, 0.05, 0.8), glow: p.light, glow2: p.accent }
     // Of four shapes of its kind the one with the most room, made so large that the food fills it: want is how far the food reaches.
-    const { want = 0.088, ...o } = ask, base = { seed: this.recipe.seed, palette, hue: 0, ...o }, all = o.way ? [o.way] : [0, 3, 5, 6].map(k => 1 + (this.recipe.seed + k) % 8), best = all.map(way => { const v = resolveVessel({ ...base, way }), q = vesselFacts(v); return { way, size: v.size, R: q.R } }).sort((a, b) => b.R / b.size - a.R / a.size)[0]
+    const { want = 0.088, most = false, ...o } = ask, base = { seed: this.recipe.seed, palette, hue: 0, ...o }, all = o.way ? [o.way] : [0, 3, 5, 6].map(k => 1 + (this.recipe.seed + k) % 8), best = all.map(way => { const v = resolveVessel({ ...base, way }), q = vesselFacts(v); return { way, size: v.size, R: q.R, n: q.slots.length } }).sort((a, b) => (most ? b.n - a.n : 0) || b.R / b.size - a.R / a.size)[0]
     const spec = resolveVessel({ ...base, way: best.way, size: best.R ? best.size * clamp(want / best.R, 0.72, 1.3) : best.size }), f = vesselFacts(spec), d = this.vesselData = growVessel(spec, { detail: min(0.7, this.fine) }); d.genome.genes.stage = 0.4; /* grown: 0 would be a sprout */ this.put(bitOf(d, { strays: true }), { y: 0, rock: false }); for (let j = 0; j < this.tray.n; j++) for (let i = 0; i < this.tray.n; i++) { const y = f.heightAt((i + 0.5) * this.tray.c - this.tray.R, (j + 0.5) * this.tray.c - this.tray.R); this.tray.h[j * this.tray.n + i] = Number.isFinite(y) ? y : 0 } this.bare(); d.spec = spec
     /** How far liquid at height y reaches from the middle, the least over every way. */
-    const at = y => { let best = 1; for (let a = 0; a < 24; a++) { let q = 0.004; while (q < 0.2 && f.heightAt(Math.cos(a / 24 * TAU) * q, Math.sin(a / 24 * TAU) * q) < y) q += 0.0015; best = min(best, q) } return best }; return { ...f, spec, at, room: f.R * 0.8 }
+    const at = y => { let best = 1; for (let a = 0; a < 24; a++) { let q = 0.004; while (q < 0.2 && f.heightAt(Math.cos(a / 24 * TAU) * q, Math.sin(a / 24 * TAU) * q) < y) q += 0.0015; best = min(best, q) } return best }
+    /** How far it reaches each way: a shore that follows the wall. Broth and soup poured after this lie along it. */
+    const wet = y => { const n = 72, q = Array.from({ length: n }, (_, i) => { const c = Math.cos(i / n * TAU), s = Math.sin(i / n * TAU); let k = 0.01; while (k < 0.168) { const h = f.heightAt(c * k, s * k); if (h >= y || !(h > f.floor - 0.02)) break; k += 0.0015 } return k }), R = min(...q); this.shore = a => { const t = ((a / TAU % 1) + 1) % 1 * n, i = floor(t), e = t - i; return mix(q[i % n], q[(i + 1) % n], e) / R }; return R }
+    return { ...f, spec, at, wet, room: f.R * 0.8 }
   }
   // ---- Vessels. Each leaves its shape in the tray and says how much room it has: { room, floor (height of its bottom), rim }.
   /** A thrown plate: wide rim, a pool of glaze, a bare foot. */
@@ -92,11 +101,11 @@ export class Hands {
   bed(x, z, R, high, rice, { n = 420 } = {}) { const { m, r, tray } = this, N = round(n * (this.fine < 0.4 ? 0.4 : 1)), big = this.fine < 0.4 ? 1.5 : 1, y0 = tray.at(x, z), Y = q => high * (1 - (q / R) ** 2) ** 0.7; this.stamp(() => { m.at(); surface(m, 30, 7, (u, v) => { const a = u * TAU, q = R * 0.98 * (1 - v); return [x + cos(a) * q, y0 + Y(q) * 0.86, z + sin(a) * q] }, { loop: true, flip: true, paint: () => m.root([x, y0, z], UP).skin(0.6, 0.4).ink(mul(rice.c(0.2), 0.75), 0.6).glow() }); for (let i = 0; i < N; i++) { const q = R * Math.sqrt((i + 0.5) / N), a = i * GOLDEN, t = norm([r.range(-1, 1), r.range(-0.35, 0.5), r.range(-1, 1)]); this.grain([x + cos(a) * q, y0 + Y(min(q, R * 0.985)) * 0.9 + 0.001 + r.range(0, 0.0015), z + sin(a) * q], t, rice.L * big, rice.fat * big, v => rice.c(0.3 + 0.5 * v + 0.2 * sin(i * 5)), rice.light ?? 0, rice.glow) } }) }
   /** Broth: a lit clear skin over its own depth, with eyes of oil on it. Food may float a little below its face. */
   broth(level, R, { c, deep, glow, light = 0.25, oil, eyes = 16, float = 0.004 } = {}) {
-    (this.pools ??= []).push({ level, R, c, deep, glow, oil, light })
-    const { ctx, m, r, tray } = this; m.at(); surface(m, 48, 6, (u, v) => { const a = u * TAU, q = R * 0.99 * v; return [cos(a) * q, level - 0.006 + 0.004 * v, sin(a) * q] }, { loop: true, flip: false, paint: (u, v) => m.root([0, 0, 0], UP).skin(0.5, 0.6).ink(deep, 1 - 0.25 * v).glow(glow, light * (0.4 + 0.6 * (1 - v)) * ctx.lit) })
-    m.at(); surface(m, 64, 10, (u, v) => { const a = u * TAU, q = R * v; return [cos(a) * q, level + 0.0009 * smooth(0.9, 1, v) + 0.0003 * sin(v * 30 + sin(a * 3) * 2), sin(a) * q] }, { loop: true, glass: true, paint: (u, v) => m.root([0, 0, 0], UP).skin(0.72, 1).ink(c).glow(glow, 0.12 * ctx.lit) })
+    const shore = this.shore ?? (() => 1); (this.pools ??= []).push({ level, R, c, deep, glow, oil, light, shore: Array.from({ length: 96 }, (_, i) => +shore(i / 96 * TAU).toFixed(4)) })
+    const { ctx, m, r, tray } = this; m.at(); surface(m, 48, 6, (u, v) => { const a = u * TAU, q = R * 0.99 * v * shore(a); return [cos(a) * q, level - 0.006 + 0.004 * v, sin(a) * q] }, { loop: true, flip: false, paint: (u, v) => m.root([0, 0, 0], UP).skin(0.5, 0.6).ink(deep, 1 - 0.25 * v).glow(glow, light * (0.4 + 0.6 * (1 - v)) * ctx.lit) })
+    m.at(); surface(m, 64, 10, (u, v) => { const a = u * TAU, q = R * v * shore(a); return [cos(a) * q, level + 0.0009 * smooth(0.9, 1, v) + 0.0003 * sin(v * 30 + sin(a * 3) * 2), sin(a) * q] }, { loop: true, glass: true, paint: (u, v) => m.root([0, 0, 0], UP).skin(0.72, 1).ink(c).glow(glow, 0.12 * ctx.lit) })
     for (let i = 0; i < ctx.count(eyes); i++) { const a = r.range(0, TAU), q = R * Math.sqrt(r.range(0.1, 0.92)), s = 0.001 + 0.0038 * r.next() ** 2; m.at(); nub(ctx, m, [cos(a) * q, level + 0.0002, sin(a) * q], UP, s, [[1, 0], [0.86, 0.12], [0.5, 0.2], [0, 0.23]], { sides: 12, ink: oil, light: 0.2, glow: oil, soft: 0.8, gloss: 1, glass: true }) }
-    for (let j = 0; j < tray.n; j++) for (let i = 0; i < tray.n; i++) { const x = (i + 0.5) * tray.c - tray.R, z = (j + 0.5) * tray.c - tray.R; if (x * x + z * z < R * R) tray.h[j * tray.n + i] = max(tray.h[j * tray.n + i], level - float) }
+    for (let j = 0; j < tray.n; j++) for (let i = 0; i < tray.n; i++) { const x = (i + 0.5) * tray.c - tray.R, z = (j + 0.5) * tray.c - tray.R; if (Math.hypot(x, z) < R * shore(Math.atan2(z, x))) tray.h[j * tray.n + i] = max(tray.h[j * tray.n + i], level - float) }
   }
   /** Noodles: strands coiled into a nest at x, z (look: the way those that are awake come up), some still awake: they lift out, look about and dive. */
   noodles(x, z, R, level, { ink, light = 0, glow, n = 24, r0 = 0.0021, alive = 5, high = 0.016, flatten = 1, bands = null, look = null } = {}) {

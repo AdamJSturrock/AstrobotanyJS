@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { FAMILIES, footprintOf, genesOf, grow, HABITATS, PLANETS, pose, resolve, speciesOf, splice, tagsOf, worldOf } from '../src/index.js'
 import { drawn } from '../src/families/registry.js'
 import { chips, crystal, facets, HABITS, solid, stone } from '../src/parts/geology-kit.js'
-import { gemBuffers } from '../src/gem.js'
+import { gemBuffers, stoneInk } from '../src/gem.js'
 import { PlantMesh } from '../src/core/mesh.js'
 import { Rng } from '../src/core/rng.js'
 import { inspect } from '../tools/check.mjs'
@@ -123,7 +123,7 @@ test('every habit of every stone is sound, light enough far away, and the poster
 })
 
 test('only families marked for it take turns, and a form asked for by name is kept', () => {
-  assert.deepEqual([...FAMILIES.values()].filter(f => f.turns).map(f => f.id).sort(), [...IDS].sort()); assert.equal(resolve({ family: 'swordspar', seed: 3, form: 'ball' }).form, 'ball')
+  assert.deepEqual([...FAMILIES.values()].filter(f => f.turns && f.habitat !== 'kitchen').map(f => f.id).sort(), [...IDS].sort()); assert.equal(resolve({ family: 'swordspar', seed: 3, form: 'ball' }).form, 'ball')
   const s = [1, 2, 3, 4, 5, 6, 7, 8].map(seed => resolve({ family: 'swordspar', seed }).form); assert.equal(new Set(s).size, 8); assert.equal(resolve({ family: 'swordspar', seed: 'a word' }).form, resolve({ family: 'swordspar', seed: 'a word' }).form)
 })
 
@@ -141,4 +141,12 @@ test('the relief of broken rock has edges but never a jump, or the stone would b
 
 test('crystals in a geode stand out of its wall and stay inside it', () => {
   for (const seed of [1, 101]) { const d = grow({ family: 'geodeheart', seed }, { detail: 0.6 }), lone = d.gems.filter(g => g.y1 - g.y0 > 0); assert.ok(lone.length > 120, `${seed}: ${lone.length}`); assert.ok(lone.filter(g => g.hx > 4 * g.hz || g.hz > 4 * g.hx).length === 0, 'none lies there like paper') }
+})
+
+test('for files a stone carries its look in its colours, and nothing else changes', () => {
+  const d = grow({ family: 'twinspar', seed: 5 }, { detail: 0.5 }), was = d.ink.slice(), e = stoneInk(d); assert.deepEqual(d.ink, was, 'its input is left alone'); assert.equal(e.index, d.index); assert.equal(e.position, d.position); assert.equal(stoneInk(e), e, 'once is enough')
+  const moved = (from, to) => { let far = 0; for (let i = from * 4; i < to * 4; i++) if (i % 4 < 3) far += Math.abs(e.ink[i] - d.ink[i]); return far / (to - from) / 3 }; for (let i = 3; i < d.ink.length; i += 4) assert.equal(e.ink[i], d.ink[i])
+  for (const g of d.gems) assert.ok(moved(g.from, g.to) > 3, `a crystal left as it was: ${moved(g.from, g.to)}`)
+  const own = new Uint8Array(d.count); for (const g of d.gems) own.fill(1, g.from, g.to); let rock = 0, n = 0; for (let i = 0; i < d.count; i++) if (!own[i]) { rock += Math.abs(e.ink[i * 4] - d.ink[i * 4]); n++ } assert.ok(rock / n > 1, `rock ${rock / n}`)
+  const oak = grow({ family: 'oak', seed: 3 }, { detail: 0.2 }); assert.equal(stoneInk(oak), oak)
 })

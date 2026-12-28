@@ -1,0 +1,15 @@
+// The door to the kitchen for a worker: functions and nothing else, so the built site can fetch the kitchen, and the plants of one dish,
+// when someone orders it (ON_CALL in tools/split.mjs).
+import { DISHES, forgetBits, growDish, itemOf, resolveDish } from './index.js'
+import { growItem } from '../pantry/grow.js'
+/** { menu } -> every form. { order: ask } -> the recipe. { taste: item id } -> that item, small. { cook: recipe, detail } -> the dish, with d.items: { item id: { name, cooking } }. */
+export function dishJob({ menu, order, taste, cook, detail = 0.5 }) {
+  if (menu) return DISHES; if (order !== undefined) return resolveDish(order); if (taste) return growItem(taste, { detail: 0.08 })
+  const d = growDish(cook, { detail }); if (d.vesselData) delete d.vesselData.vessel // it holds functions
+  d.items = Object.fromEntries([...new Set(d.parts.map(p => p.item).filter(Boolean))].map(k => { const i = itemOf(k); return [k, { name: i.name, cooking: i.cooking }] })); return d
+}
+/** Genomes of what a recipe is made of, to have their code at hand. */
+export function plantsIn(recipe) { return Object.values(recipe.slots).map(id => { const i = itemOf(id); return [i, i.plant ?? { family: i.family, seed: i.seed }] }) }
+/** The buffers of a dish, to hand over rather than copy. */
+export function loose(d) { const of = q => ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'ride', 'rise', 'hyper', 'index'].map(k => q?.[k]?.buffer).filter(Boolean); return [...new Set([...of(d), ...of(d.vesselData)])] }
+export function forgetDish() { return forgetBits() }
