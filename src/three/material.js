@@ -6,7 +6,7 @@ import { detailTexture, SPECK } from './detail.js'
 import { plantSurface } from './surface.js'
 import { fourthKit } from './fourth.js'
 import { dripNode, softSkin, wobbleNode, worn } from './goo-skin.js'
-import { moving4, stirNode } from './stir.js'
+import { moving4, stirNode, wanderNode } from './stir.js'
 import { gusts, gustNode } from './gust-dials.js'
 import { CALM, FOLD, recall, remember, ROLE, season, seasonProfile } from '../motion.js'
 
@@ -332,7 +332,8 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
         const q = p.toVar(); q.assign(vec3(q.x.add(away.x.mul(d)).mul(sb).mul(fb), q.y.sub(d.mul(d).div(height).mul(0.5)).mul(sb).mul(kb.mul(shyC).mul(bristle).mul(0.12).add(1)), q.z.add(away.z.mul(d)).mul(sb).mul(fb)))
         p.assign(mix(q, q.mul(vec3(0.3, 0.04, 0.3)), b.mul(smoothstep(1, 2, shy).max(sink.mul(shyC)))))
       }
-      stirNode(own4, { at: p, rest: positionGeometry, pivot, part, height, much: aliveAmt.mul(effAge), now })
+      stirNode(own4, { at: p, rest: positionGeometry, pivot, part, height, much: aliveAmt.mul(effAge), now,
+        normal: bend => normalLocal.assign(normalLocal.sub(M && !copy ? transformNormal(bend, M).mul(bend.length()) : bend).normalize()) })
     })
     wobbleNode(wear, { at: p, height, alive: aliveAmt, now, T: local(world.touch.xyz), strength: touchy ? world.touch.w : float(0), times: world.touchTime, clock: world.time, reach: R })
     if (four) { const n4 = normalLocal.toVar(); w4.assign(four.warp(p, n4, effAge)); normalLocal.assign(n4) }
@@ -410,7 +411,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const through = fine ? soft.max(skinned.rows[4].w.mul(skinned.on).mul(0.8)) : soft
   m.thicknessColorNode = body.mul(through).mul(1.25).mul(is(0)); m.thicknessDistortionNode = float(0.35); m.thicknessAmbientNode = through.mul(0.07); m.thicknessAttenuationNode = float(1); m.thicknessPowerNode = float(2.4); m.thicknessScaleNode = float(1.3)
   // Light is a signal that travels: see signal(). Veins carry it under any skin.
-  const beat = signalNode({ flex: bind.x, along: skin.w, phase: bind.w, run: plant('run', 0), dots: plant('dots', 0), ring: plant('ring', 0), spark: plant('spark', 0), rate, train, sharp: plant('sharp', 0.4), throb, tempo, t: nowLit }), along = bind.x.add(skin.w.mul(0.45))
+  const beat = signalNode({ flex: bind.x.add(wanderNode(positionGeometry.div(height))), along: skin.w, phase: bind.w, run: plant('run', 0), dots: plant('dots', 0), ring: plant('ring', 0), spark: plant('spark', 0), rate, train, sharp: plant('sharp', 0.4), throb, tempo, t: nowLit }), along = bind.x.add(skin.w.mul(0.45))
   const vein = pow(d.z.max(1e-4), 5).mul(plant('veins', 0)).mul(float(1).sub(part.mul(0.75))).mul(smoothstep(0.35, 1, sin(along.mul(train).sub(nowLit.mul(rate)).mul(6.283)).mul(0.5).add(0.5)).mul(1.5).add(0.25))
   // Molten (its gene): the light of hot seams crawls down them in slow bands and flickers (LAVA), burning yellower where it is brightest.
   const [ca, cb, cs] = LAVA.crawl, [fa, fb, fk] = LAVA.flicker, heat = matter('molten').mul(ss(0.3, 0.7, glow.x.sub(glow.z))).mul(world.pulse).saturate()
@@ -484,17 +485,20 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   if (four?.slice) m.emissiveNode = m.emissiveNode.add(four.edge(w4, kind === 'solid').mul(world.glow))
   return m
 }
+/** How much life is in the plant being drawn: 0 for one that has died or fallen. */
+const alive = () => uniform(1).onObjectUpdate(f => { const q = factsOf(f), at = k => q?.[k] ?? q?.genome?.genes?.[k], s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }; return 1 - Math.max(s(0.72, 0.86, at('stage') ?? 0.4), s(0.3, 0.9, at('fallen') ?? 0)) })
 /**
- * farMaterial(copy) -> one plain opaque material for plants far away: their colour, their own light and the wind, nothing else.
+ * farMaterial(copy) -> one plain opaque material for plants far away: their colour, their own light, the wind and the movement of their kind, nothing else.
  * No glass, touch, footsteps, fine detail or growing cut-out, and both sides drawn, so a ladder's far levels take one draw each.
  * copy as for plantMaterial.
  */
 export function farMaterial(copy = null) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), ink = attribute('ink', 'vec4'), glow = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), bind = attribute('bind', 'vec4')
   const height = plant('height', 1), reach = plant('reach', 0.5), own = plant('water', 0), water = mix(world.medium, own, world.medium.lessThan(0).select(1, 0)), grown = world.age.mul(plant('age', 1)).mul(copy?.age ?? 1)
-  const now = copy ? world.time.add(copy.phase) : world.time
+  const now = copy ? world.time.add(copy.phase) : world.time, own4 = moving4()
   m.positionNode = Fn((_, builder) => {
-    const M = copy?.matrix ?? copyMatrixOf(builder), p = positionGeometry.add(swayNode(positionGeometry, bind, skin.w, height, reach.mul(grown), water, float(0), now))
+    const M = copy?.matrix ?? copyMatrixOf(builder), p = positionGeometry.add(swayNode(positionGeometry, bind, skin.w, height, reach.mul(grown), water, float(0), now)).toVar()
+    stirNode(own4, { at: p, rest: positionGeometry, height, much: grown.mul(alive()), now })
     if (!M) return p
     if (copy) normalLocal.assign(transformNormal(normalLocal, M))
     return M.mul(vec4(p, 1)).xyz
