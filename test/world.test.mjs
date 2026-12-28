@@ -184,3 +184,10 @@ test('every great stone faces outwards: its top looks up, and no face is turned 
     for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map(e => P[b + e] - P[a + e]), v = [0, 1, 2].map(e => P[c + e] - P[a + e]), x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if ([0, 1, 2].reduce((s, e) => s + x[e] * (N[a + e] + N[b + e] + N[c + e]), 0) < 0) against++ } assert.ok(against < I.length / 3 * 0.01, `${name} ${seed}: ${against} faces against their normals`)
   }
 })
+
+test('water lies level up to its banks: no lake breaks off or plunges beside dry land', () => {
+  let looked = 0, plunge = 0, off = 0; for (const seed of [2, 3, 7, 16]) { const p = createWorldPlan({ seed }); for (const l of p.lakes.slice(0, 6)) { const R = Math.sqrt(l.area / Math.PI) * 1.6 + 6; for (let k = 0; k < 500; k++) {
+    const a = k * 2.4, r = Math.sqrt(k / 500) * R, x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r, w = p.water(x, z); if (w === null || w < p.height(x, z) || Math.abs(w - l.level) > 0.05) continue; looked++
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Z = z + dz, h = p.height(X, Z), v = p.water(X, Z); if (h > w) continue; if (v === null) off++; else if (Math.abs(v - w) > 0.6) plunge++ } } } }
+  assert.ok(looked > 300, `${looked} places on lakes`); assert.ok(plunge + off < looked * 0.02, `${plunge} plunges and ${off} breaks at ${looked} places`)
+})

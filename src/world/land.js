@@ -136,8 +136,9 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
     }
   }
   // Water a little way into its banks, so its surface meets the ground instead of stopping short of it.
-  if (sea) for (let k = 0; k < M; k++) if (wet[k] !== 2 && !(level[k] > 0)) level[k] = 0
   for (let n = 0; n < 2; n++) { const old = level.slice(); for (let k = N; k < M - N; k++) if (Number.isNaN(old[k])) { let s = 0, c = 0; for (const d of [1, -1, N, -N]) if (!Number.isNaN(old[k + d]) && old[k + d] < H[k] - 0.05) { s += old[k + d]; c++ } if (c) level[k] = s / c } }
+  // The sea comes last and only to low ground: a lake up in the hills runs out under its own banks, and does not fall to the sea's level one step from its shore.
+  if (sea) for (let k = 0; k < M; k++) if (wet[k] !== 2 && !(level[k] > 0) && (H[k] < 3 || level[k] <= 0)) level[k] = 0
 
   const grid = (G, x, z) => { const u = clamp((x + half) / cell, 0, N - 1.001), v = clamp((z + half) / cell, 0, N - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i; return (G[k] * (1 - f) + G[k + 1] * f) * (1 - g) + (G[k + N] * (1 - f) + G[k + N + 1] * f) * g }
   /** A smooth curve through the grid points (Catmull-Rom each way). */
