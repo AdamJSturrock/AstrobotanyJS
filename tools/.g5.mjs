@@ -1,0 +1,2 @@
+import * as G from '../src/gorge/index.js'
+const a = G.growGorge({ seed: 4, quality: 'low' }), t = performance.now(), b = G.growGorge({ seed: 4, under: true, things: a.things, quality: 'low' }); console.log(Math.round(performance.now() - t), 'ms, rock', b.rock.triangles, 'carpets', b.carpets.map(c => `${c.kind} ${c.sites.count}x${c.tuft.triangles}`).join(', ')); for (const s of b.sets) console.log(' ', s.spot ?? '', s.kind, 'x' + s.count, s.mesh.triangles | 0, s.data ? [...s.matrices.slice(12, 15)].map(v => v.toFixed(1)).join() + ' ' + s.tall.toFixed(2) : '')
