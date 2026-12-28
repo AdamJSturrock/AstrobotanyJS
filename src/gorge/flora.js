@@ -41,16 +41,13 @@ const dark = (c, k) => c.map(v => v * k), way = (a, up) => norm([cos(a), up, sin
 
 /** The kinds, by the medium they grow in: name -> (colours, rng, detail) => mesh. size: how large one is, metres, about. */
 const AIR = {
-  /** An ear: a stalk that ends in a dish wound like a shell, skin stretched from one turn to the next and a lit bead at the bottom of it. */
+  /** A spring: one thick tube that leaves the ground, winds through the air in wide loops and goes back in. Pegs along its back, windows of light along its belly. */
   coil(c, r, k) {
-    const m = new Leaves(), n = r.int(3, 5), A = blend(c.leaf2, c.haze, 0.12), M = k > 0.6 ? 14 : 10, N = Math.round(M * 2.2)
-    for (let i = 0; i < n; i++) {
-      const a = i / n * TAU + r.range(-0.4, 0.4), H = r.range(0.35, 0.95), R = 0.1 + H * r.range(0.14, 0.24), e = [cos(a), 0, sin(a)], f = norm([e[0], r.range(0.25, 0.9), e[2]]), s = norm(cross([0, 1, 0], f)), u = cross(f, s), O = [e[0] * H * 0.42, H, e[2] * H * 0.42], P = []
-      m.stem([0, 0.25, 0.5, 0.75, 1].map(t => [O[0] * t * t, O[1] * t - R * 0.3 * t, O[2] * t * t]), t => 0.02 * (1.2 - 0.5 * t) * (1 + 0.3 * sin(t * 11)), { sides: 4, f1: 0.55, paint: t => [blend(dark(A, 0.45), A, t), 0.04] })
-      for (let j = 0; j <= N; j++) { const t = j / N, w = j / M * TAU, q = R * (0.07 + 0.93 * (1 - t) ** 1.25) * (1 + 0.05 * sin(j * 2.7)); P.push(add(add(mad(O, s, cos(w) * q), mul(u, sin(w) * q)), mul(f, R * 0.85 * ((q / R) ** 2 - 0.35)))) }
-      m.stem(P, t => 0.014 * (1.25 - t) * (R / 0.2), { sides: 3, f0: 0.55, f1: 0.8, paint: t => [blend(A, c.haze, 0.45), 0.12 + 0.3 * t] }); m.web(P.slice(0, N + 1 - M), P.slice(M), { f0: 0.55, f1: 0.8, paint: (t, x) => [blend(blend(dark(A, 0.7), A, 1 - x), c.glow2, 0.35 * t), 0.05 + 0.25 * x * t] })
-      m.turned(mad(P[N], f, -R * 0.02), f, R * 0.16, [[0, -1], [1, 0], [0, 1.2]], { sides: 6, f: 0.8, paint: () => [blend(c.glow2, [1, 1, 1], 0.3), 1] })
-    } return m.done('coil', { size: 0.95, glows: 'glow2', reacts: 1 })
+    const m = new Leaves(), A = blend(c.leaf2, c.haze, 0.12), n = r.int(1, 2), N = k > 0.6 ? 44 : 30; for (let i = 0; i < n; i++) {
+      const a = i * 1.9 + r.next() * 3, turns = r.int(2, 3), span = r.range(0.55, 0.95) * (i ? 0.6 : 1), R = r.range(0.17, 0.27) * (i ? 0.65 : 1), e = [cos(a), 0, sin(a)], s = [-e[2], 0, e[0]], o = i ? mul(s, 0.28) : [0, 0, 0], P = [], O = [], lean = r.range(-0.25, 0.25); for (let j = 0; j <= N; j++) { const t = j / N, w = t * (turns + 0.5) * TAU - PI / 2 - 0.2, up = sin(PI * t) ** 0.6, q = R * (0.45 + 0.6 * up), y = -0.04 + (R * 1.05 + 0.16 * up) * up + sin(w) * q, x = (t - 0.5) * span; P.push(add(add(o, mul(e, x)), add(mul(s, cos(w) * q + lean * y), [0, y, 0]))); O.push(add(mul(s, cos(w)), [0, sin(w), 0])) }
+      const T = t => 0.03 * R / 0.22 * (0.55 + 0.75 * sin(PI * t)) * (1 + 0.16 * sin(t * N * 2.1)); m.stem(P, T, { sides: 5, f0: 0.05, f1: 0.3, paint: t => [blend(dark(A, 0.45), blend(A, c.haze, 0.25), 0.5 + 0.5 * sin(t * N * 2.1)), 0.05] })
+      for (let j = 3; j < N - 2; j++) { const t = j / N, w = T(t), d = norm(sub(P[j + 1], P[j - 1])); if (j & 1) { const q = mad(P[j], O[j], w * 0.8), g = 0; m.tri(m.v(add(q, mul(d, -w * 0.45)), O[j], dark(A, 0.7), g, 0.3), m.v(add(q, mul(d, w * 0.45)), O[j], dark(A, 0.7), g, 0.3), m.v(mad(q, O[j], w * 2.4), O[j], blend(A, c.haze, 0.7), 0.2, 0.6)) } else m.turned(mad(P[j], O[j], -w * 0.82), mul(O[j], -1), w * 0.62, [[1, 0], [0, 0.8]], { sides: 4, f: 0.3, paint: t => [blend(c.glow2, [1, 1, 1], 0.3 * t), 0.9] }) }
+    } return m.done('coil', { size: 0.75, glows: 'glow2', reacts: 0.9 })
   },
   /** A cage of ribs on a long keel, closing over something that is lit and beats. */
   ribs(c, r) {
@@ -58,13 +55,11 @@ const AIR = {
     for (let i = 0; i < n; i++) { const t = 0.16 + 0.76 * i / (n - 1), e = t * 8, b = Math.min(7, Math.floor(e)), o = mad(S[b], sub(S[b + 1], S[b]), e - b), w = 0.27 * sin(PI * (0.12 + 0.8 * t)) + 0.03; for (const z of [-1, 1]) { const P = []; for (let j = 0; j <= 5; j++) { const q = j / 5; P.push([o[0] + z * w * sin(q * 2.55), o[1] - w * 0.25 * sin(q * 2), o[2] + w * 1.15 * (1 - cos(q * 2.55))]) } m.stem(P, q => 0.013 * (1.2 - q), { sides: 3, f0: 0.15, f1: 0.55, paint: q => [blend(dark(A, 0.75), blend(A, c.haze, 0.7), q), 0.5 * smooth(0.75, 1, q)] }) } }
     m.turned([0, 0.42, 0.13], [0.2, 1, 0.1], 0.1, [[0, -1.2], [0.7, -0.6], [1, 0.15], [0.62, 0.8], [0, 1.4]], { sides: 7, f: 0.3, paint: t => [blend(c.glow, c.glow2, t), 0.65 + 0.35 * sin(t * PI)] }); m.stem([[0, 0.1, -0.1], [0.03, 0.22, 0.06], [0, 0.32, 0.12]], 0.008, { sides: 3, paint: () => [c.glow, 0.5] }); return m.done('ribs', { size: 0.9, glows: 'glow', reacts: 0.5 })
   },
-  /** A webbed hand: long jointed fingers with skin between them, lit along the bones. */
+  /** A webbed hand that comes straight out of the ground: long jointed fingers closing over something lit in the palm, skin between them. */
   hand(c, r, k) {
-    const m = new Leaves(), n = r.int(1, 3), A = blend(c.leaf2, c.leaf, r.range(0, 0.4)), J = k > 0.6 ? 7 : 5; for (let i = 0; i < n; i++) {
-      const a = i / n * TAU + r.next(), h = r.range(0.35, 0.8), f = [cos(a), 0, sin(a)], s = [-f[2], 0, f[0]], W = [f[0] * h * 0.3, h, f[2] * h * 0.3], S = [0, 0.35, 0.7, 1].map(t => [W[0] * t * t, h * t, W[2] * t * t]); m.stem(S, t => 0.022 * (1.1 - 0.4 * t) * (1 + 0.35 * sin(t * 9)), { sides: 4, f1: 0.45, paint: t => [blend(dark(c.leaf, 0.5), A, t), 0] })
-      const K = 5, L = r.range(0.36, 0.55), F = []; for (let q = 0; q < K; q++) { const u = (q / (K - 1) - 0.5) * 2.5, len = L * (1.1 - 0.28 * Math.abs(q - 1.8) / 2), P = [W]; let d = norm(add(add(mul(s, sin(u)), [0, cos(u) * 0.95 + 0.1, 0]), mul(f, 0.35))), p = W; for (let j = 1; j <= J; j++) { p = mad(p, d, len / J); d = norm(add(d, mul(f, 0.75 / J + 0.03 * j))); P.push(p) } F.push(P); m.stem(P, t => 0.012 * (1.15 - t) * (1 + 0.4 * sin(t * 12.6) ** 2), { sides: 3, f0: 0.45, f1: 1, paint: t => [blend(A, c.glow2, 0.25 + 0.5 * t), 0.12 + 0.75 * smooth(0.7, 1, t)] }) }
-      for (let q = 0; q + 1 < K; q++) { const cut = J - 1, A0 = F[q].slice(0, cut + 1), B0 = F[q + 1].slice(0, cut + 1), mid = A0.map((p, j) => { const t = j / cut; return add(mul(add(p, B0[j]), 0.5), add(mul(f, 0.05 * t), [0, -0.09 * t * t * L * 2, 0])) }), paint = (t, x) => [blend(dark(A, 0.8), blend(A, c.haze, 0.55), 0.25 + 0.7 * t), x === 0 ? 0.16 : 0.03]; m.web(A0, mid, { f0: 0.45, f1: 0.9, paint }); m.web(B0, mid, { f0: 0.45, f1: 0.9, paint }) }
-    } return m.done('hand', { size: 0.95, reacts: -0.8 })
+    const m = new Leaves(), A = blend(c.leaf2, c.leaf, r.range(0, 0.4)), J = k > 0.6 ? 9 : 7, K = r.int(5, 6), L = r.range(0.75, 1), F = [], open = r.range(1, 1.4); for (let q = 0; q < K; q++) { const u = q / (K - 1) * 3.2 - 1.6 + r.range(-0.15, 0.15), f = [sin(u), 0, cos(u)], len = L * (1.05 - 0.32 * Math.abs(q - (K - 1) / 2) / K * 2) * (0.75 + 0.4 * r.next()), P = [mul(f, 0.09)]; let w = open, p = P[0]; for (let j = 1; j <= J; j++) { const t = j / J; p = add(p, add(mul(f, sin(w) * len / J), [0, cos(w) * len / J, 0])); w -= (0.55 + 2.9 * t * t) * 2.3 / J; P.push(p) } F.push(P); m.stem(P, t => 0.021 * (1.15 - t) * (1 + 0.8 * sin(t * PI * 3.5) ** 6), { sides: 4, f0: 0.05, f1: 1, paint: t => [blend(blend(dark(A, 0.45), A, t), c.glow2, 0.35 * t), 0.06 + 0.85 * smooth(0.78, 1, t)] }) }
+    for (let q = 0; q + 1 < K; q++) { const cut = Math.round(J * (q & 1 ? 0.62 : 0.38)), A0 = F[q].slice(0, cut + 1), B0 = F[q + 1].slice(0, cut + 1), mid = A0.map((p, j) => { const t = j / cut; return add(mul(add(p, B0[j]), 0.5 - 0.06 * t), [0, -0.09 * t * t * L, 0]) }), paint = (t, x) => [blend(dark(A, 0.6), blend(A, c.haze, 0.5), 0.2 + 0.7 * t), x === 0 ? 0.2 * t : 0.03]; m.web(A0, mid, { f0: 0.05, f1: 0.75, paint }); m.web(B0, mid, { f0: 0.05, f1: 0.75, paint }) }
+    m.turned([0, 0.12, 0], [0, 1, 0], 0.075, [[0.5, -1.4], [1, -0.4], [0.9, 0.5], [0, 1.2]], { sides: 7, f: 0.05, paint: t => [blend(c.glow, [1, 1, 1], 0.25 * t), 0.35 + 0.65 * t] }); return m.done('hand', { size: 0.75, glows: 'glow', reacts: -0.8 })
   },
   /** A chain of cells let down on a thread: large and small, some full of light, some ringed. */
   chain(c, r) {

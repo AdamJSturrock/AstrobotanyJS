@@ -61,7 +61,7 @@ export function viewAt(plan, s = 0, aspect = 1.6) {
  */
 export const BIG = {
   air: {
-    hero: ['opticstalk', 'alveolisac', 'sfpuppetorchid', 'kinxorrery', 'sfslimevat', 'cochleaspire', 'weatherjar', 'surcondenser', 'potiongourd', 'sigillichen', 'gravitywell'],
+    hero: ['opticstalk', 'alveolisac', 'sfpuppetorchid', 'kinxorrery', 'sfslimevat', 'cochleaspire', 'weatherjar', 'surcondenser', 'potiongourd', 'gravitywell'],
     near: ['beckoner', 'ovumclutch', 'tesseroot', 'sfwalllung', 'lurewort', 'dmwhirl', 'dttribrachidium', 'octapod', 'sfvenomquill', 'homunculuspod'],
     ledge: ['ribvault', 'cliffordine', 'nerveplexus', 'kinxastrolabe', 'abyribcage', 'surhourglass', 'dmpitcher', 'phycatenoid', 'cospenrose', 'membranekite', 'bojawtrap', 'coswormhole', 'dmcage'],
     wall: ['gutvine', 'nebulaegg', 'kinxklein', 'octapod', 'cliffordine', 'sfwalllung'], hang: ['nerveplexus', 'alveolisac', 'nebulaegg', 'ovumclutch', 'sfvenomquill', 'bogristlefan'],

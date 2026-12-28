@@ -5,12 +5,12 @@
 import { clamp, cross, dot, norm, smooth } from '../core/math.js'
 import { noise } from '../core/noise.js'
 
-/** What each kind asks for: ny [from, to] which way the rock faces, y [from, to] height, n how many at quality 1, gap metres between them, size [from, to], damp how much it follows the wet patches, lean how far it turns from the rock's own direction to straight up, far how many metres it keeps from where you walk: up close the plants of the library stand instead. */
+/** What each kind asks for: ny [from, to] which way the rock faces, y [from, to] height, n how many at quality 1, gap metres between them, size [from, to], damp how much it follows the wet patches, lean how far it turns from the rock's own direction to straight up, room how far it stays off the path at the least, far how many metres it keeps from where you walk: up close the plants of the library stand instead. */
 export const HABITS = {
   coil: { ny: [-0.25, 1], y: [0.35, 10], n: 260, gap: 0.6, size: [0.45, 1.15], damp: 1, lean: 0.55 },
   ribs: { ny: [-0.1, 1], y: [0.5, 11], n: 100, gap: 0.95, size: [0.45, 1.2], damp: 0.7, lean: 0.6 },
   hand: { ny: [0, 1], y: [0.3, 10], n: 150, gap: 0.75, size: [0.5, 1.3], damp: 0.8, lean: 0.6 },
-  chain: { ny: [-1, 0.25], y: [1.6, 13], n: 260, gap: 0.36, size: [0.7, 2.4], damp: 0.6, lean: 1 },
+  chain: { room: 1.9, ny: [-1, 0.25], y: [1.6, 13], n: 260, gap: 0.36, size: [0.7, 2.4], damp: 0.6, lean: 1 },
   root: { ny: [-1, -0.25], y: [2.2, 13], n: 210, gap: 0.3, size: [0.8, 3.2], damp: 0, lean: 1 },
   hoops: { ny: [-0.6, 0.9], y: [6.2, 14], n: 210, gap: 0.8, size: [0.9, 2.1], damp: 0, lean: 0.35 },
   curl: { ny: [0.15, 1], y: [0.12, 9], n: 520, gap: 0.26, size: [0.45, 1.25], damp: 0.8, lean: 0.4 },
@@ -18,7 +18,7 @@ export const HABITS = {
   screw: { ny: [0.35, 1], y: [0.02, 0.9], n: 120, gap: 0.35, size: [0.5, 1.2], damp: 0, lean: 1 },
   lure: { ny: [0.05, 1], y: [0.3, 7], n: 85, gap: 0.9, size: [0.4, 1.25], damp: 0.5, lean: 0.8 },
   gills: { ny: [-0.4, 0.35], y: [0.4, 9], n: 150, gap: 0.45, size: [0.5, 1.6], damp: 0.6, lean: 0, wall: true },
-  cage: { ny: [-1, -0.2], y: [2.4, 11], n: 80, gap: 0.8, size: [0.8, 1.9], damp: 0, lean: 1 },
+  cage: { room: 1.5, ny: [-1, -0.2], y: [2.4, 11], n: 80, gap: 0.8, size: [0.8, 1.9], damp: 0, lean: 1 },
   // the reef
   table: { ny: [0.3, 1], y: [-7, 12], n: 190, gap: 0.75, size: [0.6, 1.9], damp: 0.4, lean: 0.8, keep: 0, far: 6.5 },
   stag: { ny: [0.05, 1], y: [-7, 11], n: 230, gap: 0.55, size: [0.6, 1.5], damp: 0.6, lean: 0.5, keep: 0, far: 6.5 },
@@ -57,7 +57,7 @@ export function plantGorge(plan, rock, fillers, { quality = 1, habits = HABITS, 
     const h = habits[kind]; if (!h) continue; const r = plan.rng('place:' + kind), want = Math.round(h.n * quality * plan.long / 30), s0 = kind.length * 7.3 + kind.charCodeAt(0), lists = meshes.map(() => ({ matrices: [], tints: [] })); let got = 0
     const fits = (p, n) => { if (p[1] < h.y[0] || p[1] > h.y[1] || n[1] < h.ny[0] || n[1] > h.ny[1] || p[2] > 2.2 || (h.keep !== 0 && inSight(p)) || (h.far && eyes.some(e => Math.hypot(e[0] - p[0], e[1] - p[1], e[2] - p[2]) < h.far))) return 0; const good = noise(p[0] * 0.42 + s0, p[1] * 0.42, p[2] * 0.42) + 0.5 * noise(p[0] * 1.3, p[1] * 1.3 + s0, p[2] * 1.3); return close(p) * smooth(-0.35, 0.45, good + (h.damp ? 0.1 : 0.2)) }
     for (const { p, n } of surfaceSites(rock, r, want * 5, fits)) {
-      if (got >= want) break; const s = h.size[0] + (h.size[1] - h.size[0]) * r.next() ** 1.5; if (!mark(kind, p, h.gap * (0.6 + 0.4 * s)) || (around.length && !open(p, s * meshes[0].size)) || eyes.some(e => Math.hypot(e[0] - p[0], (e[1] - p[1]) * 0.8, e[2] - p[2]) < 0.75 + s * meshes[0].size * 0.95)) continue
+      if (got >= want) break; const s = h.size[0] + (h.size[1] - h.size[0]) * r.next() ** 1.5; if (!mark(kind, p, h.gap * (0.6 + 0.4 * s)) || (around.length && !open(p, s * meshes[0].size)) || eyes.some(e => Math.hypot(e[0] - p[0], (e[1] - p[1]) * 0.8, e[2] - p[2]) < (h.room ?? 0.75) + s * meshes[0].size * 0.95)) continue
       const l = lists[got % lists.length], hang = meshes[0].hangs, ceiling = meshes[0].ceiling, a = r.range(0, 6.283), foot = p.map((v, i) => v - n[i] * 0.025); let up, out
       if (hang) { up = [r.range(-0.05, 0.05), 1, r.range(-0.05, 0.05)]; out = [n[0], 0, n[2]]; if (Math.hypot(...out) < 0.2) out = [Math.cos(a), 0, Math.sin(a)] } else if (ceiling) { up = [r.range(-0.15, 0.15) - n[0] * 0.4, 1, r.range(-0.15, 0.15) - n[2] * 0.4]; out = [Math.cos(a), 0, Math.sin(a)] } else if (h.wall) { up = [0, 1, 0]; out = n } else { up = norm(n.map((v, i) => v * (1 - h.lean) + (i === 1 ? h.lean : 0) + v * 0.12)); out = h.across ? norm([r.range(-0.3, 0.3), 0, 1]) : kind === 'hoops' ? norm([-(p[0] - plan.axis(p[2])), 0.15, r.range(-2, 2)]) : [Math.cos(a), 0, Math.sin(a)] }
       let stretch = 1; if (hang) { let free = 0.2; while (free < s * meshes[0].size + 0.3 && plan.sd(p[0] + n[0] * 0.15, p[1] - free, p[2] + n[2] * 0.15, false) > -0.12) free += 0.2; stretch = clamp(free / (s * meshes[0].size), 0.35, 1) } // it ends where it meets rock or the river
