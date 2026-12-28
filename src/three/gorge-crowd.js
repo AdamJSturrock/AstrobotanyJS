@@ -6,8 +6,8 @@ import { attribute, float, Fn, positionGeometry, texture, varying, varyingProper
 import { STATIONS } from '../gorge/less.js'
 
 /** How many pixels tall a plant stands when its mesh, and its coarser one, take over from the card; and a handful of moss. */
-const WHOLE = 210, COARSE = 74, TUFT = 34, ALIVE = 105, FACES = [230, 105]
-const rowsOf = (n, stride, use = THREE.DynamicDrawUsage) => new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, n) * stride), stride).setUsage(use), quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0; return g }
+const WHOLE = 210, COARSE = 74, TUFT = 34, ALIVE = 105, FINEST = 0.42, FACES = [210, 62]
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rowsOf = (n, stride, use = THREE.DynamicDrawUsage) => new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, n) * stride), stride).setUsage(use), quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0; return g }
 
 /**
  * createCrowd(grown, { group, geometryOf, leaves, glassy, tufts, shade, lightAt, gust, stone, small, mirror }) -> { update(camera, tall), budget, stats }.
@@ -28,7 +28,7 @@ export function createCrowd(g, { group, geometryOf, leaves, glassy, tufts, carpe
       const e = F.xy.mul(2).sub(1).toVar(), n = right.normalize().mul(e.x).add(up.normalize().mul(e.y)).add(right.cross(up).normalize().mul(e.dot(e).oneMinus().max(0.02).sqrt())).normalize(), c = T.xyz.mul(T.xyz).toVar()
       if (moss) return moss(c.x, tint, lamp, F.z)
       return shade('leaf', c.mul(tint.xyz), n, float(0.25), lamp.xyz.mul(F.z).mul(1.6).mul(tint.w))
-    })(); const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; group.add(mesh); meshes.push(mesh); return { mesh, buffer, geo, n: 0, room, put(...v) { if (this.n >= this.room) return; buffer.array.set(v, this.n++ * STRIDE) }, done() { geo.instanceCount = this.n; mesh.visible = this.n > 0; buffer.clearUpdateRanges(); buffer.addUpdateRange(0, this.n * STRIDE); buffer.needsUpdate = true } }
+    })(); const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; group.add(mesh); meshes.push(mesh); return { mesh, buffer, geo, n: 0, room, put(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t) { if (this.n >= this.room) return; const B = buffer.array, z = this.n++ * STRIDE; B[z] = a; B[z + 1] = b; B[z + 2] = c; B[z + 3] = d; B[z + 4] = e; B[z + 5] = f; B[z + 6] = g; B[z + 7] = h; B[z + 8] = i; B[z + 9] = j; B[z + 10] = k; B[z + 11] = l; B[z + 12] = m; B[z + 13] = n; B[z + 14] = o; B[z + 15] = p; B[z + 16] = q; B[z + 17] = r; B[z + 18] = s; B[z + 19] = t }, done() { geo.instanceCount = this.n; mesh.visible = this.n > 0; buffer.clearUpdateRanges(); buffer.addUpdateRange(0, this.n * STRIDE); buffer.needsUpdate = true } }
   }
   // ---- plants
   const sets = g.sets.map((s, i) => {
@@ -48,7 +48,7 @@ export function createCrowd(g, { group, geometryOf, leaves, glassy, tufts, carpe
   const near = make('stone', small), far = back ? make('stone in the river', mirror) : null
 
   // ---- choosing
-  const frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere(), eye = new THREE.Vector3(), look = new THREE.Vector3(), last = { eye: new THREE.Vector3(1e9, 0, 0), look: new THREE.Vector3(), tall: 0, budget: 0 }, picked = []; let total = 0, scale = 1, dirty = true
+  const frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere(), eye = new THREE.Vector3(), look = new THREE.Vector3(), last = { back: new THREE.Vector3(1e9, 0, 0), bits: -1, eye: new THREE.Vector3(1e9, 0, 0), look: new THREE.Vector3(), tall: 0, budget: 0 }, picked = [], BINS = 64, STEP = 0.07, bins = new Float64Array(BINS + 1); let total = 0, scale = 1, dirty = true
   /** The stretches of the path nearest the eye, as bits; all of them, with what is never seen from it, when the eye has left the path. */
   function stretch(p) { let best = 1e9, at = 0; for (let i = 0; i < STATIONS; i++) { const d = (eyes[i * 3] - p.x) ** 2 + (eyes[i * 3 + 1] - p.y) ** 2 + (eyes[i * 3 + 2] - p.z) ** 2; if (d < best) { best = d; at = i } } return best > 2.6 ? 0 : 1 << at | (at ? 1 << at - 1 : 0) | 1 << at + 1 }
   const way = [0, 0, 0]
@@ -62,15 +62,20 @@ export function createCrowd(g, { group, geometryOf, leaves, glassy, tufts, carpe
   }
   function choose(camera, tall) {
     eye.setFromMatrixPosition(camera.matrixWorld); proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(proj); const bits = stretch(eye), lens = tall / Math.tan(camera.fov * Math.PI / 360) / 2, all = bits === 0; picked.length = 0
-    const sees = (x, y, z, r, d) => { ball.center.set(x, y, z); ball.radius = r + 0.3 + d * 0.06; return frustum.intersectsSphere(ball) }
+    const sees = (x, y, z, r, d) => { ball.center.set(x, y, z); ball.radius = r + 0.4 + d * 0.09; return frustum.intersectsSphere(ball) }
     // Rock first: it is what the rest stands on. Its levels go by distance.
     const list = [], low = []; let key = '', keyLow = '', rock = 0; R.blocks.forEach((b, i) => { if (!all && !(b.seen & bits)) return; const d = Math.max(0.5, Math.hypot(b.at[0] - eye.x, b.at[1] - eye.y, b.at[2] - eye.z) - b.r * 0.55), px = lens / d, level = px > FACES[0] * last.rock ? 0 : px > FACES[1] * last.rock ? 1 : 2; if (far) { low.push(b.ranges[2]); keyLow += i + ',' } if (!sees(...b.at, b.r, d)) return; list.push(b.ranges[level]); rock += b.ranges[level][1] / 3; key += i * 3 + level + ',' }); if (all) { list.push(R.never); key += 'all'; rock += R.never[1] / 3 } near.put(list, key); far?.put(low, keyLow)
     sets.forEach(k => { const at = k.l.at, n = k.s.count; for (let i = 0; i < n; i++) { if (!all && !(k.l.seen[i] & bits)) { k.was[i] = 3; continue } const o = i * 4, r = at[o + 3], d = Math.max(0.3, Math.hypot(at[o] - eye.x, at[o + 1] - eye.y, at[o + 2] - eye.z)); if (!sees(at[o], at[o + 1], at[o + 2], r, d)) { k.was[i] = 3; continue } picked.push(k, i, r * 1.7 * lens / Math.max(0.4, d - r * 0.4)) } })
     const plants = picked.length; carpets.forEach(c => { const C = c.K.clumps; for (let i = 0; i < c.count; i++) { const o = i * 10; if (!all && !(C[o + 9] & bits)) continue; const d = Math.max(0.3, Math.hypot(C[o] - eye.x, C[o + 1] - eye.y, C[o + 2] - eye.z)); if (!sees(C[o], C[o + 1], C[o + 2], C[o + 6], d)) continue; picked.push(c, i, 0.36 * lens / d) } })
     // Everything steps down together until it fits. A thing keeps the level it had a little longer, so nothing flickers on the line between two.
-    const levelOf = (k, i, px, f) => { if (k.living) { if (px > ALIVE * Math.min(f, 1.25) * (k.was[i] === 0 ? 0.88 : 1)) return 0; f = Math.min(f, 2) } if (k.K) return px > TUFT * f * (k.was[i] ? 0.9 : 1) ? 0 : 1; const w = k.was[i], last = k.levels.length; if (!k.living && px > WHOLE * f * (w === 0 ? 0.88 : 1)) return 0; if (k.living && px > COARSE * f) return 1; if (last > 1 && px > COARSE * f * (w < 3 ? 0.88 : 1)) return last > 2 && px < COARSE * 1.7 * f ? 2 : 1; return 3 }
-    const costOf = f => { let n = 0; for (let p = 0; p < picked.length; p += 3) { const k = picked[p], i = picked[p + 1], l = levelOf(k, i, picked[p + 2], f); n += k.K ? l ? 2 : k.K.clumps[i * 10 + 8] * k.each : l === 3 ? 2 : k.levels[l].triangles } return n }
-    const left = Math.max(2000, last.budget - rock - (far?.n ?? 0) - last.fixed); let f = 1; if (costOf(f) > left) { let a = 1, b = 40; for (let q = 0; q < 9; q++) { const m = Math.sqrt(a * b); if (costOf(m) > left) a = m; else b = m } f = b } else { f = Math.max(1, f) } scale = f
+    const levelOf = (k, i, px, f) => { if (k.living) { if (px > ALIVE * clamp(f, 1, 1.25) * (k.was[i] === 0 ? 0.88 : 1)) return 0; f = Math.min(f, 2) } if (k.K) return px > TUFT * f * (k.was[i] ? 0.9 : 1) ? 0 : 1; const w = k.was[i], last = k.levels.length; if (!k.living && px > WHOLE * f * (w === 0 ? 0.88 : 1)) return 0; if (k.living && px > COARSE * f) return 1; if (last > 1 && px > COARSE * f * (w < 3 ? 0.88 : 1)) return last > 2 && px < COARSE * 1.7 * f ? 2 : 1; return 3 }
+    // What each thing would cost at sixty-four strictnesses, summed in one pass: a thing adds the difference at each point where it steps down.
+    const left = Math.max(2000, last.budget - rock - (far?.n ?? 0) - last.fixed), binOf = f => f <= FINEST ? 0 : Math.min(BINS, Math.ceil(Math.log(f / FINEST) / STEP)); bins.fill(0); let base = 0
+    for (let p = 0; p < picked.length; p += 3) {
+      const k = picked[p], i = picked[p + 1], px = picked[p + 2]; if (k.K) { const n = k.K.clumps[i * 10 + 8] * k.each; base += n; bins[binOf(px / TUFT)] += 2 - n; continue } if (k.living && px > ALIVE * 1.25) { base += k.levels[0].triangles; continue }
+      const v = k.levels, m = v.length, top = k.living ? px > ALIVE ? 0 : 1 : 0, whole = v[Math.min(top, m - 1)].triangles; base += whole; let had = whole; if (m > 1) { if (!top && !k.living) { bins[binOf(px / WHOLE)] += v[1].triangles - had; had = v[1].triangles } if (m > 2) { bins[binOf(px / COARSE / 1.7)] += v[2].triangles - had; had = v[2].triangles } bins[binOf(px / COARSE)] += 2 - had } else bins[binOf(px / WHOLE)] += 2 - had
+    }
+    let f = FINEST; for (let b = 0, n = base; b <= BINS; b++) { n += bins[b]; f = FINEST * Math.exp(b * STEP); if (n <= left) break } scale = f
     for (const k of sets) { if (k.living) k.living.visible = false; for (const l of k.levels) l.n = 0 } for (const c of carpets) { c.n = 0; c.far.n = 0 } cards.n = 0; total = rock + (far?.n ?? 0) + last.fixed
     for (let p = 0; p < plants; p += 3) {
       const k = picked[p], i = picked[p + 1], l = k.was[i] = levelOf(k, i, picked[p + 2], f); if (k.living) k.living.visible = l === 0; if (l === 3) { card(cards, k, i); total += 2; continue } if (k.living && !l) { total += k.levels[0].triangles; continue }
@@ -78,23 +83,23 @@ export function createCrowd(g, { group, geometryOf, leaves, glassy, tufts, carpe
     }
     for (let p = plants; p < picked.length; p += 3) {
       const c = picked[p], i = picked[p + 1], C = c.K.clumps, o = i * 10, l = levelOf(c, i, picked[p + 2], f); c.was[i] = l ? 0 : 1
-      if (!l) { const from = C[o + 7], n = C[o + 8]; c.at.array.set(c.K.at.subarray(from * 4, (from + n) * 4), c.n * 4); c.way.array.set(c.K.way.subarray(from * 4, (from + n) * 4), c.n * 4); c.n += n; total += n * c.each; continue }
+      if (!l) { const n = C[o + 8], A = c.K.at, W = c.K.way, B = c.at.array, V = c.way.array; for (let q = C[o + 7] * 4, z = c.n * 4, e = q + n * 4; q < e; q++, z++) { B[z] = A[q]; V[z] = W[q] } c.n += n; total += n * c.each; continue }
       // A handful on a card: seen from above it lies as it grows, seen from the side it stands up along the rock's own direction.
       const nx = C[o + 3], ny = C[o + 4], nz = C[o + 5], r = C[o + 6], vx = eye.x - C[o], vy = eye.y - C[o + 1], vz = eye.z - C[o + 2], d = Math.hypot(vx, vy, vz), X = vx / d, Y = vy / d, Z = vz / d, facing = nx * X + ny * Y + nz * Z, top = facing > 0.62, flip = i & 1 ? 1 : -1
-      let ux = top ? 0 : nx, uy = top ? 1 : ny, uz = top ? 0 : nz; if (top && Math.abs(Y) > 0.9) { ux = 1; uy = 0 } let q = ux * X + uy * Y + uz * Z; ux -= X * q; uy -= Y * q; uz -= Z * q; q = Math.hypot(ux, uy, uz) || 1; ux /= q; uy /= q; uz /= q; const rx = uy * Z - uz * Y, ry = uz * X - ux * Z, rz = ux * Y - uy * X, tall = top ? r : r * 0.62, out = top ? 0.05 : r * 0.42
+      let ux = top ? 0 : nx, uy = top ? 1 : ny, uz = top ? 0 : nz; if (top && Math.abs(Y) > 0.9) { ux = 1; uy = 0 } let q = ux * X + uy * Y + uz * Z; ux -= X * q; uy -= Y * q; uz -= Z * q; q = Math.hypot(ux, uy, uz) || 1; ux /= q; uy /= q; uz /= q; const rx = uy * Z - uz * Y, ry = uz * X - ux * Z, rz = ux * Y - uy * X, tall = top ? r : r * 0.36, out = top ? 0.03 : r * 0.2
       c.far.put(C[o] + nx * out, C[o + 1] + ny * out, C[o + 2] + nz * out, c.K.first + (top ? 2 : i % 2), rx * r * flip, ry * r * flip, rz * r * flip, 0, ux * tall, uy * tall, uz * tall, 0.02, nx, ny, nz, 0, 0, 0, 0, 0); total += 2
     }
     for (const k of sets) for (const v of k.levels) { const n = v.n; if (n) { v.rows.clearUpdateRanges(); v.rows.addUpdateRange(0, n * 16); v.rows.needsUpdate = true } v.geo.instanceCount = n; v.mesh.visible = n > 0; if (v.clear) { v.clear.geometry.instanceCount = n; v.clear.visible = n > 0 } }
     for (const c of carpets) { for (const a of [c.at, c.way]) { a.clearUpdateRanges(); a.addUpdateRange(0, c.n * 4); a.needsUpdate = true } c.geo.instanceCount = c.n; c.mesh.visible = c.n > 0; c.far.done() } cards.done()
-    if (back) { back.n = 0; for (const k of sets) if (k.mirrored) for (let i = 0; i < k.s.count; i++) if (all || k.l.seen[i] & bits) card(back, k, i); back.done(); total += back.n * 2 }
+    if (back) { if (bits !== last.bits || eye.distanceTo(last.back) > 1.5) { last.bits = bits; last.back.copy(eye); back.n = 0; for (const k of sets) if (k.mirrored) for (let i = 0; i < k.s.count; i++) if (all || k.l.seen[i] & bits) card(back, k, i); back.done() } total += back.n * 2 }
   }
   last.rock = 1; last.fixed = 0;
   return {
     meshes,
-    /** Chooses anew when the eye has moved a hand's breadth or turned a few degrees. tall: the picture's height in pixels; budget: triangles for one whole frame, fixed: of them for what is not chosen here. */
+    /** Chooses anew when the eye has moved a foot or turned a few degrees. tall: the picture's height in pixels; budget: triangles for one whole frame, fixed: of them for what is not chosen here. */
     update(camera, tall, budget, fixed = 0) {
-      eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(look); if (!dirty && eye.distanceTo(last.eye) < 0.2 && look.dot(last.look) > 0.9985 && last.tall === tall && Math.abs(last.budget - budget) < budget * 0.02) return false
-      dirty = false; last.eye.copy(eye); last.look.copy(look); last.tall = tall; last.budget = budget; last.fixed = fixed; last.rock = budget < 260000 ? 1.45 : 1; choose(camera, tall); return true
+      eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(look); if (!dirty && eye.distanceTo(last.eye) < 0.35 && look.dot(last.look) > 0.997 && last.tall === tall && Math.abs(last.budget - budget) < budget * 0.02) return false
+      dirty = false; last.eye.copy(eye); last.look.copy(look); last.tall = tall; last.budget = budget; last.fixed = fixed; last.rock = budget < 200000 ? 1 : 0.42; choose(camera, tall); return true
     },
     touch() { dirty = true }, stats: () => ({ triangles: Math.round(total), scale: +scale.toFixed(2), rock: near.n, river: far?.n ?? 0, cards: cards.n, tufts: carpets.reduce((n, c) => n + c.n, 0), handfuls: carpets.reduce((n, c) => n + c.far.n, 0), meshes: sets.reduce((n, k) => n + k.levels.reduce((a, l) => a + l.n, 0), 0) }),
     dispose() { for (const t of held) t.dispose() },

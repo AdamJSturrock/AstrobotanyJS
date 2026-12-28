@@ -79,6 +79,8 @@ function attempt(genome, options) {
 }
 /** Fetches what a genome is likely to need. Even working that out can touch what is not here: a hybrid is drawn from what its parents are said to look like. */
 const ready = genome => growing(() => Promise.all(likely(genome).map(load)))
+/** The code of these genomes, asked for all at once before they are needed. What fails is asked for again when its plant grows. */
+export const prepare = genomes => Promise.all(genomes.map(g => ready(g).catch(() => {})))
 export async function growWhenLoaded(genome, options) { await ready(genome); return growing(() => { const t = performance.now(), d = attempt(genome, options); return { d, ms: performance.now() - t } }) }
 /** A cut fruit, once the code of its plant is here (see load.js). */
 export async function cutWhenLoaded(job) {

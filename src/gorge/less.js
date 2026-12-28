@@ -9,7 +9,7 @@ import { clamp } from '../core/math.js'
  * fold(mesh, [triangles, ...], { locked, ink }) -> an index for each number asked, most first. weld: points in one place count as one. Edges are folded onto one of their ends where that shows least (Garland and Heckbert's
  * quadrics, "Surface Simplification Using Quadric Error Metrics", 1997). locked(i): points that must stay, such as those two chunks share.
  */
-export function fold({ position: P, index, ink = null }, targets, { locked = null, care = 0.02, weld = true } = {}) {
+export function fold({ position: P, index, ink = null }, targets, { locked = null, care = 0.004, weld = true } = {}) {
   const N = P.length / 3, rep = Int32Array.from({ length: N }, (_, i) => i), seen = new Map(); if (weld) for (let i = 0; i < N; i++) { const k = `${Math.round(P[i * 3] * 5e3)},${Math.round(P[i * 3 + 1] * 5e3)},${Math.round(P[i * 3 + 2] * 5e3)}`, j = seen.get(k); if (j === undefined) seen.set(k, i); rep[i] = j ?? i }
   let T = []; for (let t = 0; t < index.length; t += 3) { const a = rep[index[t]], b = rep[index[t + 1]], c = rep[index[t + 2]]; if (a !== b && b !== c && a !== c) T.push(a, b, c) } T = Int32Array.from(T)
   const M = T.length / 3, Q = new Float64Array(N * 10), at = Array.from({ length: N }, () => null), dead = new Uint8Array(M), stamp = new Uint32Array(N), hold = new Uint8Array(N); let alive = M
@@ -25,7 +25,7 @@ export function fold({ position: P, index, ink = null }, targets, { locked = nul
   const err = (i, j, x, y, z) => { const p = i * 10, q = j * 10, s = k => Q[p + k] + Q[q + k]; return x * x * s(0) + 2 * x * y * s(1) + 2 * x * z * s(2) + 2 * x * s(3) + y * y * s(4) + 2 * y * z * s(5) + 2 * y * s(6) + z * z * s(7) + 2 * z * s(8) + s(9) }
   // The heap: cost, from, onto, and the stamps both had when it was put in.
   const H = []; const up = i => { const x = H[i]; while (i) { const p = i - 1 >> 1; if (H[p][0] <= x[0]) break; H[i] = H[p]; i = p } H[i] = x }, down = i => { const x = H[i], n = H.length; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= x[0]) break; H[i] = H[c]; i = c } H[i] = x }
-  const offer = (a, b) => { if (hold[a] && hold[b]) return; const L = (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2, hue = ink ? (ink[a * 3] - ink[b * 3]) ** 2 + (ink[a * 3 + 1] - ink[b * 3 + 1]) ** 2 + (ink[a * 3 + 2] - ink[b * 3 + 2]) ** 2 : 0, own = L * L * 1e-3 + L * hue * care, x = hold[a] ? 1e30 : err(a, b, P[b * 3], P[b * 3 + 1], P[b * 3 + 2]), y = hold[b] ? 1e30 : err(a, b, P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), e = x <= y ? [x + own, a, b, stamp[a], stamp[b]] : [y + own, b, a, stamp[b], stamp[a]]; H.push(e); up(H.length - 1) }
+  const offer = (a, b) => { if (hold[a] && hold[b]) return; const L = (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2, hue = ink ? (ink[a * 3] - ink[b * 3]) ** 2 + (ink[a * 3 + 1] - ink[b * 3 + 1]) ** 2 + (ink[a * 3 + 2] - ink[b * 3 + 2]) ** 2 : 0, own = L * L * 2e-4 + L * hue * care, x = hold[a] ? 1e30 : err(a, b, P[b * 3], P[b * 3 + 1], P[b * 3 + 2]), y = hold[b] ? 1e30 : err(a, b, P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), e = x <= y ? [x + own, a, b, stamp[a], stamp[b]] : [y + own, b, a, stamp[b], stamp[a]]; H.push(e); up(H.length - 1) }
   const flips = (a, b) => { for (const t of at[a]) { if (dead[t]) continue; const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]]; if (v.includes(b)) continue; const n = cross(...v), m = cross(...v.map(i => i === a ? b : i)), l = Math.hypot(...n) * Math.hypot(...m); if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0.15 * l) return true } return false }
   for (const { p, q } of edges.values()) offer(p, q); const out = []; let strict = true, late = []
   const taken = () => { const o = new Uint32Array(alive * 3); let k = 0; for (let t = 0; t < M; t++) if (!dead[t]) { o[k++] = T[t * 3]; o[k++] = T[t * 3 + 1]; o[k++] = T[t * 3 + 2] } return o }
@@ -100,7 +100,7 @@ export function atlasOf(tiles, tile) {
 }
 
 // ---------------------------------------------------------------- the whole place
-const CHUNK = 5, ROCK = [1, 0.34, 0.11]
+const CHUNK = 5, ROCK = [1, 0.45, 0.22]
 /** The rock in blocks five metres wide, each at three levels over the same points: { index, blocks: [{ at, r, seen, ranges: [[from, count] x 3] }], never: [from, count] }. Points on the border of two blocks stay in every level, so no crack opens. */
 export function rockBlocks(rock, see) {
   const { position: P, index: I } = rock, blocks = new Map(), never = [], owner = new Int32Array(rock.count).fill(-1), shared = new Uint8Array(rock.count), ids = new Map(); let next = 0
@@ -125,9 +125,9 @@ function clumpsOf(K, see, cell) {
   return { at: A, way: W, clumps: Float32Array.from(C) }
 }
 /** A handful of tufts as a mesh to be painted. Its colour is only how far up a shoot a point is; whoever draws it knows the two colours. */
-function handful(tuft, lit, rnd, n = 9) {
+function handful(tuft, lit, rnd, n = 30) {
   const N = tuft.position.length / 3, o = { position: new Float32Array(N * n * 3), normal: new Float32Array(N * n * 3), ink: new Float32Array(N * n * 3), glow: new Float32Array(N * n), flex: new Float32Array(N * n), index: new Uint32Array(tuft.index.length * n) }
-  for (let k = 0; k < n; k++) { const a = k * 2.4 + rnd(), d = Math.sqrt((k + 0.3) / n) * 2.3, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 0.8 + 0.5 * rnd(), t = rnd() * 6.283, c = Math.cos(t), e = Math.sin(t), on = rnd() > lit ? 1 : 0; for (let i = 0; i < N; i++) { const j = k * N + i, P = tuft.position, q = tuft.tip[i]; o.position.set([(P[i * 3] * c - P[i * 3 + 2] * e) * s + x, P[i * 3 + 1] * s, (P[i * 3] * e + P[i * 3 + 2] * c) * s + z], j * 3); o.normal.set([0, 1, 0.2], j * 3); o.ink.fill(q, j * 3, j * 3 + 3); o.glow[j] = on * q; o.flex[j] = q } for (let i = 0; i < tuft.index.length; i++) o.index[k * tuft.index.length + i] = tuft.index[i] + k * N }
+  for (let k = 0; k < n; k++) { const a = k * 2.4 + rnd(), d = Math.sqrt((k + 0.3) / n) * 3.6, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 0.8 + 0.5 * rnd(), t = rnd() * 6.283, c = Math.cos(t), e = Math.sin(t), on = rnd() > lit ? 1 : 0; for (let i = 0; i < N; i++) { const j = k * N + i, P = tuft.position, q = tuft.tip[i]; o.position.set([(P[i * 3] * c - P[i * 3 + 2] * e) * s + x, P[i * 3 + 1] * s, (P[i * 3] * e + P[i * 3 + 2] * c) * s + z], j * 3); o.normal.set([0, 1, 0.2], j * 3); o.ink.fill(q, j * 3, j * 3 + 3); o.glow[j] = on * q; o.flex[j] = q } for (let i = 0; i < tuft.index.length; i++) o.index[k * tuft.index.length + i] = tuft.index[i] + k * N }
   return o
 }
 /**
@@ -136,7 +136,7 @@ function handful(tuft, lit, rnd, n = 9) {
 export function lessOf(g, grid, { tile = 64, ways = 6 } = {}) {
   const { see, eyes } = sightOf(grid, g.views), tiles = [], sets = g.sets.map(s => {
     const m = s.mesh, P = m.position; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const e = i % 3; lo[e] = Math.min(lo[e], P[i]); hi[e] = Math.max(hi[e], P[i]) } const mid = lo.map((v, e) => (v + hi[e]) / 2), r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, at = new Float32Array(s.count * 4), seen = new Uint32Array(s.count), from = []
-    for (let i = 0; i < s.count; i++) { const o = i * 16, M = mat3(s.matrices, o), c = [0, 1, 2].map(e => s.matrices[o + 12 + e] + M[0][e] * mid[0] + M[1][e] * mid[1] + M[2][e] * mid[2]), R = r * Math.max(...M.map(v => Math.hypot(...v))); at.set([...c, R], i * 4); seen[i] = see(...c, Math.min(1.2, R)); for (let k = 0; k < STATIONS; k++) { const v = [0, 1, 2].map(e => eyes[k][e] - c[e]); if (seen[i] >> k & 1 && Math.hypot(...v) > 2.2) from.push(un(solve(M, v))) } }
+    for (let i = 0; i < s.count; i++) { const o = i * 16, M = mat3(s.matrices, o), c = [0, 1, 2].map(e => s.matrices[o + 12 + e] + M[0][e] * mid[0] + M[1][e] * mid[1] + M[2][e] * mid[2]), R = r * Math.max(...M.map(v => Math.hypot(...v))); at.set([...c, R], i * 4); seen[i] = see(...c, Math.min(2.2, R)) | see(c[0] + M[1][0] * r * 0.6, c[1] + M[1][1] * r * 0.6, c[2] + M[1][2] * r * 0.6, Math.min(1.5, R)) | see(s.matrices[o + 12] + M[1][0] * 0.15, s.matrices[o + 13] + M[1][1] * 0.15, s.matrices[o + 14] + M[1][2] * 0.15, 0.7); for (let k = 0; k < STATIONS; k++) { const v = [0, 1, 2].map(e => eyes[k][e] - c[e]); if (seen[i] >> k & 1 && Math.hypot(...v) > 2.2) from.push(un(solve(M, v))) } }
     const n = m.triangles, levels = n > 160 ? fold(m, n > 1000 ? [Math.round(n * 0.3), Math.round(n * 0.1)] : [Math.round(n * 0.32)], { ink: m.ink }) : [], list = fewWays(from.length > 600 ? from.filter((_, i) => i % Math.ceil(from.length / 600) === 0) : from, s.count > 12 ? ways : Math.min(ways, 4)), first = tiles.length, whole = m.clear?.length ? { ...m, index: Uint32Array.from([...m.index, ...m.clear]) } : m
     let lamp = [0, 0, 0], sum = 1e-6; const L = m.lamp ?? m.ink; for (let i = 0; i < m.count; i++) { const w = m.glow[i]; sum += w; for (let e = 0; e < 3; e++) lamp[e] += L[i * 3 + e] * w } lamp = lamp.map(v => v / sum)
     const cards = list.map(w => { const t = paint(whole, w, tile); tiles.push(t); return { way: w, centre: t.centre, right: t.right.map(v => v * t.half[0]), up: t.up.map(v => v * t.half[1]) } }); return { levels, at, seen, cards, first, lamp }
