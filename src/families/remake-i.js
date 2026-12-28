@@ -5,6 +5,9 @@ import * as A from '../parts/remake-i-1.js'
 import * as B from '../parts/remake-i-2.js'
 import * as C from '../parts/remake-i-3.js'
 import * as D from '../parts/remake-i-4.js'
+import * as E from '../parts/remake-i-5.js'
+import * as F from '../parts/remake-i-6.js'
+import * as G from '../parts/remake-i-7.js'
 
 const calm = { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], wet: [0, 0], frost: [0, 0], beat: [0, 0], throb: [0, 0], breath: [0, 0], run: [0.4, 0.9], signal: [0.4, 0.9], train: [1.5, 3], spark: [0.2, 0.6], ring: [0, 0.4], restless: [0.4, 1], shy: [0.3, 1] }
 const remake = (id, over) => again(id, { ...over, genes: { ...calm, ...over.genes } }), pace = (a, b) => [a, b, (a + b) / 2, 'Pace of its folding', 'move']
@@ -15,11 +18,11 @@ remake('velvetface', { echo: 'foam, and the packing of oranges', about: 'Soft ce
   poster: 103, build: A.velvetface, height: [0.5, 1.6], genes: { hyper: pace(0.35, 0.7), cells: [9, 14, 11, 'Cells', 'shape'] } })
 remake('briarrose', { echo: 'nothing: thorns that never touch', about: 'Thorned spars that lean on nothing. No two of them touch: cords pulled tight between their ends hold the whole of it up, and a light in the middle. Lean on it and it winds down; let go and it winds back up.',
   poster: 103, build: A.briarrose, height: [1, 3.2], genes: { hyper: pace(0.35, 0.7), spars: [3, 5, 4, 'Spars to a storey', 'shape'] } })
-remake('columnbloom', { echo: 'aqueducts and amphitheatres', about: 'It has no trunk; it has columns, and the columns carry columns. Arch on arch it goes up, as a drum, a bridge or a winding road, with a lamp hung in every opening. At night the storeys turn, one against another.',
+remake('columnbloom', { echo: 'bone, under a glass', about: 'It has no trunk; it has columns, and the columns carry columns, crooked as they came. Buds sit on them, and scars where buds were. Skin grows in the heads of the arches, and a lamp ripens in every opening.',
   poster: 103, build: B.columnbloom, height: [1.2, 3.6], genes: { hyper: pace(0.3, 0.6), arches: [7, 10, 8, 'Arches', 'shape'] } })
-remake('waxbloom', { echo: 'lava lamps', about: 'Warm wax in a clear skin. It gathers, rises, thinks better of it and sinks again. What boils over runs down the outside and sets, and that is what it stands on.',
+remake('waxbloom', { echo: 'nothing: warm wax that is alive', about: 'Warm wax in a clear skin. It gathers, rises, thinks better of it and sinks again. What boils over runs down the outside and sets, never twice the same, and that is what it stands on.',
   poster: 101, build: B.waxbloom, height: [1, 3], genes: { hyper: pace(0.25, 0.5), drops: [4, 7, 5, 'Beads of wax', 'shape'] } })
-remake('lanternreed', { echo: 'mobiles', about: 'Pleated lanterns in balance, beam under beam, all of them from one point. A breath sets it turning. Take one lantern away and every other one finds a new place.',
+remake('lanternreed', { echo: 'fish bladders, hung to dry', about: 'Puckered bladders in balance, branch under branch, all of them from one crooked stem. A breath sets it turning. When one bladder ripens and drops, every other one finds a new place.',
   poster: 103, build: B.lanternreed, height: [1.4, 4.5], genes: { hyper: pace(0.25, 0.5), beams: [3, 5, 4, 'Beams', 'shape'] } })
 remake('wooltuft', { echo: 'balls of wool, and stockings', about: 'One thread, and what one thread can be: wound into a ball, knitted into a stocking by nobody, or twisted into a hank. The loose end feels about for something to be tied to.',
   poster: 101, build: C.wooltuft, height: [0.5, 1.5], genes: { hyper: pace(0.35, 0.7), stitches: [11, 16, 13, 'Stitches round', 'shape'] } })
@@ -33,3 +36,29 @@ remake('teadaisy', { echo: 'daisy chains, taken at their word', about: 'Chains t
   poster: 102, build: D.teadaisy, height: [0.6, 1.8], genes: { hyper: pace(0.35, 0.7), studs: [9, 14, 11, 'Studs round a link', 'shape'] } })
 remake('caudextree', { echo: 'balloons at their moorings', about: 'A bag of something lighter than air, in a net, tied down. It keeps a small fire under its mouth, and all its weight is in the stone that reminds it where it lives.',
   poster: 102, build: D.caudextree, height: [1, 3.6], genes: { hyper: pace(0.3, 0.6), gores: [9, 14, 11, 'Gores', 'shape'] } })
+
+// The second twelve are flesh (src/parts/remake-i-flesh.js): grown, wet and uneven, with the buds and scars that growing leaves.
+remake('scalecrown', { echo: 'nothing: a hide with nobody in it', about: 'A hide that keeps growing over itself in plates, round a hollow it never fills. The seams between the plates are wet and lit. Where a plate has dropped off there is a scar, and beside the scar a bud.',
+  poster: 105, build: E.scalecrown, height: [0.8, 2], genes: { hyper: pace(0.3, 0.6), plates: [6.5, 10, 8, 'Plates', 'shape'] } })
+remake('knuckleflame', { echo: 'fire, if it could be touched', about: 'Fire that went cold and stayed. Each tongue licks up out of a knuckle in the ground, finds another, and they go on as one, thinner and brighter to the tip. It is soft, and just warm.',
+  poster: 101, build: E.knuckleflame, height: [0.9, 2.6], genes: { hyper: pace(0.35, 0.7), tongues: [4, 7, 5, 'Tongues', 'shape'] } })
+remake('sporeshot', { echo: 'a bagpipe holding its breath', about: 'A bladder under pressure, with mouths all over it that hold it in. Now and then one lets go, and a string of lit spores comes out in an arc. The veins stand out when it is about to.',
+  poster: 103, build: E.sporeshot, height: [0.4, 1.5], genes: { hyper: pace(0.4, 0.8), mouths: [9, 15, 12, 'Mouths', 'shape'] } })
+remake('emberpod', { echo: 'a coal in a wet glove', about: 'A husk that tore when what was in it caught fire. The outside has cooled to plates with light in the cracks; inside, a clutch of embers grows on. Wet strings still hold the two sides together.',
+  poster: 102, build: E.emberpod, height: [0.7, 2], genes: { hyper: pace(0.35, 0.7) } })
+remake('sweetcane', { echo: 'candle wax and boiled sugar', about: 'Syrup that had almost finished falling when it came alive. It hangs in ropes from its own arches; what reaches the ground grows up again to meet the next. Every free end has a drop on it, and the drops are never quite let go.',
+  poster: 103, build: F.sweetcane, height: [1.6, 4.6], genes: { hyper: pace(0.25, 0.5), runs: [5, 9, 7, 'Runs of syrup', 'shape'] } })
+remake('spearplume', { echo: 'nothing: a wound that grew hair', about: 'A groove runs round and round it from the ground to the tip, wet and lit. Out of the groove comes a plume of glass hairs, which comb the air and lie down again one after another.',
+  poster: 102, build: F.spearplume, height: [0.8, 2.4], genes: { hyper: pace(0.3, 0.6), turns: [2.2, 3.8, 3, 'Turns of the groove', 'shape'] } })
+remake('spongecactus', { echo: 'bread, and what the moth left', about: 'It tied itself in a knot and grew together, and then it was eaten full of holes, nobody has seen by what. There is light in the holes. Wet threads go in at one and come out at the next.',
+  poster: 102, build: F.spongecactus, height: [0.7, 2.6], genes: { hyper: pace(0.3, 0.6), pores: [6.5, 10, 8, 'Pores', 'shape'] } })
+remake('bmcupfungus', { echo: 'nothing: a drop that was caught', about: 'Horns of wet flesh that have caught one very large drop, and will not put it down. Something small and bright is asleep in the drop. When the horns grow tired they shift their grip, and it rocks.',
+  poster: 103, build: F.bmcupfungus, height: [0.5, 1.4], genes: { hyper: pace(0.3, 0.6), horns: [3, 6, 4, 'Horns', 'shape'] } })
+remake('bmdillumbel', { echo: 'lace, and leaves in their second winter', about: 'A bell of skin that let go of everything it could spare. What is left is a net of wet cords, uneven as breath on glass, and in some of the meshes a bead of light hangs on threads of its own.',
+  poster: 103, build: G.bmdillumbel, height: [1, 2.6], genes: { hyper: pace(0.25, 0.5), meshes: [5.5, 8.5, 7, 'Meshes', 'shape'] } })
+remake('bmsporemint', { echo: 'a thumb, close to', about: 'A skin that grows from the inside of a curl outwards, for ever, in ridges, like the skin of a thumb. Each curl has a breathing hole in the middle, and each smells of something you have forgotten the name of.',
+  poster: 101, build: G.bmsporemint, height: [0.7, 1.9], genes: { hyper: pace(0.35, 0.7), rows: [3.2, 5, 4, 'Ridges', 'shape'] } })
+remake('bmcapmoss', { echo: 'nothing: a pelt with lamps under it', about: 'A soft pelt with lamps under it. They grew there one by one, and where the skin is stretched over them it has gone clear. When one goes out the others move up.',
+  poster: 103, build: G.bmcapmoss, height: [0.5, 1.4], genes: { hyper: pace(0.35, 0.7), lamps: [11, 19, 15, 'Lamps', 'shape'] } })
+remake('bmharpoonsnare', { echo: 'the glue on a stamp', about: 'Horns with a sticky mouth at each tip. They spit from one to the other and leave it hanging, string over string, for things to blow into. The beads on the strings are the bait and the glue.',
+  poster: 104, build: G.bmharpoonsnare, height: [0.9, 2.6], genes: { hyper: pace(0.3, 0.6), strings: [5, 9, 7, 'Strings', 'shape'] } })

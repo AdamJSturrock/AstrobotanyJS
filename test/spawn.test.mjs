@@ -152,7 +152,7 @@ fn four(o: u32) -> vec4f { return vec4f(feed[o], feed[o + 1], feed[o + 2], feed[
         await back.mapAsync(GPUMapMode.READ); const u = new Uint8Array(back.getMappedRange()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return { data: btoa(s) }
       }, { code, camera: b64(camera), styles: b64(styles), data: b64(data), count: d.count })
       assert.equal(out.error, undefined)
-      const got = new Float32Array(new Uint8Array(Buffer.from(out.data, 'base64')).buffer), want = pose(d, { time }); let worst = 0, sum = 0
+      const got = new Float32Array(new Uint8Array(Buffer.from(out.data, 'base64')).buffer), want = pose({ ...d, genome: { ...d.genome, genes: { ...d.genome.genes, hyper: 0 } } }, { time }); /* turns through the fourth dimension are left out of the mod (docs/SPAWN.md) */ let worst = 0, sum = 0
       // In a game a wandering plant keeps to its spot: take the library's wandering out.
       const who = d.genome.genes, away = who.roam || who.roll ? along => { const [a, b] = [time - along * (who.roll > 0 ? 0.16 : 1.1), time].map(x => wander(x, who, d.body.r, d.body.s).o); return [a[0] - b[0], 0, a[2] - b[2]] } : () => [0, 0, 0]
       for (let i = 0; i < d.count; i++) { const w = away(d.skin[i * 4 + 3] / 255); for (let k = 0; k < 3; k++) want[i * 3 + k] -= w[k]

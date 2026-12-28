@@ -47,10 +47,11 @@ test('Earth taxonomy hits 100% subtype coverage and no fruit/veg family is mista
   assert.ok(tagsOf('fleeceboll').includes('cotton-bolls'))
 })
 
+// A dial of the first drawings: scalecrown's second is flesh and has no stem.
 test('stemLength dial visibly scales pineapple, scalecrown, banana and standard skeletons', () => {
   for (const family of ['fruitpineapple', 'scalecrown', 'fruitbanana', 'netwood', 'dandelionclock']) {
-    const shortM = grow({ family, seed: 5, genes: { stemLength: 0.4 } }, { detail: 0.35 })
-    const longM = grow({ family, seed: 5, genes: { stemLength: 2.0 } }, { detail: 0.35 })
+    const shortM = grow({ family, seed: 5, edition: 1, genes: { stemLength: 0.4 } }, { detail: 0.35 })
+    const longM = grow({ family, seed: 5, edition: 1, genes: { stemLength: 2.0 } }, { detail: 0.35 })
     assert.deepEqual(inspect(shortM), [], `${family} short`)
     assert.deepEqual(inspect(longM), [], `${family} long`)
     assert.ok(longM.max[1] > shortM.max[1] * 1.15, `${family}: stemLength did not grow taller (${shortM.max[1]} vs ${longM.max[1]})`)
