@@ -145,6 +145,8 @@ test('crystals in a geode stand out of its wall and stay inside it', () => {
 
 test('for files a stone carries its look in its colours, and nothing else changes', () => {
   const d = grow({ family: 'twinspar', seed: 5 }, { detail: 0.5 }), was = d.ink.slice(), e = stoneInk(d); assert.deepEqual(d.ink, was, 'its input is left alone'); assert.equal(e.index, d.index); assert.equal(e.position, d.position); assert.equal(stoneInk(e), e, 'once is enough')
-  let far = 0; for (let i = 0; i < d.ink.length; i++) { if (i % 4 === 3) assert.equal(e.ink[i], d.ink[i]); else far += Math.abs(e.ink[i] - d.ink[i]) } assert.ok(far / d.count / 3 > 8, `${far / d.count / 3}`)
+  const moved = (from, to) => { let far = 0; for (let i = from * 4; i < to * 4; i++) if (i % 4 < 3) far += Math.abs(e.ink[i] - d.ink[i]); return far / (to - from) / 3 }; for (let i = 3; i < d.ink.length; i += 4) assert.equal(e.ink[i], d.ink[i])
+  for (const g of d.gems) assert.ok(moved(g.from, g.to) > 3, `a crystal left as it was: ${moved(g.from, g.to)}`)
+  const own = new Uint8Array(d.count); for (const g of d.gems) own.fill(1, g.from, g.to); let rock = 0, n = 0; for (let i = 0; i < d.count; i++) if (!own[i]) { rock += Math.abs(e.ink[i * 4] - d.ink[i * 4]); n++ } assert.ok(rock / n > 1, `rock ${rock / n}`)
   const oak = grow({ family: 'oak', seed: 3 }, { detail: 0.2 }); assert.equal(stoneInk(oak), oak)
 })
