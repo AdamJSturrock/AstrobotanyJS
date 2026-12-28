@@ -18,9 +18,9 @@ const fact = (key, was) => uniform(was).onObjectUpdate(f => factsOf(f)?.[key] ??
  * a: [depth of colour, milk, younger selves, needles]   b: [veils and cracks, bubbles, shimmer that moves with the eye, how rough its faces are]
  */
 export const INSIDES = {
-  clear: [[0.55, 0.04, 0.55, 0], [0.55, 0.25, 0, 0.04]], milky: [[0.5, 0.75, 0.3, 0], [0.5, 0.1, 0.1, 0.16]], smoky: [[1.1, 0.05, 0.5, 0.15], [0.7, 0.2, 0, 0.04]], frosted: [[0.6, 0.55, 0.3, 0], [0.3, 0.15, 0, 0.55]],
+  clear: [[0.55, 0.04, 0.95, 0], [0.55, 0.25, 0, 0.04]], milky: [[0.5, 0.75, 0.3, 0], [0.5, 0.1, 0.1, 0.16]], smoky: [[1.1, 0.05, 0.85, 0.15], [0.7, 0.2, 0, 0.04]], frosted: [[0.6, 0.55, 0.3, 0], [0.3, 0.15, 0, 0.55]],
   pearly: [[0.5, 0.7, 0.1, 0], [0.4, 0, 0.75, 0.22]], waxy: [[0.7, 0.72, 0, 0], [0.25, 0.1, 0.1, 0.38]], dull: [[0.8, 0.9, 0, 0], [0.2, 0, 0, 0.7]], metal: [[1, 0.9, 0, 0], [0, 0, 0.2, 0.2]], glow: [[0.5, 0.2, 0.6, 0], [0.4, 0.5, 0, 0.06]],
-  zoned: [[0.7, 0.05, 0.9, 0], [0.45, 0.15, 0, 0.05]], banded: [[0.8, 0.3, 0.4, 0], [0.4, 0, 0.1, 0.08]], included: [[0.5, 0.04, 0.2, 1], [0.7, 0.3, 0, 0.05]], coated: [[0.8, 0.25, 0.3, 0.2], [0.6, 0, 0.1, 0.3]], opal: [[0.35, 0.45, 0, 0], [0.5, 0, 1, 0.08]], inky: [[1.5, 0.15, 0.4, 0.2], [0.4, 0.1, 0.25, 0.04]],
+  zoned: [[0.7, 0.05, 1, 0], [0.45, 0.15, 0, 0.05]], banded: [[0.8, 0.3, 0.4, 0], [0.4, 0, 0.1, 0.08]], included: [[0.5, 0.04, 0.2, 1], [0.7, 0.3, 0, 0.05]], coated: [[0.8, 0.25, 0.3, 0.2], [0.6, 0, 0.1, 0.3]], opal: [[0.35, 0.45, 0, 0], [0.5, 0, 1, 0.08]], inky: [[1.5, 0.15, 0.4, 0.2], [0.4, 0.1, 0.25, 0.04]],
 }
 /** Which recipe each host rock wears, and how large its pattern is, as a share of the stone's height. */
 export const ROCKS = { basalt: 'scoria', slate: 'bedded', iron: 'brokenstone', sand: 'bedded', lime: 'brokenstone', bone: 'brokenstone', char: 'brokenstone', marl: 'graincut', flesh: 'brokenstone', moon: 'scoria', obsidian: 'brokenstone', chalk: 'graincut', granite: 'graincut', jade: 'brokenstone', rust: 'bedded', coal: 'brokenstone', patina: 'brokenstone', salt: 'graincut', ochre: 'bedded', ash: 'scoria' }
@@ -51,7 +51,7 @@ export function gemMaterial(growing = false) {
     const calm = smoothstep(0.32, 0.62, rows), side = ruled(3.1).mul(0.4).add(ruled(7.7).mul(0.45)).add(ruled(17).mul(0.3)).mul(calm.mul(0.75).add(0.25)).mul(wall)
     const ring = P.xz.length().mul(5).add(P.y.mul(1.7)).add(rows.mul(2)), steps = smoothstep(0.42, 0.5, ring.fract()).sub(0.5).mul(smoothstep(0.35, 0.1, px.mul(6))).mul(wall.oneMinus())
     const spot = texture(map, face.mul(0.42).add(id)), pit = smoothstep(0.8, 0.95, spot.w).mul(0.35), matt = smoothstep(0.65, 0.2, IB.w), tilt = side.mul(0.085).mul(matt.mul(0.8).add(0.2)).toVar(), wob = spot.x.sub(0.5).mul(0.1)
-    const nl = n.add(vec3(0, 1, 0).mul(tilt)).add(t.mul(wob.add(steps.mul(0.1)))).add(b.mul(spot.y.sub(0.5).mul(0.06).add(pit.mul(0.25)))).normalize().toVar()
+    const nl = n.add(vec3(0, 1, 0).mul(tilt)).add(t.mul(wob.mul(matt).add(steps.mul(0.1)))).add(b.mul(spot.y.sub(0.5).mul(0.06).mul(matt).add(pit.mul(0.25)))).normalize().toVar()
     // The rim of a facet is ground round: it leans towards the next facet, and catches the light as a line. Thinner than a pixel it would only sparkle, so there it stays flat.
     const e1 = dFdx(A.w).toVar(), e2 = dFdy(A.w).toVar(), lean = T.mul(e1.div(X1.length().max(1e-20))).add(S.mul(e2.sub(e1.mul(X2.dot(T).div(X1.length().max(1e-20)))).div(X2.dot(S).abs().max(1e-20)).mul(sign(X2.dot(S))))).toVar(), edge = smoothstep(0.25, 1, rim).mul(smoothstep(0.9, 0.35, e1.abs().add(e2.abs()))).toVar()
     const nv = out(nl).add(lean.div(lean.length().max(1e-6)).mul(edge).mul(0.55)).normalize().toVar()
@@ -72,11 +72,13 @@ export function gemMaterial(growing = false) {
 
     // ---- What it grew round. Each is a sheet at some depth, read where the ray meets it, so it slides behind the face.
     const at = k => O.add(D.mul(L1.mul(k))), sheet = (p, f) => texture(map, vec2(p.x.add(p.z.mul(0.63)).mul(f), p.y.sub(p.z.mul(0.37)).mul(f)).add(own.mul(7))), flat = hue.mul(0.75).add(0.25).toVar()
-    // Its younger selves: the same crystal, smaller, met from outside, brightest along their own edges.
-    const younger = k => { const S1 = (dir, h, cc = float(0)) => { const w = D.dot(dir), o = O.dot(dir).sub(cc), a = h.mul(select(w.lessThan(0), 1, -1)).sub(o).div(select(w.abs().lessThan(1e-4), float(1e-4), w)); return a }
-      const h = k, a = S1(vec3(1, 0, 0), hx.mul(h)).toVar(), cc = S1(d2, h2.mul(h)).toVar(), d = S1(d3, h3.mul(h)).toVar(), near = max(a, max(cc, d)).toVar(), hit = O.add(D.mul(near)).toVar(), r = max(hit.dot(vec3(1, 0, 0)).abs().div(hx), max(hit.dot(d2).abs().div(h2), hit.dot(d3).abs().div(h3))), tip = top.mul(k * 0.9 + 0.02).sub(r.mul(wide).mul(0.9))
-      const inside = near.greaterThan(0).and(near.lessThan(L1)).and(r.lessThan(h * 1.02)), under = smoothstep(0.03, -0.03, hit.y.sub(tip).div(wide)), line = smoothstep(0.86, 0.99, min(max(a, cc).min(max(cc, d)).min(max(a, d)).div(near.max(1e-3)), 1)), crown = smoothstep(0.16, 0, hit.y.sub(tip).div(wide).abs()); return select(inside, under.mul(line.mul(0.5).add(0.16)).add(crown.mul(0.7)), float(0)) }
-    const ghosts = younger(0.74).mul(0.75).add(younger(0.5)).mul(IN.z).toVar(); c.assign(mix(c, flat.mul(0.95), ghosts.mul(0.62).min(0.8)))
+    // Its younger selves: the same crystal, smaller, sides and point, met from outside. Each face takes its own share of light, its edges the most.
+    const younger = k => {
+      const tN = float(-1e3).toVar(), t2 = float(-1e3).toVar(), tF = float(1e3).toVar(), shade = float(0).toVar(), tip = top.mul(k), meet = (den, num, look) => { const a = select(den.abs().lessThan(1e-4), float(1e-4), den).toVar(), t = num.div(a).toVar(), enters = a.lessThan(0), first = enters.and(t.greaterThan(tN)); t2.assign(select(enters, max(min(t, tN), t2), t2)); shade.assign(select(first, look, shade)); tN.assign(select(first, t, tN)); tF.assign(select(enters, tF, min(tF, t))) }
+      ;[[vec3(1, 0, 0), hx], [d2, h2], [d3, h3]].forEach(([dir, h], n) => { const w = D.dot(dir).toVar(), o = O.dot(dir).toVar(); for (const e of [1, -1]) { meet(w.mul(e), h.mul(k).sub(o.mul(e)), float(0.1 + 0.07 * ((n * 2 + (e > 0 ? 0 : 1)) * 0.618 % 1))); meet(w.mul(e * 0.786).add(D.y.mul(0.618)), tip.sub(O.y).mul(0.618).sub(o.mul(e * 0.786)), float(0.34 + 0.4 * ((n * 2 + (e > 0 ? 1 : 0)) * 0.618 % 1))) } })
+      return select(tN.greaterThan(0).and(tN.lessThan(L1)).and(tN.lessThan(tF)), shade.add(smoothstep(0.09, 0, tN.sub(t2).div(wide)).mul(0.42)), float(0))
+    }
+    const ghosts = (lite ? younger(0.66) : younger(0.8).mul(0.75).add(younger(0.56))).mul(IN.z).toVar(); c.assign(mix(c, mix(flat, vec3(1), 0.35).mul(0.95), ghosts.min(0.85)))
     // Veils: healed cracks like smoke, each lying in a plane of its own.
     const vn = vec3(own.mul(6.283).cos(), own.mul(17).sin().mul(0.9), own.mul(6.283).sin()).normalize(), vt = O.dot(vn).sub(own.sub(0.5).mul(0.5).mul(wide)).negate().sub(vn.y.mul(top).mul(-0.42)).div(select(D.dot(vn).abs().lessThan(0.02), float(0.02), D.dot(vn))), vp = O.add(D.mul(vt)).toVar(), veilT = sheet(vp, 0.34).toVar(), veil = select(vt.greaterThan(0).and(vt.lessThan(L1)), smoothstep(0.5, 0.78, veilT.x).mul(veilT.z.mul(0.6).add(0.5)), float(0)).mul(IB.x).toVar()
     c.addAssign(mix(flat, vec3(1), 0.45).mul(veil).mul(0.42))
@@ -89,12 +91,16 @@ export function gemMaterial(growing = false) {
     }
     // Milk: light scattered on its way, more the deeper, thin at the edges. The vertex says how clear this part is.
     const milk = float(1).sub(skin.x.mul(1.05).min(1)).mul(0.45).add(IN.y.mul(deep.mul(-0.9).exp().oneMinus().mul(0.75).add(0.25))).add(cloud.mul(IN.y.mul(0.5).add(0.1))).saturate().toVar(); c.assign(mix(c, base.mul(cloud.mul(0.35).add(0.82)).add(flat.mul(0.05)), milk))
+    // Matt ones have no window into them, but light still gets a little way in: thin places and edges glow in their own colour, the middle
+    // is deep, zones follow the outline as the crystal grew, and the skin glitters like sugar.
+    const dull = matt.oneMinus(), out2 = max(P.x.abs().div(hx), P.z.abs().div(hz)).clamp(0, 1), zone = P.y.sub(out2.mul(wide).mul(1.1)).mul(1.15).add(own.mul(6)), zones = smoothstep(0.55, 0.75, zone.mul(0.31).fract()).mul(smoothstep(1, 0.92, zone.mul(0.31).fract())), thin = deep.mul(-0.75).exp(), skinny = V.dot(N).abs().oneMinus().pow(2.5), warm = base.mul(thin.mul(1.25).add(0.62)).add(hue.mul(light.sqrt()).mul(skinny.mul(0.42).add(thin.mul(0.16)))).mul(zones.mul(0.3).add(0.94))
+    const sugar = texture(map, face.mul(1.9).add(V.xy.mul(0.22)).add(id)).w.toVar(); c.assign(mix(c, mix(warm, c, 0.18), dull.mul(0.9))); c.addAssign(mix(hue, vec3(1), 0.6).mul(smoothstep(0.78, 0.97, sugar)).mul(dull).mul(0.6))
     // Shimmer: sheets a wave apart, their colour from the angle.
     const play = out(D).dot(V).add(s1.x.mul(0.6)).add(own).add(s2.x.mul(0.5)), rainbow = vec3(play.mul(9).cos(), play.mul(9).add(2.1).cos(), play.mul(9).add(4.2).cos()).mul(0.5).add(0.5); c.assign(mix(c, rainbow.mul(rainbow).mul(0.95).add(base.mul(0.3)), IB.z.mul(smoothstep(0.36, 0.66, s1.y.mul(0.5).add(s2.x.mul(0.6)))).mul(0.6)))
     c.addAssign(flat.mul(0.55).add(0.4).mul(smoothstep(0.55, 1, rim).pow(2)).mul(smoothstep(0.9, 0.35, e1.abs().add(e2.abs())).mul(0.6).add(0.4)).mul(spot.x.mul(0.5).add(0.2))); c.mulAssign(steps.mul(0.12).add(1)).mulAssign(side.mul(0.07).mul(matt).add(1)).mulAssign(pit.mul(-0.35).add(1))
     // Its own light sits in the middle of it, seen past the facets.
     const core = D.xz.length().max(1e-3), miss = O.x.mul(D.z).sub(O.z.mul(D.x)).abs().div(core).div(wide), heart = miss.mul(miss).mul(-3.2).exp().mul(1.5).add(0.25), lamp = glow.xyz.mul(glow.xyz).mul(glow.w).mul(heart).mul(cloud.mul(0.6).add(0.7)).add(glow.xyz.mul(glow.xyz).mul(ghosts).mul(glow.w).mul(0.9))
-    kN.assign(nv); kL.assign(lamp); kR.assign(IB.w.add(spot.x.sub(0.5).mul(0.05)).add(pit.mul(0.15)).add(milk.mul(0.06)).clamp(0.03, 1))
+    c.assign(c.min(1.5)); const fine = smoothstep(0.35, 1.1, e1.abs().add(e2.abs())).mul(smoothstep(0.02, 0.3, rim)).toVar(); c.mulAssign(fine.mul(-0.6).add(1)); kN.assign(mix(nv, N, fine).normalize()); kL.assign(lamp); kR.assign(IB.w.add(fine.mul(0.5)).add(spot.x.sub(0.5).mul(0.05)).add(pit.mul(0.15)).add(milk.mul(0.06)).clamp(0.03, 1))
     const clay = float(1).sub(world.view.sub(VIEWS.Clay).abs().min(1)), dark = world.view.greaterThan(VIEWS.Clay + 0.5); return vec4(mix(select(dark, vec3(0), c), vec3(0.42), clay), 1)
   })()
   m.normalNode = kN; m.roughnessNode = kR; m.metalnessNode = float(0); m.aoNode = ink.w; m.ior = 1.55
@@ -125,7 +131,7 @@ const kN = property('vec3', 'rockNormal'), kR = property('float', 'rockRough'), 
   kR.assign(mix(mix(mix(float(0.75), float(0.1), skin.y), S.rough(float(0.85)).sub(vein.mul(0.25)).sub(smooth(0.7, 0.8, grain).mul(0.12)), rough), mix(float(0.16), float(0.42), tarnish.mul(1.3).add(d.z.sub(0.5).mul(0.3)).saturate()), metal).clamp(0.05, 1))
   // Metal is nothing but what it mirrors, and most scenes give it little: it gets the same bright room as the crystals.
   kL.assign(color.mul(roomNode(reflect(V.negate(), normalViewGeometry), UPV(), SUNV())).mul(metal).mul(tarnish.mul(-0.6).add(1)).mul(ink.w).mul(0.3).mul(dark.select(float(0), clay.oneMinus())))
-  kM.assign(metal.mul(tarnish.mul(-0.35).add(1)).mul(0.95))
+  kM.assign(metal.mul(tarnish.mul(-0.35).add(1)).mul(smooth(0.4, 0.75, skin.z).mul(0.6).add(0.35))) // a film of colour on metal scatters light, bare metal only mirrors it
   return vec4(mix(select(dark, vec3(0), color), vec3(0.42), clay), 1)
   })()
   m.normalNode = kN; m.roughnessNode = kR; m.metalnessNode = kM; m.aoNode = kA; { const own = m.emissiveNode; m.emissiveNode = own ? own.add(kL.mul(world.light)) : kL.mul(world.light) }

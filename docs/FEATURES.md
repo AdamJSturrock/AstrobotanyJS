@@ -345,11 +345,17 @@ createPlant({ family: 'vaultpear', seed: 101 })
 
 A canyon from a seed: joints and arches in the rock, moss in thousands of tufts, one wind through everything, and 14 to 20 kinds of plant that notice you. [Walk in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/). Details: [Gorge](GORGE.md).
 
+## Plants that grow food
+
+<p align="center"><img src="media/food-plants.jpg" alt="Twelve families of plants that grow noodles, candyfloss, eggs, bread, cheese, dumplings and ice cream"></p>
+
+Twelve families that are food as they stand, four ways of growing each. Cut one and it has the inside it should: yolk, crumb, caves, filling. Details: [Food plants](FOOD-PLANTS.md).
+
 ## Kitchen
 
 <p align="center"><img src="media/kitchen.jpg" alt="Alien meals: noodles coiled in a bowl, eggs that look back, jelly, a moon in a sugar cage, pancakes, dumplings"></p>
 
-Every number is a meal: 21 kinds, from noodles to pancakes, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
+Every number is a meal: 24 kinds, from noodles to sushi, burgers and cake, each made of real fruit, seeds and leaves of our plants, with a name, a line on the menu and a vessel that is sometimes alive. Tap a part to see which plant gave it. [Eat something](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/). Details: [Kitchen](KITCHEN.md) and [Vessels](VESSELS.md).
 
 ## Pantry
 

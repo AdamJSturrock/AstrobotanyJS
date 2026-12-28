@@ -89,6 +89,12 @@ export function capMesh(x, z, R, H, ground, { seed = 1, snow = 0, green = 0.6, c
   }
   return joinMeshes(parts)
 }
+/** One block of stone, R across and `tall` high to each side of its middle, with flat broken faces. */
+export function boulderMesh(x, y, z, R, tall, { seed = 1, snow = 0, green = 0.4, crack = 0 } = {}) {
+  const m = new Shell(), r = new Rng('block:' + seed), o = r.range(0, 90), rings = 8, sides = 11, cuts = Array.from({ length: 7 }, () => { const [a, b, c] = r.dir(); return [a, b, c, r.range(0.55, 0.85)] })
+  for (let j = 0; j <= rings; j++) for (let i = 0; i <= sides; i++) { const p = j / rings * Math.PI, q = i / sides * TAU, a = Math.sin(p) * Math.cos(q), b = Math.cos(p), c = Math.sin(p) * Math.sin(q); let k = 1 + 0.22 * fbm(a * 1.4 + o, b * 1.4, c * 1.4, 3); for (const [u, v, w, d] of cuts) { const e = a * u + b * v + c * w; if (e > 0.05) k = Math.min(k, d / e) } const on = smooth(0.35, 0.85, b * k); m.add(x + a * k * R, y + b * k * tall, z + c * k * R, [1, on * green, 0, on * snow], [smooth(0.2, -0.6, b) * 0.8, 0, crack * 0.5, mix(0.55, 1, smooth(-0.7, 0.4, b))]) }
+  m.skin(rings, sides); for (let q = 0; q < m.i.length; q += 3) [m.i[q + 1], m.i[q + 2]] = [m.i[q + 2], m.i[q + 1]]; return m.done(sides)
+}
 /** Several meshes as one. */
 export function joinMeshes(parts) {
   const n = parts.reduce((s, p) => s + p.position.length / 3, 0), k = parts.reduce((s, p) => s + p.index.length, 0), out = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), ground: new Uint8Array(n * 4), extra: new Uint8Array(n * 4), index: new Uint32Array(k), triangles: k / 3 }; let v = 0, i = 0

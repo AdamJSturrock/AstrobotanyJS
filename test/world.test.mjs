@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { inflateSync } from 'node:zlib'
 import { grow } from '../src/index.js'
 import { buffersIn, work } from '../src/world/grower.js'
+import { ALIENS, alienOf } from '../src/world/alien.js'
+import { earthly } from '../src/world/strange.js'
+import { FAMILIES, PLANETS } from '../src/index.js'
 import { chunkMesh, CHUNK, createWorldPlan, exportWorldGLB, heightPNG, heightRAW, heightsOf, placements, ROW, splatOf, turnOf, waterMesh } from '../src/world/index.js'
 
 const SEEDS = [7, 11, 6], plans = new Map(), planOf = seed => plans.get(seed) ?? plans.set(seed, createWorldPlan({ seed, size: 512 })).get(seed)
@@ -107,3 +110,23 @@ test('a worker\'s jobs give what the page would have made, and hand over their b
   assert.ok(buffersIn(a).size > 10); const b = structuredClone(a, { transfer: [...buffersIn(a)].filter(q => q instanceof ArrayBuffer) }); assert.equal(b.near.count, b.near.position.length / 3); assert.equal(a.near.position.length, 0)
   assert.throws(() => work({ job: 'dance' }), /No job/)
 })
+
+test('no world reads as Earth but the one asked for by name, and each has something impossible in its first sky', () => {
+  const asked = [...Array.from({ length: 40 }, (_, i) => ({ seed: i + 1 })), ...Object.keys(PLANETS).map(planet => ({ seed: 5, planet }))]
+  for (const o of asked) {
+    const p = createWorldPlan({ ...o, size: 256 }), signs = Object.entries(earthly(p.climate)).filter(e => e[1]).map(e => e[0]), who = `${o.planet ?? o.seed} (${p.planet.type ?? p.planet.surface})`
+    if (o.planet === 'Second Earth') { assert.ok(signs.length >= 3, 'Second Earth looks like Earth'); assert.equal(p.omen, null); continue }
+    assert.ok(signs.length <= 1, `${who} has our ${signs.join(' and ')}`); assert.ok(p.omen, `${who} has an empty sky`)
+    if (p.omen === 'reef') assert.ok(p.islands.length > 1, `${who}: no reef in the sky`); else if (p.omen === 'ring') assert.ok(p.climate.rings, who); else { const m = p.climate.moons.find(m => m.ahead); assert.ok(m && Math.abs(m.azimuth - p.spawn.yaw) < 0.3, `${who}: its ${p.omen} hangs out of sight`) }
+  }
+})
+
+test('who stands near you has no Earth name: kin of Earth keep to the far woods', () => {
+  for (const by of Object.values(ALIENS)) for (const list of Object.values(by)) for (const id of list) { assert.ok(FAMILIES.has(id), id); assert.ok(alienOf(id) > 1, `${id} is cast but scores ${alienOf(id)}`) }
+  for (const o of [{ seed: 7 }, { seed: 2 }, { seed: 8 }, { seed: 18 }, { seed: 3, planet: 'Blue star meadow' }]) {
+    const p = createWorldPlan({ ...o, size: 512 }), kin = new Set(p.species.filter(s => s.alien < 2).map(s => s.id)); for (const s of p.species) assert.ok(s.alien > 1 || s.far, s.family)
+    for (const e of p.elders) assert.ok(!kin.has(e.species) || e.isle, `${p.species[e.species].family} stands in the first view`); const W = p.instances(p.spawn.x - 100, p.spawn.z - 100, p.spawn.x + 100, p.spawn.z + 100); for (let i = 0; i < W.length; i += ROW) if (kin.has(W[i + 7])) assert.ok(p.elders.some(e => e.isle && Math.abs(e.x - W[i]) < 1e-3), `${p.species[W[i + 7]].family} near the arrival`)
+  }
+})
+
+test('the download is made from what the plan remembers', async () => { const p = createWorldPlan({ seed: 7, size: 256 }), z = await work({ job: 'kit', plan: p.kit, options: { size: 33, glb: null } }); assert.equal(new DataView(z.buffer, z.byteOffset).getUint32(0, true), 0x04034b50); assert.ok(z.length > 5000) })

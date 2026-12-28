@@ -103,3 +103,9 @@ test('a file that does not arrive is an error that says so, and asking again wor
 test('a look through the whole pantry in the worker finds what it finds with everything loaded', async () => {
   const items = [{ kind: 'spice', seed: 3 }, { seed: 8 }], { d } = await core.cutWhenLoaded({ items }); assert.deepEqual(JSON.parse(JSON.stringify(d)), JSON.parse(JSON.stringify(cutJob({ items }))))
 })
+
+test('a dish is cooked the same with its plants fetched one after another', async () => {
+  const { dishJob } = await import('../src/kitchen/cook.js'), ask = { seed: 7, form: 'eggs' }; let told = null
+  const { d } = await core.cookWhenLoaded({ ask, detail: 0.2 }, r => { told = r }), recipe = dishJob({ order: ask }), w = dishJob({ cook: recipe, detail: 0.2 })
+  assert.deepEqual(told, recipe); assert.deepEqual(d.parts, w.parts); assert.deepEqual(d.items, w.items); for (const k of ['position', 'normal', 'ink', 'glow', 'index']) assert.ok(d[k].length === w[k].length && d[k].every((v, i) => v === w[k][i]), `${k} differs`)
+})

@@ -4,7 +4,7 @@
 
 ![Twelve dishes made of alien fruit, noodles, roots and leaves](media/kitchen.jpg)
 
-Dishes made of what the plants here bear. A seed picks the dish, the ingredients and the colours. Every piece is a real cut of a real [fruit, root, nut or leaf](HARVEST.md), served on a [living vessel](VESSELS.md).
+Dishes made of what the plants here bear. A seed picks the dish, the ingredients and the colours. The fruit, roots and nuts are real cuts of what [the plants bear](HARVEST.md); doughs, rice, noodles, leaves and thin fillets are made by hand in the plant's colours. All is served on a [living vessel](VESSELS.md).
 
 **[Open the kitchen](https://adamjsturrock.github.io/AstrobotanyJS/kitchen/)**: cook another, choose a dish, tap any part to see which plant gave it, watch it made step by step.
 
