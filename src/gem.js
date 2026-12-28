@@ -53,15 +53,16 @@ export function stoneInk(d) {
     for (let i = g.from; i < g.to; i++) { const e = mid.get(poly[i]) ?? [0, 0]; e[0] += up(i); e[1]++; mid.set(poly[i], e) }
     for (let i = g.from; i < g.to; i++) {
       own[i] = 1; const x = N[i * 3] / one, y = N[i * 3 + 1] / one, z = N[i * 3 + 2] / one, t = up(i), [sum, many] = mid.get(poly[i]), row = sum / many, side = 1 - ease(0.3, 0.6, Math.abs(x * g.y[0] + y * g.y[1] + z * g.y[2])), face = Math.round(Math.atan2(x * g.z[0] + y * g.z[1] + z * g.z[2], x * g.x[0] + y * g.x[1] + z * g.x[2]) * 3), luck = dice(face, g.own * 97, 3), rim = d.rims[i] / 255
-      let light = 0.5 + 0.34 * ease(-0.3, 0.9, y); for (const w of WINDOWS) light += 1.25 * w[5] * ease(w[3], w[4], x * w[0] + y * w[1] + z * w[2])
+      let light = 0.8 + 0.3 * ease(-0.3, 0.9, y); for (const w of WINDOWS) light += w[5] * ease(w[3], w[4], x * w[0] + y * w[1] + z * w[2])
       const back = ease(0.34, 0, Math.abs(t - 0.15 - 0.7 * luck)) * (0.25 + 0.45 * dice(face, g.own * 31, 9)) * (1 - matt * 0.7), band = (dice(Math.round(row * 60), g.own * 53) - 0.5) * 0.36 * side * (1 - matt * 0.4), step = side * (row > 0.02 && row < 0.98 ? clamp((t - row) * 14, -1, 1) * -0.17 : 0), chip = rim * (0.12 + 0.2 * dice(Math.round(P[i * 3] / H * 90), Math.round(P[i * 3 + 1] / H * 90), Math.round(P[i * 3 + 2] / H * 90)))
-      const gain = clamp(1 + (light - 1 + back - 0.34 * (1 - luck)) * (1 - matt * 0.35) + band + step, 0.3, 1.8); put(i, gain, clamp(chip + Math.max(0, band - 0.1)), 1 + (0.3 + 0.7 * (1 - matt)) * 0.9 * clamp(1.15 - gain, 0, 0.7)); skin[i * 4] = Math.round(skin[i * 4] * 0.62) // in our shader they are solid: here they are less like empty glass
+      // Programs put their own shade on top of this, so nothing starts out dark.
+      const gain = clamp(1 + (light - 1 + back - 0.24 * (1 - luck)) * (1 - matt * 0.35) + band + step, 0.6, 2.1); put(i, gain, clamp(chip + Math.max(0, band - 0.1) + back * 0.42), 1 + (0.3 + 0.7 * (1 - matt)) * 0.7 * clamp(1.3 - gain, 0, 0.7)); skin[i * 4] = Math.round(skin[i * 4] * 0.62) // in our shader they are solid: here they are less like empty glass
     }
   }
   const beds = BEDDED.has(d.rock); for (let i = 0; i < n; i++) if (!own[i]) {
     const x = P[i * 3] / H, y = P[i * 3 + 1] / H, z = P[i * 3 + 2] / H; if (S[i * 4 + 2] > 50) { let w = 0.86 + 0.14 * N[i * 3 + 1] / one; for (const q of WINDOWS) w += 0.7 * q[5] * ease(q[3], q[4], (N[i * 3] * q[0] + N[i * 3 + 1] * q[1] + N[i * 3 + 2] * q[2]) / one); put(i, w, 0, 1); continue } // metal
     if (S[i * 4 + 1] > 170) continue; const big = cloud(x * 9, y * 9, z * 9), grain = dice(Math.round(x * 400), Math.round(y * 400), Math.round(z * 400)) - 0.5, slope = Math.abs(N[i * 3 + 1] / one), bed = beds ? ease(0.3, 0.06, Math.abs(((y * 13 + big * 1.2) % 1) - 0.5)) * ease(0.85, 0.5, slope) : 0
-    put(i, (0.5 + 0.95 * ease(0.2, 0.8, big) + 0.55 * grain) * (1 - 0.5 * bed), 0, 1 + 0.35 * (1 - big))
+    put(i, (0.62 + 0.9 * ease(0.2, 0.8, big) + 0.55 * grain) * (1 - 0.5 * bed), 0, 1 + 0.35 * (1 - big))
   }
   return { ...d, ink, skin, inked: true }
 }
