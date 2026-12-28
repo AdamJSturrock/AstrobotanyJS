@@ -198,7 +198,7 @@ const bump = Fn(([height, n]) => { const px = dFdx(positionView), py = dFdy(posi
 /**
  * plantMaterial(kind, growing, copy) -> node material for one of a plant's three lists (solid, thin, glass).
  * copy: for plants drawn as copies by something else (a field): { matrix, phase, age, touch } as nodes. matrix turns, sizes and
- * places the posed plant; phase (seconds) and age (0..1, times the plant's own) differ per copy, so neighbours do not move in
+ * places the posed plant; packed: true hands phase down inside another value, for materials near WebGPU's limit of sixteen; phase (seconds) and age (0..1, times the plant's own) differ per copy, so neighbours do not move in
  * step; touch false leaves out the hand and the footsteps. swing: how far (metres, in the plant's own frame) any point may move from rest,
  * for a pipeline that culls by evaluating positionNode in a compute shader, where a plant's attributes cannot be read. Without copy, a lone Mesh is posed as it stands and an InstancedMesh's
  * copies are posed in the plant's own frame, then turned, sized and placed by their matrices.
@@ -233,7 +233,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const hyper = attribute('hyper', 'vec4'), spin4 = plant('hyper', 0), eye = plant('eye', 1)
   // Each copy keeps its own time: in the vertex stage directly, in the pixel stage handed down. Touch and footsteps keep the world's.
   const ownNow = copy ? world.time.add(copy.phase) : varied(v => world.time.add(v.x.mul(VARY.seconds)), world.time)
-  const packed = copy && !four, nowLit = copy ? world.time.add(packed ? varyingProperty('vec4', 'vLive').w : varying(copy.phase)) : ownNow, now = nowLit, touchy = !copy || copy.touch === true
+  const packed = !!copy?.packed && !four, nowLit = copy ? world.time.add(packed ? varyingProperty('vec4', 'vLive').w : varying(copy.phase)) : ownNow, now = nowLit, touchy = !copy || copy.touch === true
 
   // Touch: touching(), recoil(), flick(), bristle() and cower() of src/motion.js. All in the plant's own space: the hand is taken
   // into each copy's frame, so each plant of a field feels it where it stands.

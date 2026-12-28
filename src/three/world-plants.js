@@ -34,7 +34,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   const plants = new THREE.Group(), rocks = new THREE.Group(), kinds = [], squares = new Map(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), slant = new THREE.Vector3(), frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere()
   plants.name = 'plants'; rocks.name = 'rocks'; let ms = 0, grown = 0; const listeners = []
   // One set of materials for every plant of the world: they differ in numbers, not in program, so a new species costs no new shader.
-  const at = attribute('stand', 'vec4'), copy = { matrix: placeOf(), phase: at.x.mul(0.37).add(at.z.mul(0.61)).fract().mul(40) }, full = ['solid', 'thin', 'glass'].map(k => weathered(plantMaterial(k, false, copy), air)), light = quality.plain ? [0, 1, 2].map(() => null).fill(weathered(farMaterial(copy), air)) : full
+  const at = attribute('stand', 'vec4'), copy = { packed: true, matrix: placeOf(), phase: at.x.mul(0.37).add(at.z.mul(0.61)).fract().mul(40) }, full = ['solid', 'thin', 'glass'].map(k => weathered(plantMaterial(k, false, copy), air)), light = quality.plain ? [0, 1, 2].map(() => null).fill(weathered(farMaterial(copy), air)) : full
   /** Copies of one mesh in one draw. */
   function crowd(d, materials, room) {
     const from = d.isBufferGeometry ? d : toGeometry(d), g = new THREE.InstancedBufferGeometry(), rows = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 8), 8).setUsage(THREE.DynamicDrawUsage)
