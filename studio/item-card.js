@@ -1,6 +1,6 @@
 // One thing out of the pantry on a card: what it is, how it tastes and feels, what a knife and a fire make of it. The /pantry/ page and the
 // Studio's Pantry panel both draw it here, so an item reads the same everywhere. Styles come with it.
-import { TASTES, tasteLine } from '../src/pantry/facts.js'
+import { TASTES, tasteLine } from '../src/pantry/words.js'
 import { el } from './dom.js'
 
 const CSS = `.itemcard { display: grid; gap: 10px } .itemcard h2 { margin: 0; font: 600 23px/1.15 Georgia, 'Times New Roman', serif; text-wrap: balance } .itemcard .what { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; color: var(--dim) } .itemcard .what b { color: var(--ink); font-weight: 600 }

@@ -31,10 +31,12 @@ import { ITEM_KINDS, itemOf, itemsOf, itemsWhere, plantOf, randomItem, TASTES } 
 import { createPlant } from '../src/three/plant.js'
 import { world } from '../src/three/material.js'
 import { createSlicer } from '../src/three/slice-view.js'
-import { cutSoon } from '../studio/growers.js'
 import { itemCard, kindWord } from '../studio/item-card.js'
 
 const $ = id => document.getElementById(id), ask = new URLSearchParams(location.search), phone = matchMedia('(pointer: coarse)').matches, C = c => new THREE.Color(c), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e }
+// The Studio's worker grows and cuts things, and fetches the code of a family when a thing of it is first wanted.
+const worker = new Worker(new URL('../studio/grower.js', import.meta.url), { type: 'module' }), waiting = new Map(); let jobs = 0; worker.onmessage = ({ data }) => { const j = waiting.get(data.id); waiting.delete(data.id); data.error ? j?.no(new Error(data.error)) : j?.ok(data.d) }; worker.onerror = e => { for (const j of waiting.values()) j.no(new Error(e.message || 'The worker stopped')); waiting.clear() }
+const cutSoon = job => new Promise((ok, no) => { const id = ++jobs; waiting.set(id, { ok, no }); worker.postMessage({ id, genome: null, options: { job } }) })
 const say = t => { $('say').textContent = t }
 
 // ---- a warm shelf in the dark

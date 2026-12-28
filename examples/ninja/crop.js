@@ -1,6 +1,6 @@
 // The guests of a run: anything any plant bears, out of the pantry (src/pantry), new every run and the same all day for "Today's crop". Runs in
 // pantry-worker.js, because that one knows every family; the page only gets these small lists.
-import { tasteLine } from '../../src/pantry/facts.js'
+import { tasteLine } from '../../src/pantry/words.js'
 
 const DOES = { prism: 'rainbow', geode: 'geode', embryo: 'slow', planets: 'planets', worlds: 'planets', roe: 'eggs', maw: 'bite', core: 'molten', storm: 'storm', galaxy: 'pull', comb: 'honey', heart: 'heart', helix: 'twin', nested: 'nest', peas: 'eggs', locules: 'eggs' }
 /** What its inside does to you, said once. */

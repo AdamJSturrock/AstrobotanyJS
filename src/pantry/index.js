@@ -18,8 +18,9 @@ import { resolve } from '../genome.js'
 import { bearsOf } from '../parts/harvest-table.js'
 import { PLANETS, worldOf } from '../planet.js'
 import { SEED_BODIES, seedBody } from '../seeds/choose.js'
-import { factsOf, KINDS } from './facts.js'
-export { colourWord, KINDS, RARITY as ITEM_RARITY, tasteLine, TASTES, TEXTURES } from './facts.js'
+import { factsOf } from './facts.js'
+export { colourWord, RARITY as ITEM_RARITY } from './facts.js'
+export { KINDS, tasteLine, TASTES, TEXTURES } from './words.js'
 
 /** What a plant's main thing counts as in a kitchen. */
 const KIND = { fruit: 'fruit', vegetable: 'vegetable', nut: 'nut', pod: 'vegetable', cone: 'spice', grain: 'grain', 'seed head': 'spice', spores: 'mushroom', eggs: 'egg', polyps: 'meat', cuttings: 'leaf', crystals: 'crystal' }, FUNGUS = /mushroom|fung|bolete|morel|truffle|puffball|bracket|stinkhorn|cap|mycel|cup|chanterelle|milk|saddle|slime|yeast/, HERB = /herb|mint|basil|sage|thyme|rosemary|lavender|dill|chamomile|tea\b|parsley|coriander|clover/, SPICE = /spice|saffron|vanilla|peppercorn|clove|cumin|cardamom|anise|cinnamon|nutmeg|mustard/
