@@ -2,17 +2,19 @@
 // drawings untouched. REMAKE_ALL=1 looks for floating pieces in all thirty (about two minutes) instead of every fifth.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FAMILIES, familyOf, grow, pose, REMADE, resolve, sawPlant } from '../src/index.js'
+import { FAMILIES, familyOf, grow, pose, REMADE, resolve, sawPlant, heirs } from '../src/index.js'
 import { rootless } from '../src/motion.js'
 import { joins } from '../tools/joins.mjs'
 
 const IDS = 'orbitring foldsponge cossupernova abygullettrap fruitpassionfruit placentaflora flforgetmenot bmsphagnum surpipeorgan octaveharp resonancetree herblavender cropwheat gyrotower shatterfern kinxtoroidloop cospulsar fuchsiadancer fruitdragonfruit swellstar tussockcrown furangora bmchamomile bmlivingstone callalily rufflekelp cosnebula cosescherstair cosvoxel surmercury'.split(' ')
+/** What `edition: 2` of an id grows: its second edition, or the family that drawing has become (apart() in src/families/editions.js). */
+const drawn = id => REMADE.get(id) ?? FAMILIES.get(heirs().get(id))
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 
 test('all thirty have a second edition, and none of them lost its first', () => {
   assert.equal(IDS.length, 30)
   for (const id of IDS) {
-    const f = FAMILIES.get(id), over = REMADE.get(id); assert.ok(f, `${id} is gone`); assert.equal(typeof over?.build, 'function', id); assert.notEqual(over.build, f.build, id)
+    const f = FAMILIES.get(id), over = drawn(id); assert.ok(f, `${id} is gone`); assert.equal(typeof over?.build, 'function', id); assert.notEqual(over.build, f.build, id)
     const old = resolve({ family: id, seed: 3, edition: 1 }), made = resolve({ family: id, seed: 3, edition: 2 }); assert.equal(old.edition, 1, id); assert.equal(resolve({ family: id, seed: 3 }).edition, 2, id); assert.equal(made.edition, 2); assert.deepEqual([old.palette, old.hue], [made.palette, made.hue], `${id} keeps its colours`); assert.equal(familyOf(made).build, over.build)
     for (const [k, v] of Object.entries(over)) assert.notEqual(v, undefined, `${id}.${k}`)
   }

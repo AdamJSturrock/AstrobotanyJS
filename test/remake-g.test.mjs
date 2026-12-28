@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { EDITION, FAMILIES, grow, pose, REMADE, resolve, sawPlant, seedOf, youngOf } from '../src/index.js'
+import { EDITION, FAMILIES, grow, pose, REMADE, resolve, sawPlant, seedOf, youngOf, heirs } from '../src/index.js'
 import { bodyFor, growYoung, planOf } from '../src/seeds/young.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
@@ -15,6 +15,8 @@ const IDS = 'sflotusvine polybloom linkwreath phymagnetarch surcitadel flutegour
 const WAS = { sflotusvine: '300fd1ed88f9', polybloom: '8d17cd72a3c4', linkwreath: '6a6e7fe013f6', phymagnetarch: '46f5dcd65c7d', surcitadel: '0c59be320c32', flutegourd: '3184162d5ec6', orbstack: '068eefbce7a4', tonguebed: 'afcc76b27656', phydipolebush: '684c5cbfa1c8', kinxbuttress: 'b34174df31f8', sporesphere: 'c6f32fea64f4', phygyroid: 'c3a6798afe73', spanbridge: 'be396fdd32b0', cosprismslice: '24fa307cbec1', kinxfloatstrut: '4d6f0095b14f', triskelpod: '4844e9365e91', spongecube: 'dd782046161a', phyfresnel: 'e18b2b2de68c', surcondenser: 'e97b6981eebe', cosbasaltchimney: '3dca726153b4', kinxcabletree: '2db06f2c65aa', kinxastrolabe: 'c7215ac5bced', cytospire: 'f1b7b998baed' }
 /** Known gap: a tongue that arches over and hangs is cut twice, and here its tip, which nothing holds any more, stays in the air. */
 const CUT_TWICE = ['tonguebed 5']
+/** What `edition: 2` of an id grows: its second edition, or the family that drawing has become (apart() in src/families/editions.js). */
+const drawn = id => REMADE.get(id) ?? FAMILIES.get(heirs().get(id))
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 const each = fn => SEEDS.forEach((seed, s) => IDS.forEach((family, i) => { if (ALL || i % 4 === s) fn(family, seed) }))
 /** Closed pieces whose faces look inwards (a piece is closed when what its faces look at adds up to nothing). inspect() asks whether faces and normals agree; here they may agree and both be wrong. */
@@ -27,7 +29,7 @@ function insideOut(m) {
 }
 
 test('all twenty-three have a second edition; the first is byte for byte what it was; either may be the default', () => {
-  const was = EDITION.now; for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof REMADE.get(id)?.build, 'function', id); if (process.version.startsWith('v22.')) assert.equal(print(grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 })), WAS[id], id) }
+  const was = EDITION.now; for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof drawn(id)?.build, 'function', id); if (process.version.startsWith('v22.')) assert.equal(print(grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 })), WAS[id], id) }
   try { for (const now of [1, 2]) { EDITION.now = now; assert.equal(resolve({ family: 'cytospire', seed: 3 }).edition ?? 1, now) } } finally { EDITION.now = was }
   for (const id of ['linkwreath', 'phygyroid']) { const g = resolve({ family: id, seed: 12, edition: 2 }); assert.deepEqual(resolve(JSON.parse(JSON.stringify(g))), g); assert.equal(print(grow(g, { detail: 0.15 })), print(grow(g, { detail: 0.15 }))) }
 })

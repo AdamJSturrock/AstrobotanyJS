@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { FAMILIES, grow, pose, REMADE, resolve, sawPlant, seedOf, youngOf } from '../src/index.js'
+import { FAMILIES, grow, pose, REMADE, resolve, sawPlant, seedOf, youngOf, heirs } from '../src/index.js'
 import { bodyFor, growYoung, planOf } from '../src/seeds/young.js'
 import { inspect } from '../tools/check.mjs'
 import { joins } from '../tools/joins.mjs'
@@ -11,6 +11,8 @@ import { STATES, tears } from '../tools/tears.mjs'
 /** The first editions at seed 7, detail 0.2, as they were before this file (main at 3243a4f), printed on Node 22: other versions round a sine now and then. */
 const WAS = { surterrace: '3a80f540acb3', ribbedmelon: 'f080adbf2a0b', cliffordine: '5cb759746917', phyferrospire: 'e2986f3b5401', surlyrebloom: '5e3be0a78f33', diatomstar: 'b857edd3b4df', maglevshard: 'a36632b2aa0c', eggbed: '82c7c36ebac2', opalfern: '29f14c71872e', sfvenomquill: '5a3b8fccdbfb', starfruitpod: 'a2c369b47432', ammonitebud: 'fa1b7ada7329', phyprismaltar: '38432035c464', surmarimba: '335c2850fa43', sfshelfstair: 'c2bfe826c35d', sporeurchin: '0a29ef702d4e', vacuole: 'e057fbbf7ce3', geodepod: '74f2a3051297', phycymaticfan: '574285d790f5', cosmagmavent: '0c1d6a6f2e90', sfbiowheel: '502508886905', kinxorrery: '7883c8404b63', chordbloom: '5966ebbcbecb', chromebloom: '72d292589ff4' }
 const IDS = 'surterrace ribbedmelon cliffordine phyferrospire surlyrebloom diatomstar maglevshard eggbed opalfern sfvenomquill starfruitpod ammonitebud phyprismaltar surmarimba sfshelfstair sporeurchin vacuole geodepod phycymaticfan cosmagmavent sfbiowheel kinxorrery chordbloom chromebloom'.split(' ')
+/** What `edition: 2` of an id grows: its second edition, or the family that drawing has become (apart() in src/families/editions.js). */
+const drawn = id => REMADE.get(id) ?? FAMILIES.get(heirs().get(id))
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 /** The furthest any corner moves between two looks while a seed becomes the plant, as a share of its size then. */
 function jump(family, seed0) {
@@ -20,7 +22,7 @@ function jump(family, seed0) {
 }
 
 test('all twenty-four have a second edition, and the first is byte for byte what it was', () => {
-  for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof REMADE.get(id)?.build, 'function', id); const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(d.genome.edition, 1); if (process.version.startsWith('v22.')) assert.equal(print(d), WAS[id], id) }
+  for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof drawn(id)?.build, 'function', id); const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(d.genome.edition, 1); if (process.version.startsWith('v22.')) assert.equal(print(d), WAS[id], id) }
 })
 
 test('sound at every size, under 200,000 triangles close by and 45,000 from afar', () => {

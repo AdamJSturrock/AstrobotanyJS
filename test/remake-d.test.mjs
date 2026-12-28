@@ -2,16 +2,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { FAMILIES, grow, pose, REMADE, resolve, sawPlant } from '../src/index.js'
+import { FAMILIES, grow, pose, REMADE, resolve, sawPlant, heirs } from '../src/index.js'
 import { joins } from '../tools/joins.mjs'
 
 /** The first editions at seed 7, detail 0.2, as they were before this file (main at 3243a4f), printed on Node 22: other versions round a sine now and then. */
 const WAS = { coscometbloom: 'd96d8b740a69', phylightning: '8a86d9f85ead', cosglitchtree: 'fbf869615b01', kinxorigami: 'baaa7fa96227', foambush: 'df49b0345b26', cactusstar: '1adc6c42cf42', phychladni: '5f382f5a2f51', sfbloodoil: 'c52560e7fe03', crownurchin: '7639557249dc', coscaldera: '9ce61b974bb2', kinxpendulum: 'a1f9d6833531', phycausticcup: '36d3d5ff2ae1', kinxklein: '33eefabbd61f' }
 const IDS = 'coscometbloom phylightning cosglitchtree kinxorigami foambush cactusstar phychladni sfbloodoil crownurchin coscaldera kinxpendulum phycausticcup kinxklein'.split(' ')
+/** What `edition: 2` of an id grows: its second edition, or the family that drawing has become (apart() in src/families/editions.js). */
+const drawn = id => REMADE.get(id) ?? FAMILIES.get(heirs().get(id))
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 
 test('all thirteen have a second edition, and the first is byte for byte what it was', () => {
-  for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof REMADE.get(id)?.build, 'function', id); const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(d.genome.edition, 1); if (process.version.startsWith('v22.')) assert.equal(print(d), WAS[id], id) }
+  for (const id of IDS) { assert.ok(FAMILIES.has(id), id); assert.equal(typeof drawn(id)?.build, 'function', id); const d = grow({ family: id, seed: 7, edition: 1 }, { detail: 0.2 }); assert.equal(d.genome.edition, 1); if (process.version.startsWith('v22.')) assert.equal(print(d), WAS[id], id) }
 })
 
 test('sound at every size, under 200,000 triangles close by and 45,000 from afar', () => {
