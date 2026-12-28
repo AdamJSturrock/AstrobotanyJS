@@ -23,8 +23,10 @@ export { COOK, cut } from './bits.js'
 export { dishParts } from './parts.js'
 
 const FORMS = { ...FIRST, ...LATE, ...MORE }
-export const DISHES = Object.fromEntries(Object.entries(FORMS).map(([id, f]) => [id, { name: f.name, course: f.course }]))
-export const COURSES = [...new Set(Object.values(FORMS).map(f => f.course))]
+/** Forms that still need work: they cook when asked for by name, but no list shows them and no seed draws them. */
+export const DRAFTS = ['skewers', 'bento', 'boat']
+export const DISHES = Object.fromEntries(Object.entries(FORMS).filter(([id]) => !DRAFTS.includes(id)).map(([id, f]) => [id, { name: f.name, course: f.course }]))
+export const COURSES = [...new Set(Object.values(DISHES).map(f => f.course))]
 /** What each place in a dish may hold: insides a knife finds (parts/harvest-table.js) or kinds of plant, and the known heroes of the larder. */
 const ROLES = {
   flesh: { inside: 'drupe heart pips rays galaxy kernel labyrinth rings cob', heroes: 'bloodmango murmurplum emberdrupe vaultpear mazenut gillsimmon' },
@@ -45,7 +47,7 @@ const TONES = { ink: 5, bone: 3, dusk: 2 }
 
 /** A recipe from a seed. form or course choose; from: items that must be in it, each put where it suits. */
 export function resolveDish(ask = 1) {
-  const o = typeof ask === 'object' ? ask : { seed: ask }; if (o.kind === 'dish') return o; const seed = o.seed ?? 1, r = new Rng(`dish:${seed}`), ids = Object.keys(FORMS).filter(k => !o.course || FORMS[k].course === o.course), form = o.form ?? r.pick(ids), F = FORMS[form]; if (!F) throw new Error(`Unknown dish "${form}". Dishes: ${Object.keys(FORMS).join(', ')}`)
+  const o = typeof ask === 'object' ? ask : { seed: ask }; if (o.kind === 'dish') return o; const seed = o.seed ?? 1, r = new Rng(`dish:${seed}`), ids = Object.keys(DISHES).filter(k => !o.course || FORMS[k].course === o.course), form = o.form ?? r.pick(ids), F = FORMS[form]; if (!F) throw new Error(`Unknown dish "${form}". Dishes: ${Object.keys(DISHES).join(', ')}`)
   const got = {}, used = new Set(), mine = (o.from ?? []).map(itemOf), order = []
   const pick = (role, { apart: far, near } = {}) => ({ role, far, near }), slots = F.slots({ pick })
   for (const [name, { role, far, near }] of Object.entries(slots)) {
