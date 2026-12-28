@@ -15,10 +15,11 @@
 //          when           rate    rounds a second, sharp: 0 a sine .. 1 a short beat and a long rest
 //   hold (of the family): how high above the ground it is quite free, in plant heights; 0 for one that touches nothing
 
+import { LIVE } from './moves-live.js'
+
 const { sin, min, max, sqrt, hypot, atan2 } = Math, TAU = 6.283, KEYS = ['swell', 'lift', 'lean', 'twist', 'up', 'out', 'round', 'rate', 'pulse', 'sharp', 'girth']
-export const MOVES = new Map()
-/** move(id, say, hold, layer, layer?): what a family does, in words and numbers. */
-export const move = (id, say, hold, ...layers) => { MOVES?.set(id, { say, hold, layers }) }
+/** Every family with a movement of its own: { id: [hold, layer, layer?] }. */
+export const MOVES = LIVE
 
 const kept = new WeakMap(), hash = n => { const x = sin(n * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x) }
 /**
@@ -26,8 +27,8 @@ const kept = new WeakMap(), hash = n => { const x = sin(n * 12.9898 + 4.1) * 437
  * that has no movement of its own. Each plant keeps its own time, so that two side by side never move in step.
  */
 export function movesOf(genome) {
-  if (!genome) return null; if (kept.has(genome)) return kept.get(genome); const m = MOVES?.get(genome.family); let r = null
-  if (m) { const s = typeof genome.seed === 'number' ? genome.seed : 7, pace = 0.86 + 0.28 * hash(s), start = hash(s + 31), A = [start, (start * 7.13 + 0.37) % 1].map((from, i) => { const l = m.layers[i] ?? {}; return [...KEYS.map(k => (l[k] ?? 0) * (k === 'rate' ? pace : 1)), from] }); r = { hold: m.hold, A } }
+  if (!genome) return null; if (kept.has(genome)) return kept.get(genome); const m = Object.hasOwn(MOVES, genome.family) ? MOVES[genome.family] : null; let r = null
+  if (m) { const s = typeof genome.seed === 'number' ? genome.seed : 7, pace = 0.86 + 0.28 * hash(s), start = hash(s + 31), A = [start, (start * 7.13 + 0.37) % 1].map((from, i) => { const l = m[i + 1] ?? {}; return [...KEYS.map(k => (l[k] ?? 0) * (k === 'rate' ? pace : 1)), from] }); r = { hold: m[0], A } }
   kept.set(genome, r); return r
 }
 const ease = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }

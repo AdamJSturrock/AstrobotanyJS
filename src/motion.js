@@ -8,7 +8,6 @@
 import { PALETTES, paint } from './core/palette.js'
 import { fourthIn, warpAll } from './dim/warp.js'
 import { movesOf, stir } from './moves.js'
-import './moves-live.js'
 
 const { sin, cos, pow, max, min, PI } = Math, ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, fract = x => x - Math.floor(x)
 export const AIR = { water: 0, strength: 1, dir: 0.4, speed: 1 }
