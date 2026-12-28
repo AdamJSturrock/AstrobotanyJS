@@ -28,3 +28,7 @@ test('a dish and what goes into it: the same both ways', () => {
   assert.ok(some > 600, `${some} plants go into a dish`); assert.equal(cooked.size, Object.keys(DISHES).length); assert.deepEqual(dishesFor('vegtomato/seed/4'), [])
   for (const form of Object.keys(DISHES)) for (const id of Object.values(resolveDish({ form, seed: 9 }).slots)) assert.ok(FAMILIES.has(plantOf(itemOf(id)).family))
 })
+
+test('a leaf comes from every plant that offers one: many corners share one piece, and a plant that is all leaf gives itself', () => {
+  for (const id of ['kincabbagetree/leaf/1', 'shelltotem/leaf/649926', 'oneleaf/leaf/1', 'veglettuce/leaf/1', 'dmmeadow/leaf/421855']) { const d = growItem(itemOf(id), { detail: 0.3 }); assert.ok(d.triangles > 20 && d.position.every(Number.isFinite), id) }
+})

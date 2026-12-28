@@ -381,7 +381,9 @@ One list of everything a plant gives: fruit, vegetables, seeds, eggs, herbs, spi
 
 <p align="center"><img src="media/cuts.jpg" alt="Six materials under a glass knife: curling soap, honeycomb with strings, layered glass over a molten core, jelly, kinetic sand, chocolate over a liquid"></p>
 
-Draw a knife slowly through six alien materials. Each answers in its own way: it curls, strings, chimes, wobbles, crumbles or pours. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/cut/). Details: [The slow knife](KNIFE.md).
+<p align="center"><img src="media/knife-things.jpg" alt="Alien foods under a glass knife: caviar, aspic, honey on strings, sherbet that breaks, an egg with a gold middle"></p>
+
+Draw a knife slowly through six alien materials. Each answers in its own way: it curls, strings, chimes, wobbles, crumbles or pours. Or lay down anything that grows in the pantry: it is cut in its own shape, with its own inside, in one of 32 ways, and you can cook with it after. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/cut/). Details: [The slow knife](KNIFE.md).
 
 ## Seeds
 
