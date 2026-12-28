@@ -10,6 +10,7 @@ The first release.
 
 - **Pantry**: a picture of a thing from all 1,367 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
+- **Ground that gives way**: all 35 alien grounds feel what stands on them. Ash opens on fire, mud lights up, plates crack and tip, slime closes over, moss springs back. Draw a finger over twelve of them at `/press/`, or give `groundMaterial` a `press`. The solver grew out of GroundsJS by Max Liebscher.
 - **Dive under the river**: below the gorge lies a reef of the same seed and colours. Tap Dive, or fly through the surface at a pool, and come up again where you like.
 - **Fly through the gorge and the reef**: a flight that finds its own way under the arches; touch to take over and fly where you like, or walk. Try `/gorge/`.
 - **Your slices, your thickness**: slide the thing under the blade, see all the slices stand together at the end, and cook with the very slices you cut.

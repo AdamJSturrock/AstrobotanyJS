@@ -156,4 +156,4 @@ scene.add(createPlant(genome, { detail: 0.5 }))   // { family: 'netwood', seed: 
 
 ## Licence
 
-MIT. The plants you make may be used in free and commercial projects; put the MIT licence with any plant files you pass on. Keep [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md) with any copy of the code: parts of it come from ProcThreeTree, also MIT.
+MIT. The plants you make may be used in free and commercial projects; put the MIT licence with any plant files you pass on. Keep [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md) with any copy of the code: parts of it come from ProcThreeTree, also MIT, and `src/ground/press.js` from GroundsJS (Apache-2.0).

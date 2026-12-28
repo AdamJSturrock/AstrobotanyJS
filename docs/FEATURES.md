@@ -196,6 +196,10 @@ Planets can come from a game or a simulation. The format matches the planets of 
 
 35 alien grounds grown from a planet's chemistry, as seamless textures and as a live material with real relief. Roots join your plants and carry light between them. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/ground/).
 
+<p align="center"><img src="media/press.jpg" alt="Claw prints in spore dust, ash with fire under it, glowing mud, cracked clay, goo, moss, salt plates and snow on ice"></p>
+
+And they give way under feet, each in its own manner. [Walk over twelve of them](https://adamjsturrock.github.io/AstrobotanyJS/press/). Details: [Press](PRESS.md).
+
 <p align="center"><img src="media/grounds.jpg" alt="Six grounds: rim pools, crystal scree, chitin plates, oil mud, coral rubble and silk over moss"></p>
 
 ## Whole worlds
