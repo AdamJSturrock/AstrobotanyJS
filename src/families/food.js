@@ -8,7 +8,7 @@ import { doughnutFungus, iceCream, pancakeLichen, popcornBush, sausageGourd, sus
 
 /** Nothing else grows on food. */
 const BARE = { fruit: [0, 0], molten: [0, 0], frost: [0, 0], crystal: [0, 0], bubbly: [0, 0], wet: [0, 0], iridescence: [0, 0], beat: [0, 0], breath: [0, 0] }
-const food = (id, name, build, forms, bears, o) => defineFamily({ id, name, habitat: 'kitchen', late: true, ownMatter: true, turns: 'forms', skins: { plain: 1 }, form: Object.fromEntries(forms.map(f => [f, 1])), bears: { own: true, seeds: 'none', ...bears }, ...o, genes: { ...BARE, goo: [0.6, 0.75], ...o.genes }, build })
+export const food = (id, name, build, forms, bears, o) => defineFamily({ id, name, habitat: 'kitchen', late: true, ownMatter: true, turns: 'forms', skins: { plain: 1 }, form: Object.fromEntries(forms.map(f => [f, 1])), bears: { own: true, seeds: 'none', ...bears }, ...o, genes: { ...BARE, goo: [0.6, 0.75], ...o.genes }, build })
 
 food('noodlevine', 'Noodle vines', noodleVine, ['nest', 'curtain', 'fork', 'worms'], { what: 'bud', inside: 'helix', noun: 'Noodles', group: 'grain' }, {
   poster: 101, echo: 'dodder and spaghetti squash', height: [0.9, 3], nouns: ['noodle', 'vermicelli', 'tangle', 'tagliatelle', 'ravel'], flesh: { wood: 'maze', heart: 'coil' },

@@ -9,9 +9,9 @@ import { ball, DWELLERS } from './larder-things.js'
 
 const { abs, sin, cos, min, max, hypot, floor, PI } = Math, bell = x => Math.exp(-x * x), frac = x => x - floor(x), span = q => q.s < 0.97 ? q.e / (1 - q.s) : 1
 /** A food's colour, tinted by the plant's flesh. */
-const tint = (F, h, k = 0.2) => F.T.blend(hex(h), F.T.flesh, k)
+export const tint = (F, h, k = 0.2) => F.T.blend(hex(h), F.T.flesh, k)
 /** Balls that do not touch, no nearer the skin than edge. */
-const pack = (F, rng, tries, size, edge, gap = 1.12, most = 40) => {
+export const pack = (F, rng, tries, size, edge, gap = 1.12, most = 40) => {
   const { shape } = F, R = shape.rMax, out = [], q = {}
   for (let i = 0; i < tries && out.length < most; i++) { const p = [rng.range(-R, R), rng.range(shape.yLo, shape.yHi), rng.range(-R, R)], r = size(i / tries); shape.lie(...p, q); if (q.s > 1 || q.e < r + edge || out.some(b => dist(b.p, p) < (b.r + r) * gap)) continue; out.push({ p, r }) }
   return out
