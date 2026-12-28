@@ -15,7 +15,7 @@ import { world as flora } from './material.js'
 /** How much a world may cost. mesh: weight of plants close by. near: how soon the light copies take over. reach: how far plants stand. cards:
  *  size of the far pictures. split: how soon the land gets finer. shadows: 0 none, 1 near plants, 2 and further ones. turf: how thick the grass is, 0 none. */
 export const WORLD_QUALITY = {
-  low: { mesh: 0.65, near: 0.6, reach: 0.6, cards: 0.7, views: 5, blend: 1, deep: false, plain: true, split: 0.75, levels: 6, shadows: 0, map: 0, turf: 0.4, drops: 1500, baked: 128, effects: 'low', most: 5, lenses: 2 },
+  low: { mesh: 0.65, near: 0.8, reach: 0.6, cards: 0.85, views: 5, blend: 1, deep: false, plain: true, split: 0.75, levels: 6, shadows: 0, map: 0, turf: 0.4, drops: 1500, baked: 128, effects: 'low', most: 5, lenses: 2 },
   medium: { mesh: 0.8, near: 0.8, reach: 0.8, cards: 1, views: 6, blend: 3, deep: false, plain: false, split: 1.05, levels: 6, shadows: 1, map: 1024, turf: 0.8, drops: 3000, baked: 256, effects: 'medium', most: 10, lenses: 4 },
   high: { mesh: 1.5, near: 1.1, reach: 1, cards: 1.7, views: 6, blend: 3, deep: true, plain: false, split: 1.6, levels: 6, shadows: 2, map: 2048, turf: 1.3, drops: 6000, baked: 512, effects: 'high', most: 18, lenses: 8 },
 }

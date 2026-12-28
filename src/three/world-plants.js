@@ -14,7 +14,7 @@ import { LAYERS, ROW } from '../world/index.js'
 import { smooth } from '../core/math.js'
 
 // Triangles of the near and middle mesh of a tree, understorey, herb and stone; and metres each layer is drawn to, all times the quality's own numbers.
-const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1100, 420, 170, 420], FAR = [620, 130, 46, 260], TILE = [96, 64, 64, 64]
+const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1100, 420, 170, 420], FAR = [620, 130, 46, 260], TILE = [96, 80, 80, 64]
 /** Room for copies: near, middle, card. */
 const ROOM = [[80, 600, 5200], [140, 800, 2600], [420, 900, 2400], [70, 300, 1400]]
 const SQUARE = 32
@@ -54,7 +54,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function add(s, { raw, near, middle, full: great }, live = false) {
     const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], real = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height)
     // It stands in the plan by the height it was cast with, whatever its genes made of it.
-    const k = { s, data: near, fix: Math.min(2, Math.max(0.5, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 1.6 ? 0.2 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, 4), lists: [[], [], [], []] }
+    const k = { s, data: near, fix: Math.min(2, Math.max(0.5, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, 4), lists: [[], [], [], []] }
     if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); k.card = crowd(pic.geometry, impostorMaterial(pic, copy), own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
     k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
