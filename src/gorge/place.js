@@ -15,9 +15,9 @@ export const HABITS = {
   bough: { ny: [-0.6, 0.9], y: [6.2, 14], n: 230, gap: 0.8, size: [0.9, 2.1], damp: 0, lean: 0.35 },
   sprig: { ny: [0.15, 1], y: [0.15, 9], n: 900, gap: 0.2, size: [0.5, 1.3], damp: 0.8, lean: 0.4 },
   reed: { ny: [0.35, 1], y: [0.02, 0.8], n: 170, gap: 0.3, size: [0.5, 1.2], damp: 0, lean: 1 },
-  bell: { ny: [0.05, 1], y: [0.3, 7], n: 120, gap: 0.8, size: [0.6, 1.2], damp: 0.5, lean: 0.8 },
-  bracket: { ny: [-0.4, 0.35], y: [0.5, 9], n: 170, gap: 0.45, size: [0.6, 1.5], damp: 0.6, lean: 0, wall: true },
-  lantern: { ny: [-1, -0.2], y: [2.4, 11], n: 95, gap: 0.8, size: [0.8, 1.9], damp: 0, lean: 1 },
+  bell: { ny: [0.05, 1], y: [0.3, 7], n: 75, gap: 1, size: [0.4, 1.25], damp: 0.5, lean: 0.8 },
+  bracket: { ny: [-0.4, 0.35], y: [0.5, 9], n: 95, gap: 0.5, size: [0.5, 1.4], damp: 0.6, lean: 0, wall: true },
+  lantern: { ny: [-1, -0.2], y: [2.4, 11], n: 70, gap: 0.8, size: [0.8, 1.9], damp: 0, lean: 1 },
 }
 /** surfaceSites(mesh, rng, n) -> [{ p, n }]: points spread over a mesh by area. weight(p, n) 0..1 thins them. */
 export function surfaceSites(m, rng, n, weight = null) {
@@ -31,11 +31,13 @@ export function matrixOf(p, up, out, s, stretch = 1) { const y = norm(up); let z
 /** plantGorge(plan, rock, fillers, { quality }) -> [{ kind, mesh, matrices (16 each), tints (3 each), count }]. Same plan, same places. */
 export function plantGorge(plan, rock, fillers, { quality = 1, habits = HABITS } = {}) {
   const sets = [], taken = new Map(), mark = (k, p, gap) => { const q = p.map(v => Math.floor(v / gap)); for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = taken.get(`${k}${q[0] + x},${q[1] + y},${q[2] + z}`); if (l && l.some(o => Math.hypot(o[0] - p[0], o[1] - p[1], o[2] - p[2]) < gap)) return false } const key = `${k}${q}`; taken.get(key)?.push(p) ?? taken.set(key, [p]); return true }
+  // Nothing hangs in the line from where you stand to the falls.
+  const V = plan.medium === 'air' ? [plan.axis(1.6) - plan.near * plan.W * 0.16, 1.75, 1.6] : null, inSight = p => { if (!V || p[2] > -2) return false; const t = (p[2] - 1.6) / (-plan.long + 0.6), x = V[0] + (plan.fallX - V[0]) * t; return Math.abs(p[0] - x) < 0.55 + 1.1 * t && p[1] > 1 && p[1] < 9 }
   // Near the path everything is dense; far down the gorge a third of it is enough.
   const close = p => 0.3 + 0.7 * smooth(-22, -5, p[2])
   for (const [kind, meshes] of Object.entries(fillers)) {
     const h = habits[kind]; if (!h) continue; const r = plan.rng('place:' + kind), want = Math.round(h.n * quality * plan.long / 30), s0 = kind.length * 7.3 + kind.charCodeAt(0), lists = meshes.map(() => ({ matrices: [], tints: [] })); let got = 0
-    const fits = (p, n) => { if (p[1] < h.y[0] || p[1] > h.y[1] || n[1] < h.ny[0] || n[1] > h.ny[1] || p[2] > 2.2) return 0; const good = noise(p[0] * 0.42 + s0, p[1] * 0.42, p[2] * 0.42) + 0.5 * noise(p[0] * 1.3, p[1] * 1.3 + s0, p[2] * 1.3); return close(p) * smooth(-0.35, 0.45, good + (h.damp ? 0.1 : 0.2)) }
+    const fits = (p, n) => { if (p[1] < h.y[0] || p[1] > h.y[1] || n[1] < h.ny[0] || n[1] > h.ny[1] || p[2] > 2.2 || (h.keep !== 0 && inSight(p))) return 0; const good = noise(p[0] * 0.42 + s0, p[1] * 0.42, p[2] * 0.42) + 0.5 * noise(p[0] * 1.3, p[1] * 1.3 + s0, p[2] * 1.3); return close(p) * smooth(-0.35, 0.45, good + (h.damp ? 0.1 : 0.2)) }
     for (const { p, n } of surfaceSites(rock, r, want * 5, fits)) {
       if (got >= want) break; const s = h.size[0] + (h.size[1] - h.size[0]) * r.next() ** 1.5; if (!mark(kind, p, h.gap * (0.6 + 0.4 * s))) continue
       const l = lists[got % lists.length], hang = meshes[0].hangs, a = r.range(0, 6.283), foot = p.map((v, i) => v - n[i] * 0.025); let up, out

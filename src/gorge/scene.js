@@ -6,8 +6,8 @@ import '../families/index.js'
 
 /** Where the visitor is at s 0..1 of the way: { eye, at, fov, fog, shafts, exposure }. aspect: width over height, a phone looks a little wider. */
 export function viewAt(plan, s = 0, aspect = 1.6) {
-  const z = mix(1.6, -plan.long + 7, s), off = -plan.near * plan.W * 0.16 * (1 - s), eye = [plan.axis(z) + off, 1.75 + 0.5 * Math.sin(s * 9) * s + (plan.medium === 'water' ? 1.4 : 0), z], ahead = z - 11, at = [plan.axis(ahead) * 0.75 + eye[0] * 0.25, eye[1] + 0.95, ahead]
-  return { eye, at, fov: aspect < 1 ? 66 : 50, fog: plan.medium === 'water' ? 0.03 : 0.03, shafts: plan.medium === 'water' ? 0.5 : 0.62, exposure: 0.95 }
+  const z = mix(1.6, -plan.long + 7, s), off = -plan.near * plan.W * 0.16 * (1 - s), eye = [plan.axis(z) + off, 1.75 + 0.5 * Math.sin(s * 9) * s + (plan.medium === 'water' ? 1.4 : 0), z], ahead = z - 11, at = [plan.axis(ahead) * (0.55 + 0.3 * s) + plan.fallX * 0.45 * (1 - s) * (plan.medium === 'water' ? 0 : 1) + eye[0] * (plan.medium === 'water' ? 0.45 : 0) * (1 - s), eye[1] + 0.8, ahead]
+  return { eye, at, fov: aspect < 1 ? 64 : 47, fog: plan.medium === 'water' ? 0.03 : 0.025, shafts: plan.medium === 'water' ? 0.5 : 0.62, exposure: 0.95 }
 }
 /** Library plants that suit a gorge, by the place they take. Each look and seed picks its own few. */
 export const BIG = {

@@ -16,7 +16,7 @@ const cell1 = (i, s) => { let h = Math.imul(i, 374761393) + Math.imul(s, 6682652
  * [lightness, chroma, hue] in OKLCH, so one turn of the wheel makes another world of it. water: a reef's look; the rest are gorges.
  */
 export const LOOKS = {
-  coralmoss: { name: 'Coral moss', rock: [0.36, 0.045, 330], rock2: [0.52, 0.055, 40], moss: [0.62, 0.17, 38], moss2: [0.4, 0.14, 8], leaf: [0.46, 0.1, 190], leaf2: [0.5, 0.15, 285], haze: [0.86, 0.09, 78], sky: [0.6, 0.09, 200], star: [0.93, 0.08, 75], glow: [0.86, 0.15, 190], glow2: [0.72, 0.22, 340], liquid: 'water', liquidHue: 192 },
+  coralmoss: { name: 'Coral moss', rock: [0.32, 0.045, 300], rock2: [0.5, 0.05, 250], moss: [0.66, 0.145, 40], moss2: [0.36, 0.115, 5], leaf: [0.5, 0.1, 185], leaf2: [0.52, 0.16, 290], haze: [0.87, 0.075, 72], sky: [0.6, 0.1, 215], star: [0.93, 0.08, 75], glow: [0.86, 0.15, 190], glow2: [0.72, 0.22, 340], liquid: 'water', liquidHue: 192 },
   gildmoss: { name: 'Gilt moss', rock: [0.33, 0.04, 285], rock2: [0.46, 0.05, 250], moss: [0.72, 0.15, 95], moss2: [0.42, 0.1, 130], leaf: [0.44, 0.14, 330], leaf2: [0.5, 0.12, 20], haze: [0.8, 0.08, 330], sky: [0.5, 0.1, 295], star: [0.9, 0.08, 20], glow: [0.86, 0.17, 150], glow2: [0.76, 0.18, 60], liquid: 'latex', liquidHue: 300 },
   frostfur: { name: 'Frost fur', rock: [0.34, 0.035, 250], rock2: [0.5, 0.03, 220], moss: [0.78, 0.09, 205], moss2: [0.46, 0.11, 255], leaf: [0.42, 0.12, 300], leaf2: [0.62, 0.16, 350], haze: [0.86, 0.05, 235], sky: [0.52, 0.09, 260], star: [0.95, 0.03, 240], glow: [0.84, 0.16, 325], glow2: [0.86, 0.13, 200], liquid: 'metal', liquidHue: 240 },
   embervein: { name: 'Ember vein', rock: [0.24, 0.03, 20], rock2: [0.34, 0.05, 30], moss: [0.55, 0.12, 165], moss2: [0.34, 0.09, 185], leaf: [0.5, 0.17, 25], leaf2: [0.4, 0.13, 340], haze: [0.7, 0.13, 45], sky: [0.42, 0.11, 25], star: [0.86, 0.13, 45], glow: [0.8, 0.18, 55], glow2: [0.82, 0.15, 170], liquid: 'lava', liquidHue: 42 },
@@ -37,13 +37,13 @@ export const looksOf = medium => Object.keys(LOOKS).filter(k => !!LOOKS[k].water
  */
 export function gorgePlan({ seed = 1, medium = 'air', look, liquid, wide = null, tall = null, long = null, turn = null } = {}) {
   const wetPlace = medium === 'water', r = new Rng(`${wetPlace ? 'reef' : 'gorge'}:${seed}`), id = look && LOOKS[look] ? look : r.pick(looksOf(medium)), L = LOOKS[id], spin = turn ?? r.range(-14, 14), s = r.int(1, 9999), f = (k, dL = 0) => oklch(clamp(L[k][0] + dL), L[k][1], L[k][2] + spin)
-  const W = wide ?? r.range(2.9, 3.9), H = tall ?? r.range(12, 16), D = long ?? r.range(27, 34), sway = r.range(1.6, 2.6) * r.sign(), wave = r.range(0.13, 0.17), ph = r.range(0, 6.28), fallY = r.range(5.2, 7), fluid = LIQUIDS[liquid] ? liquid : L.liquid
-  const axis = z => sway * (sin(z * wave + ph) - sin(ph)) * smooth(2, -8, z) + 0.35 * sin(z * 0.41 + ph)
+  const W = wide ?? r.range(2.9, 3.9), H = tall ?? r.range(12, 16), D = long ?? r.range(23, 29), sway0 = r.range(1.6, 2.6) * r.sign(), wave = r.range(0.13, 0.17), ph = r.range(0, 6.28), fallY = r.range(5.2, 7), fluid = LIQUIDS[liquid] ? liquid : L.liquid
+  let sway = sway0, endX = 0, clear = null; const axis = z => sway * (sin(z * wave + ph) - sin(ph)) * smooth(2, -8, z) + 0.35 * sin(z * 0.41 + ph)
   // Beds: level layers, each standing out or worn back by its own amount, thick ones and thin ones.
   const beds = []; for (let y = -3, i = 0; y < H + 6; i++) { const t = 0.55 + 1.5 * cell1(i, s) ** 1.6; beds.push({ y, t, i }); y += t }
   const bedAt = y => { let a = 0, b = beds.length - 1; while (a < b) { const m = a + b + 1 >> 1; if (beds[m].y <= y) a = m; else b = m - 1 } return beds[a] }
   const bend = (x, z) => 0.32 * noise(x * 0.21 + s, 3.1, z * 0.21) + 0.018 * z // folds carry whole groups of layers up and down
-  const arches = Array.from({ length: r.int(1, 2) }, (_, i) => { const z = -D * (i ? r.range(0.68, 0.76) : r.range(0.36, 0.5)); return { z, y: r.range(5.6, 7.6) + i * 1.5, r: r.range(0.62, 1.05), sag: r.range(0.8, 1.7), skew: r.range(-2.5, 2.5) } })
+  const arches = Array.from({ length: r.int(1, 2) }, (_, i) => { const z = -D * (i ? r.range(0.72, 0.8) : r.range(0.4, 0.55)); return { z, y: r.range(7.2, 8.8) + i * 1.6, r: r.range(0.62, 1.05), sag: r.range(0.8, 1.7), skew: r.range(-2.5, 2.5) } })
   const near = r.sign(), stones = []; for (let i = 0; i < 46; i++) { const z = 2.5 - (D + 1) * (i + r.next()) / 46, side = r.sign(), R = r.range(0.25, 0.95) * (r.chance(0.22) ? 1.5 : 1), off = W * r.range(0.62, 1.05); stones.push({ x: axis(z) + side * off, y: r.range(-0.35, 0.18) + (off > W * 0.85 ? 0.35 : 0), z, r: R, q: [r.range(0.8, 1.25), r.range(0.6, 0.95), r.range(0.8, 1.25)] }) }
   // The mossy blocks by the visitor's feet, that frame the view.
   stones.push({ x: axis(-2.6) - near * W * 0.72, y: 0.15, z: -2.7, r: 1.25, q: [1.15, 0.85, 1.05] }, { x: axis(-0.8) - near * W * 0.86, y: 0.5, z: -0.7, r: 1.3, q: [1.1, 0.9, 1.1] })
@@ -63,15 +63,17 @@ export function gorgePlan({ seed = 1, medium = 'air', look, liquid, wide = null,
     return d * 0.72
   }
   const rough = (x, y, z) => 0.3 * noise(x * 0.62 + s, y * 0.62, z * 0.62) + 0.13 * noise(x * 1.7, y * 1.7 + s, z * 1.7) + 0.05 * noise(x * 4.3, y * 4.3, z * 4.3 + s)
-  const endX = axis(-D)
   /** Distance to stone and ground: positive in the open. fine false leaves out the roughness, for light and for finding places. */
   const sd = (x, y, z, fine = true) => {
     let d = wall(x, y, z)
     if (!wetPlace && z < -D + 5) { const u = x - endX, head = z + D + 0.8 * noise(x * 0.5, y * 0.4, s) - 0.5 * smooth(0, fallY, y) + max(0, y - fallY - 0.25 * abs(u) - 0.35) * 2.2 - 0.25 * max(0, abs(u) - 1.4); d = smin(d, head, 0.5) } // the head of the gorge, with a lip where the river falls in and a bright gap above it
     for (const a of arches) { if (abs(z - a.z) > 6) continue; const u = x - axis(a.z), zz = z - a.z - a.skew * u / (W * 2.4), y0 = a.y - a.sag * (u / (W * 1.35)) ** 2, thick = a.r * (1 + 0.45 * smooth(W * 0.5, W * 1.5, abs(u))); d = smin(d, hypot((y - y0) * 1.15, zz * 0.85) - thick - 0.12 * noise(x * 1.4, y * 1.4, s), 0.8) }
     if (y < 3.5) for (const q of stones) { const dz = (z - q.z) / q.q[2], R = q.r + 1.2; if (abs(dz) > R) continue; const dx = (x - q.x) / q.q[0], dy = (y - q.y) / q.q[1]; if (dx * dx + dy * dy + dz * dz < R * R) d = smin(d, (hypot(dx, dy, dz) - q.r) * 0.75, 0.22) }
+    if (clear) { const t = clamp((z - clear[2]) / clear[5]), X = clear[0] + clear[3] * t, Y = clear[1] + clear[4] * t; d = -smin(-d, hypot(x - X, max(0, abs(y - Y) - 0.5)) - 1.25, 0.9) } // from where you stand, the falls can always be seen
     d = smin(d, (y - bed(x, z)) * 0.8, 0.35); return fine ? d + rough(x, y, z) * smooth(-1.1, 0.3, y) * 0.8 : d
   }
+  // Straighten the river until the falls are in sight, then open what still stands in the way.
+  if (!wetPlace) { const seen = () => { endX = axis(-D); const e = [axis(1.6) - near * W * 0.16, 1.75, 1.6], q = [endX, fallY * 0.5, -D + 2.2]; let n = 0; for (let i = 1; i < 40; i++) { const t = i / 41; if (sd(e[0] + (q[0] - e[0]) * t, e[1] + (q[1] - e[1]) * t, e[2] + (q[2] - e[2]) * t, false) < 0.5) n++ } return n }; for (let i = 0; i < 7 && seen() > 6; i++) sway *= 0.78; seen(); const e = [axis(1.6) - near * W * 0.16, 1.75, 1.6]; clear = [...e, endX - e[0], fallY * 0.5 - e[1], -D + 2.2 - e[2]] }
   const normal = (x, y, z, e = 0.09) => { const a = sd(x + e, y, z) - sd(x - e, y, z), b = sd(x, y + e, z) - sd(x, y - e, z), c = sd(x, y, z + e) - sd(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l] }
   const fl = LIQUIDS[fluid], [l0, l1] = fl.colour.L, C = fl.colour.C, lh = L.liquidHue + spin
   const colours = { rock: f('rock'), rock2: f('rock2'), moss: f('moss'), moss2: f('moss2'), leaf: f('leaf'), leaf2: f('leaf2'), haze: f('haze'), sky: f('sky'), star: f('star'), glow: f('glow'), glow2: f('glow2'), sand: blend(f('rock2', 0.16), f('haze'), 0.35), liquid: oklch(mix(l0, l1, 0.55) * (fl.clarity > 0.6 ? 0.8 : 1), max(C[1], fl.clarity > 0.6 ? 0.1 : 0), lh), deep: oklch(mix(l0, l1, 0.2) * (fl.metal ? 0.7 : 0.36), max(C[1], 0.07), lh + 12), foam: tune(oklch(0.96, 0.03, lh)) }

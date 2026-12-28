@@ -12,7 +12,7 @@ export const lobes = (x, y, z) => { const [a, b] = cells(x, y, z); return sqrt(m
 /** Where moss likes to be, 0..1: out of the wash of the river, facing up or damp, and in patches. */
 export function mossAt(plan, x, y, z, ny) {
   const wet = plan.medium === 'water', damp = noise(x * 0.5 + plan.seed % 97, y * 0.32, z * 0.5) * 0.6 + noise(x * 1.6, y * 1.2, z * 1.6) * 0.34, low = wet ? 0.6 : smooth(9.5, 2.2, y)
-  return smooth(0.02, 0.42, 0.13 + 0.4 * ny + damp + 0.26 * low) * (wet ? 1 : smooth(0.02, 0.3, y)) * smooth(-0.72, -0.15, ny)
+  return smooth(0.1, 0.46, 0.06 + 0.42 * ny + damp + 0.22 * low) * (wet ? 1 : smooth(0.02, 0.3, y)) * smooth(-0.72, -0.15, ny)
 }
 const store = () => ({ pos: [], nor: [], index: [], n: 0, v(x, y, z, a, b, c) { this.pos.push(x, y, z); this.nor.push(a, b, c); return this.n++ }, quad(a, b, c, d) { this.index.push(a, b, c, a, c, d) } })
 
@@ -21,7 +21,7 @@ export function growRock(plan, { cell = 0.2 } = {}) {
   const m = store(), { sd, lo, hi, colours: c } = plan, under = plan.medium === 'water', F = (x, y, z) => {
     const d = sd(x, y, z); if (d < -0.45 || d > 0.45) return d
     // Cushions stand on the rock: thick on crowns and shelves, thin on faces, a skirt over the lips.
-    const n = noise(x * 0.45 + 9, y * 0.3, z * 0.45), want = smooth(-0.25, 0.35, 0.05 + 0.5 * n + 0.35 * (under ? 0.7 : smooth(7, 1.5, y))) * (under ? 1 : smooth(0.05, 0.4, y)); if (want < 0.02) return d
+    const n = noise(x * 0.5 + plan.seed % 97, y * 0.32, z * 0.5), want = smooth(-0.05, 0.4, -0.06 + 0.5 * n + 0.35 * (under ? 0.7 : smooth(7, 1.5, y))) * (under ? 1 : smooth(0.05, 0.4, y)); if (want < 0.02) return d
     const up = clamp((sd(x, y + 0.22, z, false) - sd(x, y - 0.22, z, false)) / 0.4, -1, 1), w = want * smooth(-0.75, 0.35, up); return w < 0.02 ? d : d - w * (0.05 + 0.2 * lobes(x * 1.75 + 0.3 * n, y * 1.9, z * 1.75) + 0.07 * lobes(x * 4.6, y * 4.9, z * 4.6 + n))
   }
   implicit(m, { cell, min: lo, max: hi, limit: 4e7, near: (x, y, z, R) => abs(sd(x, y, z, false)) > R * 1.15 + 0.75 ? null : F })
