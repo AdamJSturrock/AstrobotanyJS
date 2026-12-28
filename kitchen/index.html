@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>The alien kitchen</title>
+<meta name="description" content="Dishes cooked from what alien plants give. Every one is new, and some of them bow.">
+<meta name="theme-color" content="#0b1a1e">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/kitchen.html
+     Turn the dish with a finger, pinch to come closer, tap any part to see what it is and which plant gave it.
+     ?seed=12&form=noodles opens one dish, &make plays how it was made, &webgl draws with WebGL2, &few for a weak phone. -->
+<style>
+  :root { --ink: #fbf1e6; --dim: #d2c6bc; --line: #ffffff2e; --lit: #ffcf7a; --card: #14181cd9 } * { box-sizing: border-box; -webkit-tap-highlight-color: transparent } [hidden] { display: none !important } html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1216; color: var(--ink); font: 16px/1.4 ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; overscroll-behavior: none; user-select: none; -webkit-user-select: none } canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; transition: opacity 0.4s } canvas.wait { opacity: 0.35 }
+  header { position: fixed; left: 20px; right: 20px; top: max(18px, env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 1px 14px #000b } h1 { margin: 0; font-size: 26px; line-height: 1.14; font-weight: 700; max-width: 560px; text-wrap: balance } #say { margin: 6px 0 0; max-width: 400px; color: var(--dim); font-size: 15px }
+  button { min-height: 48px; min-width: 48px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0 18px } button:active { transform: scale(0.96) } button:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px } button.main { background: var(--lit); color: #23140a; border-color: transparent } button[aria-pressed=true] { background: var(--ink); color: #14181c }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 30px 0 max(14px, env(safe-area-inset-bottom)); background: linear-gradient(#0b121600, #0b1216cc 60%); display: grid; gap: 10px } #forms { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none } #forms::-webkit-scrollbar { display: none } #forms button { flex: none } #do { display: flex; gap: 8px; padding: 0 16px; max-width: 560px; width: 100%; margin: 0 auto } #do button { flex: 1; white-space: nowrap; padding: 0 10px }
+  #card { position: fixed; left: 50%; translate: -50% 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 128px); width: min(420px, calc(100vw - 32px)); padding: 14px 18px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); backdrop-filter: blur(14px) } #card b { font-size: 19px } #card p { margin: 2px 0 0; color: var(--dim) } #card .row { display: flex; gap: 8px; margin-top: 12px } #card .row > * { flex: 1 }
+  .plain header, .plain footer, .plain #card { display: none }
+</style>
+</head>
+<body>
+<header><h1 id="name">The kitchen is lighting its fires</h1><p id="say" role="status"></p></header>
+<section id="card" hidden aria-live="polite"></section>
+<footer><div id="forms" role="group" aria-label="What to cook"></div><div id="do"><button id="make">Watch it made</button><button id="next" class="main">Cook another</button></div></footer>
+<script type="module" src="kitchen.js"></script>
+</body>
+</html>
