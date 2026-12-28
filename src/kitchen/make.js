@@ -1,7 +1,7 @@
 // The cook's hands: puts bits down so that they rest, pours sauces that find the hollows, and makes by hand what no plant gives ready
 // made: plates, rice, noodles, wrappers, spun sugar, steam. Written with the kit of the spice families. Everything goes into one mesh.
 import { abs, add, aim, bell, blend, clamp, cord, cos, cross, curve, exp, fbm, flat, floor, frame, GOLDEN, lathe, leaf, len, mad, max, min, mix, mul, noise, norm, nub, PI, ROLE, round, sheet, sin, smooth, splay, sub, surface, TAU, tune, UP, W, wisp } from '../parts/spice-kit.js'
-import { bitOf, boundsOf, cut, fillet, hues, S } from './bits.js'
+import { bitOf, boundsOf, coarse, cut, fillet, hues, S } from './bits.js'
 import { toned } from './scheme.js'
 import { growVessel, resolveVessel, vesselFacts } from './vessels.js'
 import { hex, toHex } from '../core/color.js'
@@ -11,7 +11,7 @@ export const FACE = norm([sin(0.5), 0.75, cos(0.5)]) // where a guest sits: pict
 export class Hands {
   constructor(ctx, m, recipe) { this.ctx = ctx; this.m = m; this.r = ctx.rng; this.recipe = recipe; this.tray = new Tray(); this.parts = []; this.fine = ctx.detail; m.head(false) }
   /** A cut of what lies in a slot, its hues led to the part it plays in the dish. */
-  cut(slot, how, o) { const b = cut(this.items[slot], how, this.fine < 0.5 ? { ...o, detail: (o.detail ?? 0.16) * (0.3 + this.fine) } : o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
+  cut(slot, how, o) { const phone = this.fine < 0.5, q = cut(this.items[slot], how, phone ? { ...o, detail: (o.detail ?? 0.16) * (0.4 + this.fine) } : o), many = (q.solid.length + q.thin.length + q.glass.length) / 3, b = phone && many > 3000 ? coarse(q, (o.size ?? 0.03) > 0.055 ? 52 : 34) : q, to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** A fillet of what lies in a slot, in the dish's colours. */
   fillet(slot, o) { const b = fillet(this.items[slot], o), to = this.tones[slot]; return to ? toned(b, to[0], to[1]) : b }
   /** What f makes is one part of the dish: { id, name, item, step }. */
