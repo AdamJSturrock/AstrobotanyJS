@@ -96,10 +96,10 @@ export const BIG = {
 }
 /** What grows in the reef below a gorge, by the part it plays: hero (one at each stop of the flight, whole and alive), group (gardens round them), far (great shapes against open water), low (single ones on the sand), hang. Chosen for shapes one can read from far. */
 BIG.deep = {
-  hero: ['surgespire', 'flutedanemone', 'abyciliacrown', 'sfcovetree', 'bivalveflora', 'medusatree', 'mazevault', 'sfbulbbush', 'kinxtoroidloop'],
+  hero: ['surgespire', 'flutedanemone', 'abyciliacrown', 'sfcovetree', 'lipclam', 'medusatree', 'mazevault', 'tipcone', 'kinxtoroidloop'],
   group: ['tubesponge', 'organpipe', 'staghorn', 'coralbloom', 'gyroidsponge', 'dtarchaeocyath', 'filamentcup', 'bmcoralline', 'bmbladderwort', 'needlefan', 'driftcoral', 'netwood', 'spongepump', 'veilcorals', 'bmsargassum', 'dtcharnia'],
-  far: ['seafan', 'capillaryfan', 'softree', 'lacecrown', 'shelfreef', 'bowlcoral', 'dtconophyton', 'frilledcolumn', 'rufflekelp', 'sugarkelp'],
-  low: ['braindome', 'hexacoral', 'discanemone', 'braincoral', 'dtcrinoid', 'discpolyp', 'frothcoral'], hang: ['softree', 'bmbladderwort', 'synapsefan', 'needlefan', 'bmcoralline'],
+  far: ['seafan', 'arteryfan', 'softree', 'lacecrown', 'shelfreef', 'bowlcoral', 'dtconophyton', 'frilledcolumn', 'ripplestrap', 'sugarkelp'],
+  low: ['braindome', 'polypdome', 'discanemone', 'braincoral', 'dtcrinoid', 'discpolyp', 'frothcoral'], hang: ['softree', 'bmbladderwort', 'synapsefan', 'needlefan', 'bmcoralline'],
 }
 const DEEP = { hero: 4, group: 8, far: 4, low: 2, hang: 1 } // kinds of each
 /** Where each stands: ny which way the rock faces, y height, tall metres, n how many at quality 1 in a gorge 30 m long, gap between them, kinds how many kinds at the least (more on the better levels), up how far it stands up from the rock's own direction, far how deep into the gorge, tris share of the triangles. */

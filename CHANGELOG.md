@@ -8,7 +8,7 @@ The first release.
 
 ### What it has
 
-- **Pantry**: a picture of a thing from all 1,269 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
+- **Pantry**: a picture of a thing from all 1,367 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
 - **Dive under the river**: below the gorge lies a reef of the same seed and colours. Tap Dive, or fly through the surface at a pool, and come up again where you like.
 - **Fly through the gorge and the reef**: a flight that finds its own way under the arches; touch to take over and fly where you like, or walk. Try `/gorge/`.
@@ -33,7 +33,7 @@ The first release.
 - **One pantry**: every fruit, vegetable, seed, egg, herb and spice is an item that knows its plant, more than 3,000 of them. `itemsOf`, `plantOf`, `itemsWhere`, `randomItem`, `growItem`.
 - **Pith & Fury**: guests from any plant turn up in every run.
 - **Fine surfaces**: 24 skins with relief and inner light for any plant, off unless asked for. In the Studio under Look, Surface.
-- **72 new plants, and 64 old ones back as they were**: new drawings that had taken the place of older plants are families of their own now. Nothing is replaced any more. A saved plant keeps its look.
+- **170 new plants, and 162 old ones back as they were**: new drawings that had taken the place of older plants are families of their own now. Nothing is replaced any more. A saved plant keeps its look and its cut; its voice and small traits may differ.
 - **Second editions**: the 147 plainest plants drawn again. These 147 names now grow a different plant from the same seed; `edition: 1` grows the old one.
 - **Stones in many shapes**: each of the 37 kinds has seven or eight habits, 15 crystal materials and 28 mineral palettes. Seeds other than 101 now grow a different stone.
 - **Tests in half the time**: the same suite on more machines at once.
