@@ -16,6 +16,7 @@ The first release.
 - **The slow knife cuts real things**: anything of the pantry lies on the board in its own shape and is cut with its own inside. 21 foods and 11 other feels; honey strings, sherbet breaks, crystals ring. Try `/cut/`.
 - **A gorge and a reef that phones can carry**: detail follows distance, moss is laid in handfuls, and what the rock hides is not drawn. The page fetches only the plants it needs.
 - **Plants that stood still now move**: 143 families have a movement of their own in calm air: a swallow climbs a vine, a glass coil winds and lets go, rings lift one after another. Shading follows the movement, and far copies move too.
+- **Sharper worlds**: on a phone that keeps up, the picture climbs to the full pixels of the screen; stones, shores and far trees are drawn as they should be.
 - **A governor for frame rate**: `createGovernor` watches real frame times and steps the picture down, and carefully up again. The worlds, the gorge and the reef use it; add `?stats` to see it work.
 - **Ground underfoot in the worlds**: up to five real ground textures near you, blended by slope and damp, plants and stones in clusters, and shade where things meet the ground.
 - **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.
