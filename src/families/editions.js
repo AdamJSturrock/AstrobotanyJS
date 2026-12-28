@@ -24,7 +24,7 @@ export function editionOf(family, edition = EDITION.now) {
   const f = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(family), ...Object.getOwnPropertyDescriptors({ ...over, edition: 2, first: family }) }); made.set(over, f); return f
 }
 /** What a plant of its own never takes from the one it was drawn on. */
-const OWN = new Set(['earth', 'bears', 'pantry', 'releases', 'poster'])
+export const OWN = new Set(['earth', 'bears', 'pantry', 'releases', 'poster'])
 /**
  * A new drawing as a family of its own. It was first drawn on `from`, so its seeds are dealt as they were there (`was`) and the same seed keeps its colours
  * and its height; name, nouns, habitat, tags, echo, about, genes and build are its own. draft: 3 for a third drawing: what edition: 2 of the old id
