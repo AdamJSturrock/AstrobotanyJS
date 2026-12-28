@@ -13,7 +13,8 @@
 //                         pulse   out along the skin, in plant heights; for bodies of one smooth skin (a hard edge would open)
 //          which way      up      waves from foot to top (below 0: down), out: from the axis outwards, round: about the axis (whole numbers)
 //          when           rate    rounds a second, sharp: 0 a sine .. 1 a short beat and a long rest
-//   hold (of the family): how high above the ground it is quite free, in plant heights; 0 for one that touches nothing
+//   hold (of the family): how high above the ground it is quite free, in plant heights; 0 for one that touches nothing.
+//   Below 0: what it grows on stays still, and only what stands out from it moves, from that far off the axis
 
 import { LIVE } from './moves-live.js'
 
@@ -37,7 +38,7 @@ const ease = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return 
  * so a plant at rest is exactly at rest. out: an array to put it in.
  */
 export function stir(p, n, c0, q, H, t, out = [0, 0, 0]) {
-  out[0] = out[1] = out[2] = 0; const x = p[0] / H, y = p[1] / H, z = p[2] / H, w = (q.hold > 0 ? ease(0, q.hold, y) : 1) * ease(0, 2, t) * H; if (!(w > 0)) return out
+  out[0] = out[1] = out[2] = 0; const x = p[0] / H, y = p[1] / H, z = p[2] / H, w = (q.hold > 0 ? ease(0, q.hold, y) : q.hold < 0 ? ease(-q.hold, -q.hold * 1.6, hypot(x, z)) * ease(0, 0.25, y) : 1) * ease(0, 2, t) * H; if (!(w > 0)) return out
   const r = hypot(x, z), h = min(1.3, max(0, y)), tall = h * sqrt(h), a = atan2(z, x + 1e-6), mid = min(1, r * 5)
   const ox = c0 ? p[0] - c0[0] : 0, oy = c0 ? p[1] - c0[1] : 0, oz = c0 ? p[2] - c0[2] : 0, thick = c0 ? min(1, 0.04 * H / max(1e-6, hypot(ox, oy, oz))) / H : 0 // a fat trunk swells no further than a limb
   for (const A of q.A) { const [swell, lift, lean, twist, up, away, round, rate, pulse, sharp, girth, start] = A; if (!rate) continue

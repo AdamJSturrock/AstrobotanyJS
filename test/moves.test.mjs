@@ -13,7 +13,7 @@ const far = (P, m, i) => Math.hypot(P[i * 3] - m.position[i * 3], P[i * 3 + 1] -
 test('each belongs to a family, in numbers the law knows, and no two are the same', () => {
   const seen = new Set()
   for (const id of ids) {
-    assert.ok(FAMILIES.has(id), id); const [hold, ...layers] = MOVES[id]; assert.ok(hold >= 0 && hold < 1 && layers.length >= 1 && layers.length <= 2, id)
+    assert.ok(FAMILIES.has(id), id); const [hold, ...layers] = MOVES[id]; assert.ok(hold > -1 && hold < 1 && layers.length >= 1 && layers.length <= 2, id)
     for (const l of layers) { for (const [k, v] of Object.entries(l)) assert.ok(KEYS.has(k) && Number.isFinite(v), `${id} ${k}`); assert.ok(l.rate > 0 && Number.isInteger(l.round ?? 0), id) }
     const k = JSON.stringify(MOVES[id]); assert.ok(!seen.has(k), id); seen.add(k)
   }
@@ -48,8 +48,10 @@ test('nothing slides apart that did not before', () => {
 
 test('a black hole goes along with the plant that holds it', () => {
   for (const id of ['singularityvine', 'coswormhole']) {
-    const m = young(id), holes = poseLenses(m, { time: 0 }), P = pose(m, { time: 5 }), now = poseLenses(m, { time: 5 })
-    holes.forEach((h, k) => { const ring = []; for (let i = 0; i < m.count; i++) ring.push([Math.hypot(...[0, 1, 2].map(c => m.position[i * 3 + c] - h.p[c])), i]); const near = ring.sort((a, b) => a[0] - b[0]).slice(0, 60), mean = A => [0, 1, 2].map(c => near.reduce((s, [, i]) => s + A[i * 3 + c], 0) / 60), u = mean(m.position), v = mean(P)
-      assert.ok(Math.hypot(...[0, 1, 2].map(c => v[c] - u[c] - now[k].p[c] + h.p[c])) / m.height < 0.004, `${id} hole ${k}`) })
+    const m = young(id), rest = poseLenses(m, { time: 0 }), near = rest.map(h => { const ring = []; for (let i = 0; i < m.count; i++) ring.push([Math.hypot(...[0, 1, 2].map(c => m.position[i * 3 + c] - h.p[c])), i]); return ring.sort((a, b) => a[0] - b[0]).slice(0, 60).map(r => r[1]) })
+    // How far each hole has gone from the middle of the ring round it, with the movement and without.
+    const off = x => { const P = pose(x, { time: 5 }); return poseLenses(x, { time: 5 }).map((h, k) => [0, 1, 2].map(c => near[k].reduce((s, i) => s + P[i * 3 + c], 0) / 60 - h.p[c])) }, a = off(m), b = off(bare(m))
+    a.forEach((v, k) => assert.ok(Math.hypot(...v.map((x, c) => x - b[k][c])) / m.height < 0.002, `${id} hole ${k}: ${Math.hypot(...v.map((x, c) => x - b[k][c])) / m.height}`))
+    assert.ok(Math.max(...poseLenses(m, { time: 5 }).map((h, k) => Math.hypot(...h.p.map((x, c) => x - poseLenses(bare(m), { time: 5 })[k].p[c])))) / m.height > 0.004, `${id} holds still`)
   }
 })

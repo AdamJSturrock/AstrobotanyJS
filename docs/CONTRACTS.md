@@ -54,7 +54,7 @@ Breath, beat, throb and wave are for every plant. A kind that would stand still 
 intestinevine: [0.1, { girth: 0.32, up: 2.3, rate: 0.33, sharp: 0.45 }, { lean: 0.02, up: 1.2, rate: 0.12 }], // Peristalsis: a fat ring climbs it, and another follows.
 ```
 
-- First how high above the ground it is quite free (a share of its height; 0 for one that touches nothing), then one or two waves. `src/moves.js` lists the words: what a wave does (`swell`, `lift`, `lean`, `twist`, `girth`, `pulse`), which way it runs (`up`, `out`, `round`) and when (`rate`, `sharp`).
+- First how high above the ground it is quite free (a share of its height; 0 for one that touches nothing; below 0, what it grows on stays still and only what stands that far out from it moves), then one or two waves. `src/moves.js` lists the words: what a wave does (`swell`, `lift`, `lean`, `twist`, `girth`, `pulse`), which way it runs (`up`, `out`, `round`) and when (`rate`, `sharp`).
 - How far a point goes depends only on where it rests, and smoothly, so what touches stays together, and nothing is stored in the mesh. `pulse` follows the skin's normal and opens a hard edge: use `girth` on stems and `swell` on bodies.
 - At time 0 the plant is exactly at rest; the movement comes in over two seconds. `src/three/stir.js` repeats the law on the graphics card: change both together.
 - `node test/moves.test.mjs` checks that it can be seen, that it is not wild, and that nothing opens or slides apart.
