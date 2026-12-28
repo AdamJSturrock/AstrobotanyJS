@@ -1,9 +1,9 @@
 # Uses the pantry the way a thumb does, on a built or served site, and prints what happened.
-#   python3 tools/pantry-look.py <site address> <folder for pictures> [page] [studio] [ninja]      (no names: all three)
-# page: search, filters, a cut, a seed tapped, its plant. studio: Shape > Pantry. ninja: a guest grows, launches, is cut and scores.
+#   python3 tools/pantry-look.py <site address> <folder for pictures> [page] [dish] [studio] [ninja]      (no names: all four)
+# page: search, filters, a cut, a seed tapped, its plant. dish: a thing, a dish with it, what it is made of, back to a plant. studio: Shape > Pantry. ninja: a guest grows, launches, is cut and scores.
 import os, sys
 from playwright.sync_api import sync_playwright
-B, OUT, WANT = sys.argv[1].rstrip('/'), sys.argv[2], sys.argv[3:] or ['page', 'studio', 'ninja']; os.makedirs(OUT, exist_ok=True)
+B, OUT, WANT = sys.argv[1].rstrip('/'), sys.argv[2], sys.argv[3:] or ['page', 'dish', 'studio', 'ninja']; os.makedirs(OUT, exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'),args=['--no-sandbox','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); c=b.new_context(viewport={'width':360,'height':740},is_mobile=True,has_touch=True)
     def page(u):
@@ -35,6 +35,13 @@ with sync_playwright() as p:
       print('seed tapped:',got)
       J("pantryPage.showPlant()"); g.wait_for_function("!!pantryPage.plant",timeout=240000); print('plant drawn, link:',J("document.querySelector('#over a')?.getAttribute('href')"))
       g.screenshot(path=OUT+'/pantry-plant.png',timeout=120000); g.close()
+    if 'dish' in WANT:
+      g=page(B+'/pantry/?webgl#i=bloodmango/fruit/7'); g.wait_for_function('window.ready',timeout=240000); g.wait_for_function("!document.querySelector('#goes').hidden")
+      print('goes into:',g.evaluate("[...document.querySelectorAll('#dishes button')].map(b=>b.textContent)")); g.evaluate("document.querySelector('#dishes button').click()")
+      g.wait_for_function("document.querySelector('#say').textContent=='Tap one to take it up'",timeout=400000); g.wait_for_timeout(4000)
+      print('dish:',g.evaluate("({name:pantryPage.dish.name,made:[...document.querySelectorAll('#card .thing')].map(x=>x.innerText.replace(/\\n+/g,' | ')),laid:pantryPage.table.length,cook:document.querySelector('#over a').getAttribute('href'),hash:location.hash})")); g.screenshot(path=OUT+'/pantry-dish.png',timeout=120000)
+      r=g.evaluate("(()=>{const r=document.querySelector('canvas').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()"); g.touchscreen.tap(r[0]+r[2]*0.5,r[1]+r[3]*0.5); g.wait_for_timeout(1500); print('tapped the middle:',g.evaluate("pantryPage.item.id"),'way back:',g.evaluate("document.querySelector('#dishes button')?.textContent"))
+      g.wait_for_function("document.querySelector('#say').textContent=='Tap it to cut it'",timeout=240000); g.evaluate("pantryPage.showPlant()"); g.wait_for_function("!!pantryPage.plant",timeout=240000); g.wait_for_timeout(2000); g.screenshot(path=OUT+'/pantry-dish-plant.png',timeout=120000); print('its plant stands'); g.close()
     if 'studio' in WANT:
       # Studio panel
       g=page(B+'/?webgl#family=lampcorn&seed=102'); J=lambda s:g.evaluate(s)

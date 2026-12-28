@@ -130,3 +130,31 @@ test('who stands near you has no Earth name: kin of Earth keep to the far woods'
 })
 
 test('the download is made from what the plan remembers', async () => { const p = createWorldPlan({ seed: 7, size: 256 }), z = await work({ job: 'kit', plan: p.kit, options: { size: 33, glb: null } }); assert.equal(new DataView(z.buffer, z.byteOffset).getUint32(0, true), 0x04034b50); assert.ok(z.length > 5000) })
+
+test('small things gather: thick by stones, trunks and wet edges, thin between, and trails stay clear', () => {
+  for (const seed of SEEDS) {
+    const p = planOf(seed), { x: X, z: Z } = p.spawn; let bare = 0, full = 0, n = 0
+    for (let i = 0; i < 1500; i++) { const x = X + Math.sin(i * 12.9) * 40, z = Z + Math.cos(i * 7.7) * 40, g = p.gather(x, z); assert.ok(g >= 0 && g <= 1); if (p.trail(x, z) > 0.8) assert.ok(g < 0.05, 'a trail is overgrown'); n++; if (g < 0.1) bare++; if (g > 0.6) full++ }
+    assert.ok(bare / n > 0.3 && full / n > 0.02, `seed ${seed}: ${bare} bare and ${full} full of ${n}`)
+    for (const e of p.elders.filter(e => e.staged && p.species[e.species].layer === 3)) { if (p.trail(e.x, e.z) < 0.2) assert.ok(p.gather(e.x + e.foot + 0.15, e.z) > 0.6, 'nothing gathers at a stone\'s foot') }
+  }
+})
+
+test('the first view is staged in clusters on both sides, and the way ahead is open', () => {
+  for (const seed of SEEDS) {
+    const p = planOf(seed), s = p.spawn, list = p.elders.filter(e => e.staged).map(e => { const dx = e.x - s.x, dz = e.z - s.z; return { ...e, on: dx * Math.cos(s.yaw) + dz * Math.sin(s.yaw), across: -dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw) } })
+    assert.ok(list.length > 15, `${list.length} staged`); assert.ok(list.some(e => e.across > 0) && list.some(e => e.across < 0))
+    for (const e of list) { assert.ok(Math.abs(e.across) >= 0.5, 'something stands in the way'); assert.ok(Math.hypot(e.on, e.across) > 2.4, 'something stands in your face'); assert.ok(list.some(q => q !== e && Math.hypot(q.x - e.x, q.z - e.z) < 2.6), 'one stands alone') }
+  }
+})
+
+test('plants of the front row are grown finer than the rest', () => {
+  const p = planOf(7), e = p.elders.find(e => e.staged && p.species[e.species].layer === 2), genome = p.species[e.species].genome, d = work({ job: 'plant', genome, detail: 0.16, near: 585, middle: 110, great: 4200, fine: 0.26 })
+  assert.ok(d.full.triangles <= 4600 && d.full.triangles >= d.near.triangles, `${d.full.triangles} against ${d.near.triangles}`)
+})
+
+test('the ground darkens under what stands on it', async () => {
+  globalThis.self ??= globalThis; const { createContact } = await import('../src/three/world-contact.js'), p = planOf(7), { x, z } = p.spawn, foot = { map: { value: { dispose() {} } }, centre: { value: { x: 0, y: 0, set(a, b) { this.x = a; this.y = b } } } }
+  const k = { s: { scale: 1, layer: 2, foot: 0.1, radius: 0.4 } }, c = createContact(p, { foot }, { asked: () => 1, busy: () => false, each: (a, b, c, d, tell) => tell(k, [x + 3, 0, z, 0, 1], 0) }); c.update({ position: { x, z } }, 1e9)
+  assert.ok(c.at(x + 3, z)[0] > 0.7, 'dark at the foot'); assert.ok(c.at(x + 5, z)[0] < 0.02, 'light two metres off'); assert.deepEqual(c.at(x + 300, z), [0, 0])
+})

@@ -66,8 +66,8 @@ test('all 28 universal FRUIT_KINDS grow cleanly on diverse host plants', () => {
     assert.ok(m.triangles > baseOak.triangles, `oak + ${FRUIT_KINDS[i]} added 0 triangles`)
   }
   for (const host of ['emberbush', 'ribcolumn', 'mosscarpet', 'skybell']) {
-    const b = grow({ family: host, seed: 7, genes: { fruit: 0 } }, { detail: 0.3 })
-    const f = grow({ family: host, seed: 7, genes: { fruit: 1, fruitKind: 13 } }, { detail: 0.3 })
+    const b = grow({ family: host, seed: 7, edition: 1, genes: { fruit: 0 } }, { detail: 0.3 })
+    const f = grow({ family: host, seed: 7, edition: 1, genes: { fruit: 1, fruitKind: 13 } }, { detail: 0.3 })
     assert.deepEqual(inspect(f), [], `${host} + banana`)
     assert.ok(f.triangles > b.triangles, `${host} + banana added 0 triangles`)
   }

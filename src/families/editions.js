@@ -13,5 +13,6 @@ const made = new WeakMap()
 export function editionOf(family, edition = EDITION.now) {
   const over = edition === 2 && family && REMADE.get(family.id); if (!over) return family
   const old = made.get(over); if (old?.first === family) return old
-  const f = { ...family, ...over, edition: 2, first: family }; made.set(over, f); return f
+  // Laid over property by property: on the built site a family's description may still be on its way, and is read when asked for.
+  const f = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(family), ...Object.getOwnPropertyDescriptors({ ...over, edition: 2, first: family }) }); made.set(over, f); return f
 }

@@ -10,6 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { splitPlants } from '../tools/split.mjs'
 import * as whole from '../src/index.js'
+import { dishJob } from '../src/kitchen/cook.js'
+import { cutJob } from '../src/parts/harvest-call.js'
 import { Rng } from '../src/core/rng.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url)), web = globalThis.fetch
@@ -18,10 +20,10 @@ before(async () => {
   split = await splitPlants(root, { minify: true }); dir = await mkdtemp(join(tmpdir(), 'split-test-'))
   await mkdir(join(dir, split.dir)); for (const f of split.files) await writeFile(join(dir, split.dir, f.path), f.contents)
   await writeFile(join(dir, 'package.json'), '{ "type": "module" }')
-  await writeFile(join(dir, 'page.js'), (await build({ bundle: true, format: 'esm', write: false, outdir: 'x', stdin: { resolveDir: root, contents: `export * from './src/index.js'; export { growing } from './studio/load.js'` }, plugins: [split.page('./')], logLevel: 'warning' })).outputFiles[0].contents)
+  for (const f of (await build({ bundle: true, format: 'esm', write: false, splitting: true, outdir: dir, stdin: { resolveDir: root, sourcefile: 'page.js', contents: `export * from './src/index.js'; export { growing, tell, words } from './studio/load.js'; export { early } from './src/families/index.js'` }, plugins: [split.page('./')], logLevel: 'warning' })).outputFiles) await writeFile(f.path, f.contents)
   // Node has no fetch() for files, so this stands in for the network, and can be cut.
   globalThis.fetch = async url => { asked.push(String(url).split('/').pop()); if (down()) throw new TypeError('no network'); return new Response(await readFile(new URL(url))) }
-  core = await import(pathToFileURL(join(dir, split.dir, 'core.js'))); page = await import(pathToFileURL(join(dir, 'page.js')))
+  core = await import(pathToFileURL(join(dir, split.dir, 'core.js'))); page = await import(pathToFileURL(join(dir, 'stdin.js')))
 })
 after(async () => { globalThis.fetch = web; await rm(dir, { recursive: true, force: true }) })
 
@@ -30,6 +32,17 @@ const print = d => { const h = createHash('sha256'), rest = {}; for (const k of 
 const same = async (genome, detail = 0.12, on = core) => { const a = whole.grow(genome, { detail }), { d: b } = await on.growWhenLoaded(genome, { detail }); assert.equal(print(b), print(a), `${JSON.stringify(genome).slice(0, 160)} grew differently`) }
 const ids = [...whole.FAMILIES.keys()], shuffled = (list, seed) => { const r = new Rng(seed), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = r.int(0, i); [a[i], a[j]] = [a[j], a[i]] } return a }
 
+test('descriptions come after the first plant, and nothing the page does before then reads one', async () => {
+  const like = (f, what) => assert.deepEqual(JSON.parse(JSON.stringify(f(page))), JSON.parse(JSON.stringify(f(whole))), what), planets = Object.values(whole.PLANETS), cold = ids.find(id => split.chunkOf[id] && whole.FAMILIES.get(id).about.length > 40)
+  for (let s = 1; s <= 60; s++) { like(m => m.resolve({ seed: s }), 'resolve'); like(m => m.speciesOf(m.worldOf(planets[s % planets.length]), s), 'speciesOf'); like(m => m.vary(m.resolve({ family: ids[s * 31 % ids.length], seed: s }), s + 1), 'vary'); like(m => m.resolve({ family: [...whole.REMADE.keys()][s % whole.REMADE.size], seed: s, edition: 2 }), 'second edition') }
+  assert.deepEqual([...page.early], [], 'read before it came')
+  assert.equal(page.FAMILIES.get(cold).about, ''); await core.growWhenLoaded({ family: cold, seed: 1 }, { detail: 0.05 }); page.tell(core.aboutOf({ family: cold })); assert.equal(page.FAMILIES.get(cold).about, whole.FAMILIES.get(cold).about, 'a plant brings its own')
+  await page.words(); for (const id of ids) assert.equal(page.FAMILIES.get(id).about, whole.FAMILIES.get(id).about, id)
+})
+test('the kitchen cooks the same dish from its pieces', async () => {
+  for (const job of [{ into: 'bloodmango/fruit/7' }, { menu: true }, { order: { form: 'soup', seed: 12, from: ['vegtomato/fruit/4'] } }]) assert.deepEqual(JSON.parse(JSON.stringify(await core.orderWhenLoaded(job))), JSON.parse(JSON.stringify(dishJob(job))))
+  const told = [], ask = { seed: 4, form: 'heart' }, { d } = await core.cookWhenLoaded({ ask, detail: 0.12 }, r => told.push(r)), recipe = dishJob({ order: ask }); assert.deepEqual(JSON.parse(JSON.stringify(told[0])), JSON.parse(JSON.stringify(recipe))); assert.equal(print(d), print(dishJob({ cook: recipe, detail: 0.12 })))
+})
 test('hybrids, body plans and grafts, with nothing loaded before them', async () => {
   const r = new Rng('split pairs')
   for (let i = 0; i < 14; i++) await same(whole.splice(r.pick(ids), r.pick(ids), i + 1, i % 2 ? { mode: 'graft' } : {}))
@@ -86,6 +99,9 @@ test('a file that does not arrive is an error that says so, and asking again wor
   await assert.rejects(again.growWhenLoaded({ family: id, seed: 1 }, { detail: 0.1 }), e => e.load === true && /did not load/.test(e.message))
   assert.equal(asked.length, 4, 'it tries four times')
   down = () => false; assert.ok((await again.growWhenLoaded({ family: id, seed: 1 }, { detail: 0.1 })).d.count > 0)
+})
+test('a look through the whole pantry in the worker finds what it finds with everything loaded', async () => {
+  const items = [{ kind: 'spice', seed: 3 }, { seed: 8 }], { d } = await core.cutWhenLoaded({ items }); assert.deepEqual(JSON.parse(JSON.stringify(d)), JSON.parse(JSON.stringify(cutJob({ items }))))
 })
 
 test('a dish is cooked the same with its plants fetched one after another', async () => {
