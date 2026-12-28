@@ -1,5 +1,5 @@
 // More plants that had an Earth outline, grown as flesh: syrup that never finished falling, a groove with a plume in it, a knot eaten full of holes, a drop held up.
-import { FR, GOLDEN, PI, SIDE, TAU, UP, abs, add, arc, blend, carry, chance, clamp, cos, cross, dist, dot, even, feeler, habit, hose, inks, lay, lerp, mad, max, min, mix, mul, norm, round, sin, smooth, sub } from './remake-i-kit.js'
+import { FR, GOLDEN, PI, SIDE, TAU, UP, abs, add, blend, carry, chance, clamp, cos, cross, dist, even, feeler, habit, hose, inks, lay, lerp, mad, max, min, mix, mul, norm, round, sin, smooth, sub } from './remake-i-kit.js'
 import { bud, cells, dew, down, flesh, heave, lips, lot, meat, noise, scar, smax, vessel } from './remake-i-flesh.js'
 
 /** Points on the skin of B met from outside, k of them, at heights y0..y1, all round. */

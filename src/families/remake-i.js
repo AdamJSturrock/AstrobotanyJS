@@ -39,26 +39,26 @@ remake('caudextree', { echo: 'balloons at their moorings', about: 'A bag of some
 
 // The second twelve are flesh (src/parts/remake-i-flesh.js): grown, wet and uneven, with the buds and scars that growing leaves.
 remake('scalecrown', { echo: 'nothing: a hide with nobody in it', about: 'A hide that keeps growing over itself in plates, round a hollow it never fills. The seams between the plates are wet and lit. Where a plate has dropped off there is a scar, and beside the scar a bud.',
-  poster: 101, build: E.scalecrown, height: [0.8, 2], genes: { hyper: pace(0.3, 0.6), plates: [6.5, 10, 8, 'Plates', 'shape'] } })
+  poster: 102, build: E.scalecrown, height: [0.8, 2], genes: { hyper: pace(0.3, 0.6), plates: [6.5, 10, 8, 'Plates', 'shape'] } })
 remake('knuckleflame', { echo: 'fire, if it could be touched', about: 'Fire that went cold and stayed. Each tongue licks up out of a knuckle in the ground, finds another, and they go on as one, thinner and brighter to the tip. It is soft, and just warm.',
   poster: 101, build: E.knuckleflame, height: [0.9, 2.6], genes: { hyper: pace(0.35, 0.7), tongues: [4, 7, 5, 'Tongues', 'shape'] } })
 remake('sporeshot', { echo: 'a bagpipe holding its breath', about: 'A bladder under pressure, with mouths all over it that hold it in. Now and then one lets go, and a string of lit spores comes out in an arc. The veins stand out when it is about to.',
-  poster: 101, build: E.sporeshot, height: [0.4, 1.5], genes: { hyper: pace(0.4, 0.8), mouths: [9, 15, 12, 'Mouths', 'shape'] } })
+  poster: 103, build: E.sporeshot, height: [0.4, 1.5], genes: { hyper: pace(0.4, 0.8), mouths: [9, 15, 12, 'Mouths', 'shape'] } })
 remake('emberpod', { echo: 'a coal in a wet glove', about: 'A husk that tore when what was in it caught fire. The outside has cooled to plates with light in the cracks; inside, a clutch of embers grows on. Wet strings still hold the two sides together.',
-  poster: 101, build: E.emberpod, height: [0.7, 2], genes: { hyper: pace(0.35, 0.7) } })
+  poster: 102, build: E.emberpod, height: [0.7, 2], genes: { hyper: pace(0.35, 0.7) } })
 remake('sweetcane', { echo: 'candle wax and boiled sugar', about: 'Syrup that had almost finished falling when it came alive. It hangs in ropes from its own arches; what reaches the ground grows up again to meet the next. Every free end has a drop on it, and the drops are never quite let go.',
-  poster: 101, build: F.sweetcane, height: [1.6, 4.6], genes: { hyper: pace(0.25, 0.5), runs: [5, 9, 7, 'Runs of syrup', 'shape'] } })
+  poster: 103, build: F.sweetcane, height: [1.6, 4.6], genes: { hyper: pace(0.25, 0.5), runs: [5, 9, 7, 'Runs of syrup', 'shape'] } })
 remake('spearplume', { echo: 'nothing: a wound that grew hair', about: 'A groove runs round and round it from the ground to the tip, wet and lit. Out of the groove comes a plume of glass hairs, which comb the air and lie down again one after another.',
-  poster: 101, build: F.spearplume, height: [0.8, 2.4], genes: { hyper: pace(0.3, 0.6), turns: [2.2, 3.8, 3, 'Turns of the groove', 'shape'] } })
+  poster: 102, build: F.spearplume, height: [0.8, 2.4], genes: { hyper: pace(0.3, 0.6), turns: [2.2, 3.8, 3, 'Turns of the groove', 'shape'] } })
 remake('spongecactus', { echo: 'bread, and what the moth left', about: 'It tied itself in a knot and grew together, and then it was eaten full of holes, nobody has seen by what. There is light in the holes. Wet threads go in at one and come out at the next.',
-  poster: 101, build: F.spongecactus, height: [0.7, 2.6], genes: { hyper: pace(0.3, 0.6), pores: [6.5, 10, 8, 'Pores', 'shape'] } })
+  poster: 102, build: F.spongecactus, height: [0.7, 2.6], genes: { hyper: pace(0.3, 0.6), pores: [6.5, 10, 8, 'Pores', 'shape'] } })
 remake('bmcupfungus', { echo: 'nothing: a drop that was caught', about: 'Horns of wet flesh that have caught one very large drop, and will not put it down. Something small and bright is asleep in the drop. When the horns grow tired they shift their grip, and it rocks.',
-  poster: 101, build: F.bmcupfungus, height: [0.5, 1.4], genes: { hyper: pace(0.3, 0.6), horns: [3, 6, 4, 'Horns', 'shape'] } })
+  poster: 103, build: F.bmcupfungus, height: [0.5, 1.4], genes: { hyper: pace(0.3, 0.6), horns: [3, 6, 4, 'Horns', 'shape'] } })
 remake('bmdillumbel', { echo: 'lace, and leaves in their second winter', about: 'A bell of skin that let go of everything it could spare. What is left is a net of wet cords, uneven as breath on glass, and in some of the meshes a bead of light hangs on threads of its own.',
-  poster: 101, build: G.bmdillumbel, height: [1, 2.6], genes: { hyper: pace(0.25, 0.5), meshes: [5.5, 8.5, 7, 'Meshes', 'shape'] } })
+  poster: 103, build: G.bmdillumbel, height: [1, 2.6], genes: { hyper: pace(0.25, 0.5), meshes: [5.5, 8.5, 7, 'Meshes', 'shape'] } })
 remake('bmsporemint', { echo: 'a thumb, close to', about: 'A skin that grows from the inside of a curl outwards, for ever, in ridges, like the skin of a thumb. Each curl has a breathing hole in the middle, and each smells of something you have forgotten the name of.',
   poster: 101, build: G.bmsporemint, height: [0.7, 1.9], genes: { hyper: pace(0.35, 0.7), rows: [3.2, 5, 4, 'Ridges', 'shape'] } })
 remake('bmcapmoss', { echo: 'nothing: a pelt with lamps under it', about: 'A soft pelt with lamps under it. They grew there one by one, and where the skin is stretched over them it has gone clear. When one goes out the others move up.',
-  poster: 101, build: G.bmcapmoss, height: [0.5, 1.4], genes: { hyper: pace(0.35, 0.7), lamps: [11, 19, 15, 'Lamps', 'shape'] } })
+  poster: 103, build: G.bmcapmoss, height: [0.5, 1.4], genes: { hyper: pace(0.35, 0.7), lamps: [11, 19, 15, 'Lamps', 'shape'] } })
 remake('bmharpoonsnare', { echo: 'the glue on a stamp', about: 'Horns with a sticky mouth at each tip. They spit from one to the other and leave it hanging, string over string, for things to blow into. The beads on the strings are the bait and the glue.',
-  poster: 101, build: G.bmharpoonsnare, height: [0.9, 2.6], genes: { hyper: pace(0.3, 0.6), strings: [5, 9, 7, 'Strings', 'shape'] } })
+  poster: 104, build: G.bmharpoonsnare, height: [0.9, 2.6], genes: { hyper: pace(0.3, 0.6), strings: [5, 9, 7, 'Strings', 'shape'] } })

@@ -1,6 +1,6 @@
 // The last of them, grown as flesh: lace that is one skin with the holes left in, a skin wound up in whorls, lanterns under a pelt, horns that spit glue.
-import { FR, GOLDEN, PI, SIDE, TAU, UP, abs, add, arc, blend, carry, chance, clamp, core, cos, cross, dist, dot, even, exp, feeler, habit, hose, hypot, inks, lay, lerp, mad, max, min, mix, mul, norm, round, sin, smooth, sqrt, sub } from './remake-i-kit.js'
-import { bud, cells, dew, down, flesh, heave, lips, lot, meat, noise, scar, smax, smin, vessel } from './remake-i-flesh.js'
+import { FR, GOLDEN, PI, SIDE, TAU, abs, add, arc, blend, carry, chance, clamp, core, cos, cross, dist, even, exp, feeler, habit, hose, hypot, inks, lay, lerp, mad, max, min, mix, mul, norm, round, sin, smooth, sub } from './remake-i-kit.js'
+import { cells, dew, down, flesh, heave, lips, lot, meat, noise, smax, smin, vessel } from './remake-i-flesh.js'
 import { about, wear } from './remake-i-6.js'
 
 /** Lace-umbels: a bell of skin that let go of everything it could spare. What is left is a net of cords, and in some of the meshes something shines. */

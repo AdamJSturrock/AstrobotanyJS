@@ -2,7 +2,7 @@
 // crawl over them, and they carry what growing leaves behind: buds, scars, lips, dew. Nothing on them is quite round, straight or twice the same.
 import { cells, noise } from '../core/noise.js'
 import { implicit, limbField, smax, smin } from '../core/implicit.js'
-import { FR, PI, TAU, UP, abs, add, blend, chance, clamp, cos, cross, dot, even, exp, facing, feeler, frame, hose, hypot, inks, lathe, lerp, lump, mad, max, min, mix, mul, norm, ramp, round, shade, sin, smooth, sqrt, sub } from './remake-i-kit.js'
+import { PI, UP, abs, add, blend, chance, clamp, cos, cross, dot, even, feeler, frame, hose, inks, lathe, lerp, lump, mad, max, min, mix, mul, norm, ramp, round, shade, sin, smooth, sqrt, sub } from './remake-i-kit.js'
 export { cells, noise, smax, smin }
 
 /** What a seed decides once: at(k) 0..1, by(a, b, k) between two, sign(k). */

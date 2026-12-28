@@ -1,5 +1,5 @@
 // More plants that had an Earth outline: an arcade that grew, wax that never makes up its mind, lanterns in balance.
-import { FR, PI, SIDE, TAU, UP, abs, add, blend, carry, chance, clamp, core, cord, cos, cross, dist, even, facing, feeler, flow, frame, habit, holdfast, hoop, hose, inks, lathe, lay, lerp, lump, mad, max, min, mix, mul, n3, norm, ramp, round, seat, sin, skinOf, smooth, sqrt, sub, sucker, twice, wring } from './remake-i-kit.js'
+import { FR, PI, SIDE, TAU, UP, abs, add, blend, carry, chance, clamp, core, cord, cos, cross, dist, even, feeler, flow, frame, habit, holdfast, hoop, hose, inks, lathe, lay, lerp, lump, mad, max, min, mix, mul, norm, ramp, round, sin, skinOf, smooth, sub, twice, wring } from './remake-i-kit.js'
 import { bud, noise, scar } from './remake-i-flesh.js'
 
 /** Columnblooms: arch on arch. It has no trunk; it has columns, and the columns have columns. */
