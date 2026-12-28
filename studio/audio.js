@@ -1,6 +1,7 @@
 // The Studio's sound: the plant on show, in its own voice (src/voice.js). Off until the Voice button is pressed.
 import { createChorus } from '../src/three/voice.js'
 import { world } from '../src/three/material.js'
+import { words } from './load.js'
 
 let chorus = null, enabled = false, timer = 0, held = false
 const HERE = { at: [0, 1.2, 5], right: [1, 0, 0] }
@@ -22,10 +23,10 @@ export function setAudio(on) {
   return enabled
 }
 
-let shown = null
+let shown = null, asked = null
 /** The plant on show speaks, and goes on speaking now and then while it is there. Does nothing while the sound is off. */
-export function playPlantVoice(genome) {
-  if (!enabled || !genome) return
+export async function playPlantVoice(genome) {
+  if (!enabled || !genome) return; const mine = asked = genome; await words(); if (!enabled || mine !== asked) return
   if (shown) chorus.remove(shown)
   shown = { genome, position: [0, 0, 0] }; chorus.add(shown)
   const say = n => { if (!enabled) return; if (chorus.playing) chorus.call(shown); else if (n) setTimeout(() => say(n - 1), 150) }; say(8) // the first press may still be waking the speakers

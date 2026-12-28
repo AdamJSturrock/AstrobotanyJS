@@ -11,3 +11,5 @@ export const growWhenLoaded = async (genome, options) => { if (genome.leaf) awai
 export const cutWhenLoaded = async job => { const t = performance.now(), d = cutJob(job); return { d, ms: performance.now() - t } }
 /** Runs a job that calls grow() itself, such as an export with several levels of detail. */
 export const growing = async run => { await loadLeaves(); return run() }
+/** On the built site descriptions come after the first plant (load-page.js, load-split.js). Here they are all present. */
+export const words = async () => {}, tell = () => {}, aboutOf = () => null

@@ -1,12 +1,13 @@
 // Plants grow in workers. The plant being edited has one ready from the start, so dials answer at once; a second starts when it is
 // first useful (drafts, the next plant in line), and the wall and field share a few more, started one by one as work queues up.
 // A worker whose own script does not arrive never answers, so it is started again with the work it had, twice, and then says so.
+import { tell } from './load.js'
 const failed = (text, load) => Object.assign(new Error(text), { load })
 const make = () => {
   const w = { jobs: new Map(), tries: 0, thread: null, free: null }
   const start = () => {
     const t = w.thread = new Worker(new URL('./grower.js', import.meta.url), { type: 'module' })
-    t.onmessage = ({ data }) => { w.tries = 0; const j = w.jobs.get(data.id); w.jobs.delete(data.id); if (j) { if (data.error) j.no(failed(data.error, data.load)); else { data.d.ms = data.ms; j.ok(data.d) } } w.free?.() }
+    t.onmessage = ({ data }) => { w.tries = 0; const j = w.jobs.get(data.id); w.jobs.delete(data.id); if (j) { if (data.error) j.no(failed(data.error, data.load)); else { tell(data.about); data.d.ms = data.ms; j.ok(data.d) } } w.free?.() }
     t.onerror = e => {
       e.preventDefault?.(); if (w.thread !== t) return; t.terminate(); w.thread = null
       if (w.jobs.size && w.tries++ < 2) return void setTimeout(() => { if (!w.thread) start() }, 700 * w.tries)

@@ -7,6 +7,7 @@
 import '../src/families/index.js'
 import '../src/engines/index.js' // hybrids, body plans and names
 import { TABLE } from 'split:table'
+import { FAMILIES } from '../src/families/registry.js'
 import { FORMS } from '../src/core/skeleton.js'
 import { resolve } from '../src/genome.js'
 import { grow } from '../src/grow.js'
@@ -28,6 +29,12 @@ const PARTS = { FORMS, STEMS, COVERS, GROWTHS, ROOTS, ORGANS }, SLOT = { form: '
 for (const k in TABLE.parts) for (const name in TABLE.parts[k]) { const at = TABLE.parts[k][name]; PARTS[k][name] = () => lack(at) }
 const cutter = TABLE.called['src/parts/harvest-call.js']
 const home = new Map(TABLE.families.map(([f, at]) => [f.id, at])), again = new Map(TABLE.remade.map(([id, , at]) => [id, at]))
+
+/** [family, its description], for the page, which has not got them all yet. */
+export function aboutOf(genome) { const id = genome?.family, text = id && Object.getOwnPropertyDescriptor(FAMILIES.get(id) ?? {}, 'about')?.value; return text ? [id, text] : null }
+/** Every description at once, for a look through the whole pantry: without this each family read would fetch its code. */
+let words = null
+const allWords = () => words ??= fetched('words.js').then(() => import('split:words')).then(({ ABOUT }) => { for (const [id, text] of ABOUT) { const f = FAMILIES.get(id); if (f && !('value' in (Object.getOwnPropertyDescriptor(f, 'about') ?? {}))) Object.defineProperty(f, 'about', { value: text, enumerable: true, configurable: true, writable: true }) } }).catch(e => { words = null; throw e })
 
 const wait = ms => new Promise(ok => setTimeout(ok, ms))
 const failed = gone => Object.assign(new Error(gone ? 'The Studio has changed since this page was opened. Reload the page to go on.' : 'This plant did not load. Check the connection and try again.'), { load: true })
@@ -69,12 +76,14 @@ function attempt(genome, options) {
   if (missing.size) { const need = [...missing]; missing.clear(); if (need.some(i => here.has(i))) throw new Error(`Split build: ${need.map(i => TABLE.chunks[i][0])} came without a part it should hold`); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) }
   if (wrong) throw wrong; return d
 }
-export async function growWhenLoaded(genome, options) { await Promise.all(likely(genome).map(load)); return growing(() => { const t = performance.now(), d = attempt(genome, options); return { d, ms: performance.now() - t } }) }
+/** Fetches what a genome is likely to need. Even working that out can touch what is not here: a hybrid is drawn from what its parents are said to look like. */
+const ready = genome => growing(() => Promise.all(likely(genome).map(load)))
+export async function growWhenLoaded(genome, options) { await ready(genome); return growing(() => { const t = performance.now(), d = attempt(genome, options); return { d, ms: performance.now() - t } }) }
 /** A cut fruit, once the code of its plant is here (see load.js). */
 export async function cutWhenLoaded(job) {
-  await load(cutter)
+  await load(cutter); if (job.items) await allWords()
  
-  const g = job.items ? null : job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; if (g) await Promise.all(likely(g).map(load))
+  const g = job.items ? null : job.item ? job.item.plant ?? { family: job.item.family, seed: job.item.seed } : job.plant ?? job.fruit.of ?? job.fruit.plant ?? job.fruit; if (g) await ready(g)
   return growing(() => { missing.clear(); const t = performance.now(); let d, wrong; try { d = cutJob(job) } catch (e) { wrong = e } if (missing.size || wrong?.missing) { const need = [...new Set([...missing, ...(wrong?.missing ?? [])])]; missing.clear(); if (!need.includes(cutter)) forgetFruit(); throw Object.assign(new Error('Parts still to be fetched'), { missing: need }) } if (wrong) throw wrong; return { d, ms: performance.now() - t } })
 }
 export async function growing(run) { for (;;) { try { return await run() } catch (e) { if (!e?.missing) throw e; await Promise.all(e.missing.map(load)) } } }
