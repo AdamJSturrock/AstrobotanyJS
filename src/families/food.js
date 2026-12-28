@@ -35,7 +35,7 @@ food('breadpuff', 'Bread puffs', breadPuff, ['boule', 'sheaf', 'plait', 'buns'],
   pantry: { kind: 'mushroom', taste: { umami: 0.5, sweet: 0.4, salt: 0.3 }, texture: 'crumbly', scent: 'a bakery before dawn', heat: 0.35, poison: 0, colours: { skin: '#c1732a', flesh: '#f3dcae', juice: '#f7e2b4' }, cooking: 'It toasts, and sings a little as it cools.' },
   genes: { gauze: [0.95, 1], goo: [0, 0], rise: [0.8, 1.3, 1, 'Rise', 'shape'], arms: [3, 8, 5, 'Loaves', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.3], breath: [0.05, 0.25], restless: [0.1, 0.3], shy: [0.1, 0.6] },
 })
-food('cheesewheel', 'Cheese wheels', cheeseWheel, ['lungs', 'snail', 'gape', 'crest'], { what: 'spores', inside: 'caves', noun: 'Cheese', group: 'spores' }, {
+food('cheesewheel', 'Cheese wheels', cheeseWheel, ['lungs', 'nautilus', 'gape', 'crest'], { what: 'spores', inside: 'caves', noun: 'Cheese', group: 'spores' }, {
   poster: 104, echo: 'sponges and snails, and a dairy cellar', height: [0.5, 2.2], nouns: ['wheel', 'truckle', 'rind', 'round', 'wedge'], flesh: { wood: 'comb', heart: 'well' },
   about: 'It breathes with its whole rind. The caves are its lungs: air goes in cold and comes out ripe, and small lodgers with lamps keep them clean. Now and then it lets something bite off a wedge, which is how it is carried away and planted.',
   pantry: { kind: 'mushroom', taste: { umami: 1, salt: 0.6, bitter: 0.2 }, texture: 'waxy', scent: 'a cellar with the door open', heat: 0, poison: 0, colours: { skin: '#c4702a', flesh: '#ffd069', juice: '#ef9a2a' }, cooking: 'It melts in one long pull.' },

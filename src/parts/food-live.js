@@ -11,14 +11,21 @@ export const out = (q, a = 0, N = Z) => { const u = norm(cross(N, q.d)), v = cro
 export const skin = (q, a = 0, sink = 0.1, N = Z) => { const d = out(q, a, N); return { p: mad(q.p, d, q.r * (1 - sink)), d, flex: q.flex, phase: q.phase } }
 
 /** A hide: mottled, paler below, with lit pores in it. c: its colour (left out: the plant's own). Returns a painter for soma(), and .line for tubes and throats. */
-export function hide(ctx, H, { c = mixc(ctx.pal.stem, ctx.pal.disc, 0.3), belly = mixc(c, ctx.pal.rim, 0.5), pores = 0.6, gloss = 0.75, k = 1 } = {}) {
-  const o = ctx.once('hide', r => r.range(0, 90)), f = 13 / H * k, lit = ctx.pal.glow, deep = mul(c, 0.42)
-  const say = (m, x, y, z, low, ao) => { const n = fbm(x * f * 0.55 + o, y * f * 0.55, z * f * 0.55, 2), [d, , id] = cells(x * f + o, y * f, z * f), p = pores * smooth(0.26, 0.12, d) * (id > 0.55 ? 1 : 0); m.ink(mixc(mixc(mixc(deep, c, clamp(0.62 + 1.1 * n)), belly, 0.75 * low), lit, 0.7 * p), ao).skin(0.6, gloss, 0.05).glow(lit, (0.95 * p + 0.07 * low) * ctx.lit) }
+export function hide(ctx, H, { c = mixc(ctx.pal.stem, ctx.pal.disc, 0.3), belly = mixc(c, ctx.pal.rim, 0.5), pores = 0.8, gloss = 0.62, k = 1 } = {}) {
+  const o = ctx.once('hide', r => r.range(0, 90)), f = 13 / H * k, lit = ctx.pal.glow, deep = mul(c, 0.34), kind = ctx.once('hide kind', r => r.int(0, 2)), dark = mixc(deep, ctx.pal.base, 0.4)
+  // Three kinds of skin: scaled, veined, and banded like something that stretches. All mottled, all with a few lamps in them.
+  const say = (m, x, y, z, low, ao) => {
+    const n = fbm(x * f * 0.55 + o, y * f * 0.55, z * f * 0.55, 3), [d, , id] = cells(x * f + o, y * f, z * f), p = pores * smooth(0.24, 0.1, d) * (id > 0.6 ? 1 : 0), halo = pores * smooth(0.5, 0.26, d) * (id > 0.6 ? 1 : 0); let line = 0
+    if (kind === 0) { const [a, b] = cells(x * f * 2.6 + 0.3 * n, y * f * 2.1, z * f * 2.6); line = smooth(0.16, 0.03, b - a) } else if (kind === 1) line = 0.9 * smooth(0.07, 0.01, Math.abs(noise(x * f * 0.9 + o + n, y * f * 0.9, z * f * 0.9))) + 0.5 * smooth(0.06, 0.01, Math.abs(noise(x * f * 2.3, y * f * 2.3 + o, z * f * 2.3))); else line = 0.75 * smooth(0.35, 0.95, Math.sin((y * 1.1 + x * 0.7) * f * 3.4 + 2.4 * n))
+    line = Math.min(1, line); const tone = mixc(mixc(deep, c, clamp(0.58 + 1.35 * n)), belly, 0.8 * low); m.ink(mixc(mixc(tone, dark, 0.62 * line * (1 - 0.6 * low)), lit, 0.35 * halo + 0.55 * p), ao * (1 - 0.18 * line)).skin(0.55, gloss * (0.62 + 0.38 * (1 - line)), 0.05).glow(lit, (1.0 * p + 0.1 * halo + 0.05 * low) * ctx.lit)
+  }
   const paint = (m, p, n) => say(m, p[0], p[1], p[2], smooth(0.1, -0.8, n[1]), 0.74 + 0.26 * smooth(-0.7, 0.4, n[1]))
   paint.line = (m, t, a, L = 1) => say(m, Math.cos(a) * 0.05 * H, t * L, Math.sin(a) * 0.05 * H, 0.25, 1); paint.c = c; return paint
 }
+/** Folds and lumps, so that no body is a balloon. */
+const folds = (ctx, then) => { const H = ctx.height, f = 9 / H, o = ctx.once('folds', r => r.range(0, 90)), k = H * 0.011; return (d, x, y, z) => { if (d < H * 0.03 && d > -H * 0.03) d += k * (Math.abs(noise(x * f + o, y * f, z * f)) * 1.6 - 0.35) + k * 0.4 * noise(x * f * 2.7, y * f * 2.7 + o, z * f * 2.7); return then ? then(d, x, y, z) : d } }
 /** One body out of many limbs, flowing into each other. */
-export const soma = (ctx, m, limbs, coat, { res = 96, blend = 1, shape, over } = {}) => flesh(ctx, m, limbs, { res, blend, shape, paint: (p, n, w) => { coat(m, p, n, w); over?.(p, n, w) } })
+export const soma = (ctx, m, limbs, coat, { res = 96, blend = 1, shape, over } = {}) => flesh(ctx, m, limbs, { res, blend, shape: folds(ctx, shape), paint: (p, n, w) => { coat(m, p, n, w); over?.(p, n, w) } })
 /** A limb along points: r thick, a number or r(t). */
 export const limb = (H, pts, r, { n = 18, most = 0.45, phase = 0 } = {}) => chain(pts, r, { n, flex: swayAt(H, most), phase })
 /** Legs that stand about c on the ground: arched from the hub up to a knee, down to a pointed foot. */
