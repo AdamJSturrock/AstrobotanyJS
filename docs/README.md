@@ -25,6 +25,7 @@
 - [Earth's plants, answered](EARTH.md): how families match plants on Earth
 - [Earth coverage](EARTH-COVERAGE.md): every family id, by Earth group
 - [The larder](LARDER.md): alien fruit you can cut open
+- [Plants that are food](FOOD-PLANTS.md): noodle vines, egg clutches, cheese wheels, and what is inside them
 - [What every plant bears](HARVEST.md): the fruit, vegetable, nut, pod, spore case or egg of each species, and what is inside
 - [The slow knife](KNIFE.md): matters, how each answers a slow blade, and how to use them
 - [Planets](PLANETS.md): 42 worlds, their biomes and why their plants look as they do

@@ -55,13 +55,14 @@ export function noodle(ctx, m, pts, r, paint, { seg = 16, sides = 5, amount = 0,
 }
 /** Bits strewn over the vertices written from..to (sprinkles, seeds, sugar, salt): make(p, n, i) with the brush set to ride that spot. want(n, p): 0..1. */
 export function strew(ctx, m, from, to, count, want, make) {
-  const { rng } = ctx, P = m.posA, N = m.norA, R = m.rootA, B = m.bindA, S = m.skinA; let made = 0; if (to <= from) return
+  const { rng } = ctx, P = m.posA, N = m.norA, R = m.rootA, B = m.bindA, S = m.skinA, was = rng.a; let made = 0; if (to <= from) return
   for (let k = 0; k < count * 9 && made < count; k++) {
     const i = from + Math.floor(rng.next() * (to - from)), p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]; if (rng.next() > want(n, p)) continue
     const own2 = [...R.subarray(i * 7, i * 7 + 7)], b = [...B.subarray(i * 4, i * 4 + 4)], al = S[i * 4 + 3], start = m.n; m.at(); make(p, n, made++)
     if (!own2[6]) { own2[0] = p[0]; own2[1] = p[1]; own2[2] = p[2]; own2[3] = n[0]; own2[4] = n[1]; own2[5] = n[2]; own2[6] = 3 } // on a stem each is a small part of its own that rides it
     for (let j = start; j < m.n; j++) { for (let c = 0; c < 7; c++) m.rootA[j * 7 + c] = own2[c]; for (let c = 0; c < 4; c++) m.bindA[j * 4 + c] = b[c]; m.skinA[j * 4 + 3] = al }
   }
+  rng.a = was; rng.next() // how many fit depends on the detail: what is drawn next must not
 }
 /** A stick of sprinkle, a seed: length L, thick r, lying on n. */
 export const stick = (m, p, n, dir, L, r, look) => { const d = norm(sub(dir, mul(n, dot(dir, n)))); turned(m, mad(mad(p, n, r * 0.6), d, -L / 2), d, r, [[0, 0], [0.9, 0.35], [1, 1], [1, L / r - 1], [0.9, L / r - 0.35], [0, L / r]], { sides: 5, paint: look }) }
