@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The pantry: everything every alien plant gives</title>
+<meta name="description" content="Three thousand things to eat, cut and plant, from every plant of AstrobotanyJS: fruit, seeds, herbs, spices, eggs and sap, and the way back to the plant each came from.">
+<meta name="theme-color" content="#14110f"><link rel="icon" href="data:,">
+<!-- Run from the repository: npm install, npm run dev, then open http://localhost:5190/examples/pantry.html
+     #i=vegtomato/fruit/4 opens on one thing; tap it to cut it, tap a seed in it to take the seed, press Its plant to see where it grew. ?webgl draws with WebGL2. -->
+<style>
+:root { color-scheme: dark; --ink: #f6f0e4; --dim: #beb6a8; --line: rgb(246 240 228 / .15); --lit: #ffd27a; --card: #1e1a17; --pane: rgb(24 20 18 / .86) }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent } html { background: #14110f } body { margin: 0; color: var(--ink); font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; padding-bottom: max(20px, env(safe-area-inset-bottom)) } [hidden] { display: none !important }
+#stage { position: sticky; top: 0; z-index: 1; height: min(54svh, 560px); background: #14110f } canvas { display: block; width: 100%; height: 100%; touch-action: pan-y } #over { position: absolute; inset: auto 12px 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; pointer-events: none } #over > * { pointer-events: auto }
+#top { position: absolute; z-index: 2; left: 12px; right: 12px; top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none } #top > * { pointer-events: auto } h1 { margin: 0; font: 600 21px/1.1 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 10px #000a } #say { position: absolute; left: 0; right: 0; bottom: 66px; text-align: center; font-size: 14px; color: var(--dim); text-shadow: 0 1px 6px #000 }
+button, .link { min-height: 44px; min-width: 44px; padding: 0 15px; border: 1px solid var(--line); border-radius: 13px; background: var(--pane); color: inherit; font: inherit; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; backdrop-filter: blur(10px) } button:active { background: #ffffff2a } button[aria-pressed=true] { background: var(--ink); color: #1b1714; border-color: transparent } .main { background: var(--lit); color: #221803; border-color: transparent; font-weight: 650 } :focus-visible { outline: 3px solid var(--lit); outline-offset: 2px }
+main { position: relative; z-index: 2; margin-top: -18px; padding: 20px 14px 0; border-radius: 22px 22px 0 0; background: #14110f; display: grid; gap: 20px } section { display: grid; gap: 10px } h3 { margin: 0; font-size: 15px; font-weight: 650 } .chips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px } .chips button { flex: none } #find { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px } .thing { min-height: 0; padding: 0 0 9px; display: grid; gap: 6px; border-radius: 15px; background: var(--card); overflow: hidden; text-align: left; font-size: 13px; line-height: 1.25; align-content: start; justify-content: stretch } .thing .pic { position: relative; aspect-ratio: 1; overflow: hidden; background: radial-gradient(circle at 40% 30%, var(--a), var(--b) 75%) } .thing img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover } .thing b { padding: 0 9px; font-weight: 600 } .thing small { padding: 0 9px; color: var(--dim); font-size: 12px }
+@media (min-width: 900px) { body { display: grid; grid-template-columns: minmax(0, 1fr) 460px } #stage { height: 100svh } main { margin: 0; border-radius: 0; padding-top: 22px; align-content: start } }
+</style>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.webgpu.js", "three/webgpu": "../node_modules/three/build/three.webgpu.js", "three/tsl": "../node_modules/three/build/three.tsl.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage"><div id="top"><h1>The pantry</h1><button id="any" class="main">Surprise me</button></div><p id="say" role="status">Opening the pantry...</p><div id="over"></div></div>
+<main><section id="card"></section><section id="same"><h3>From the same plant</h3><div class="chips" id="organs"></div></section><section><h3>Tastes like it</h3><div class="shelf" id="like"></div></section>
+<section><h3>Everything</h3><input id="find" type="search" placeholder="Search: tomato, spice, sea..." aria-label="Search the pantry" autocomplete="off"><div class="chips" id="kinds" role="group" aria-label="Kind"></div><div class="chips" id="tastes" role="group" aria-label="Taste"></div><div class="shelf" id="all"></div><button id="more">More</button></section></main>
+<script type="module">
+import * as THREE from 'three/webgpu'
+import { Fn, color, float, mix, mx_noise_float, positionWorld, screenUV, smoothstep, uniform, vec2, vec4 } from 'three/tsl'
+import { FAMILIES } from '../src/families/registry.js'
+import { ITEM_KINDS, itemOf, itemsOf, itemsWhere, plantOf, randomItem, TASTES } from '../src/index.js'
+import { createPlant } from '../src/three/plant.js'
+import { world } from '../src/three/material.js'
+import { createSlicer } from '../src/three/slice-view.js'
+import { cutSoon } from '../studio/growers.js'
+import { itemCard, kindWord } from '../studio/item-card.js'
+
+const $ = id => document.getElementById(id), ask = new URLSearchParams(location.search), phone = matchMedia('(pointer: coarse)').matches, C = c => new THREE.Color(c), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e }
+const say = t => { $('say').textContent = t }
+
+// ---- a warm shelf in the dark
+const box = $('stage'), renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: ask.has('webgl') }); await renderer.init(); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; box.prepend(renderer.domElement); const canvas = renderer.domElement
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.02, 200), tint = uniform(C('#6b4a35')), room = new THREE.Scene(), softbox = (c, i, p, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(...s), new THREE.MeshBasicMaterial({ color: C(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); room.add(m) }
+room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: '#2b2622', side: THREE.BackSide }))); softbox('#fff0d8', 9, [-6, 7, 5], [6, 4]); softbox('#ffd9b0', 4, [8, 4, -3], [3, 8]); softbox('#ffffff', 3, [0, 9, 0], [8, 8]); scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, 0.03).texture; scene.environmentIntensity = 0.6
+scene.backgroundNode = Fn(() => { const d = screenUV.sub(vec2(0.5, 0.45)).length(); return vec4(mix(tint.mul(0.42), color('#0d0a09'), smoothstep(0.02, 0.75, d)), 1) })()
+const sun = new THREE.DirectionalLight('#ffe9cc', 3.2), rim = new THREE.DirectionalLight('#a9c8ff', 1.6), lamp = new THREE.PointLight('#fff', 0.5, 0, 2); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.normalBias = 0.01; sun.shadow.bias = -0.0005; sun.position.set(-2.4, 4.6, 3.4); rim.position.set(3, 2.4, -3.4); lamp.position.set(0, 1, 0.8); Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.5, far: 14 }); scene.add(sun, sun.target, rim, lamp)
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ transparent: true })); floor.receiveShadow = true; floor.renderOrder = -1; floor.scale.setScalar(6); scene.add(floor)
+{ const q = positionWorld, grain = mx_noise_float(q.mul(vec2(3, 26).toVec3(0).xzy)).mul(0.5).add(mx_noise_float(q.mul(2.2)).mul(0.5)); floor.material.colorNode = vec4(mix(color('#2a1c13'), color('#5a3e2a'), grain.add(0.5)), smoothstep(1, 0.25, positionWorld.xz.length().div(6))); floor.material.roughnessNode = float(0.62).add(grain.mul(0.18)) }
+const fit = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }; new ResizeObserver(fit).observe(box); fit(); world.glow.value = 1.15
+
+// ---- what stands on it
+let item = null, view = null, plantMesh = null, mode = 'item', run = 0, turn = 0.4, tilt = 0.3, spin = 0, look = { y: 0.45, r: 1 }, goal = { y: 0.45, r: 1 }, born = 0, cut = false
+const clear = () => { view?.dispose(); view = null; if (plantMesh) { scene.remove(plantMesh); plantMesh.geometry.dispose(); plantMesh = null } }
+const small = i => { const { plant, id, name, noun, kind, organ, family, seed, colours, texture, glow } = i; return { plant, id, name, noun, kind, organ, family, seed, colours, texture, glow } }
+async function show(i, { push = true, open = false } = {}) {
+  const mine = ++run; item = i; mode = 'item'; cut = false; page(); if (push) history.replaceState(null, '', `${location.search}#i=${i.id}`); say(`Fetching ${i.noun.toLowerCase()}...`)
+  const next = createSlicer(small(i), { slice: ({ fruit, cuts, detail }) => cutSoon({ item: fruit, cuts, detail }), detail: phone ? 0.16 : 0.24, fine: phone ? 0.45 : 0.75 })
+  try { await next.ready } catch (e) { console.error(e); if (mine === run) say('This one would not come. Try another.'); return } if (mine !== run) return next.dispose()
+  clear(); view = next; const k = 1 / next.size, b = next.whole; next.group.scale.setScalar(k); scene.add(next.group); goal = { y: (b.max[1] - b.min[1]) * k * 0.46, r: Math.max(0.6, Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) * k * 0.62) }; born = 0; tint.value.set(i.colours.glow).lerp(C('#6b4a35'), 0.55); lamp.color.set(i.colours.glow); lamp.intensity = 0.3 + i.glow * 1.2; say('Tap it to cut it'); buttons()
+  next.on('cut', () => { cut = true; goal = { y: 0.27, r: 1.02 }; say(next.pieces.some(p => p.data.seeds?.length) ? 'Its seeds are in there: tap one' : i.cutting); buttons() }); if (open) slice()
+}
+const slice = () => view && !view.busy && (cut ? (view.reset().then(() => { cut = false; const b = view.whole, k = 1 / view.size; goal = { y: (b.max[1] - b.min[1]) * k * 0.46, r: 0.8 }; say('Tap it to cut it'); buttons() })) : view.style('best', camera))
+async function showPlant() {
+  const mine = ++run, i = item; mode = 'plant'; buttons(); say('Going back to where it grew...'); let d; try { d = await cutSoon({ plant: { ...(i.plant ?? { family: i.family, seed: i.seed }), ...(i.organ === 'fruit' && !i.plant ? { bearing: 0.9 } : {}) }, detail: phone ? 0.4 : 0.7 }) } catch (e) { console.error(e); return say('The plant would not grow just now.') } if (mine !== run) return
+  clear(); plantMesh = createPlant(d); const s = 1.5 / Math.max(d.max[1], (d.max[0] - d.min[0]) * 0.8, (d.max[2] - d.min[2]) * 0.8); plantMesh.scale.setScalar(s); scene.add(plantMesh); goal = { y: d.max[1] * s * 0.48, r: Math.max(d.max[1] * s * 0.62, (d.max[0] - d.min[0]) * s * 0.62, 0.7) }; born = 0; say(`${FAMILIES.get(i.family).name}: ${FAMILIES.get(i.family).echo ?? ''}`)
+}
+const button = (text, f, cls = '') => el('button', { type: 'button', textContent: text, onclick: f, className: cls })
+function buttons() { $('over').replaceChildren(...(mode === 'plant' ? [button(`Its ${item.noun.toLowerCase()}`, () => show(item), 'main')] : [button(cut ? 'Whole again' : 'Cut it', slice, 'main'), button('Its plant', showPlant)]), ...(mode === 'plant' ? [el('a', { className: 'link', href: `../${location.pathname.includes('examples') ? 'index.html' : ''}#family=${item.family}&seed=${item.seed}`, textContent: 'Open in the Studio' })] : [])) }
+
+// ---- the page round it
+const thing = i => { const b = button('', () => { show(i); scrollTo({ top: 0, behavior: 'smooth' }) }, 'thing'), pic = el('span', { className: 'pic' }), img = el('img', { loading: 'lazy', alt: '', src: `../studio/thumbs/family-${i.family}.webp`, onerror: () => img.remove() }); pic.style.setProperty('--a', i.colours.flesh); pic.style.setProperty('--b', i.colours.skin); pic.append(img); b.append(pic, el('b', { textContent: i.name }), el('small', { textContent: `${kindWord(i.kind)}, ${TASTES[i.tastes[0]]}` })); return b }
+function page() {
+  $('card').replaceChildren(itemCard(item)); buttons(); const own = itemsOf(plantOf(item)); $('organs').replaceChildren(...own.map(o => { const b = button(o.noun, () => show(o)); b.setAttribute('aria-pressed', o.id === item.id); return b })); $('same').hidden = own.length < 2
+  setTimeout(() => $('like').replaceChildren(...itemsWhere({ kind: item.kind, taste: item.tastes[0], texture: item.texture, limit: 14 }).filter(o => o.family !== item.family).slice(0, 6).map(thing)), 60)
+}
+const filter = { kind: null, taste: null, text: '' }; let shown = 24
+function all() { const list = itemsWhere({ kind: filter.kind ?? undefined, taste: filter.taste ?? undefined, text: filter.text || undefined, organ: filter.kind || filter.text ? undefined : 'fruit', limit: shown + 1 }); $('all').replaceChildren(...list.slice(0, shown).map(thing)); $('more').hidden = list.length <= shown; if (!list.length) $('all').replaceChildren(el('p', { textContent: 'Nothing like that grows here. Try "sea", "nut" or "sour".' })) }
+const chips = (id, key, list) => { const draw = () => $(id).replaceChildren(...list.map(([v, t]) => { const b = button(t, () => { filter[key] = filter[key] === v ? null : v; shown = 24; draw(); all() }); b.setAttribute('aria-pressed', filter[key] === v); return b })); draw() }
+chips('kinds', 'kind', ITEM_KINDS.map(k => [k, kindWord(k)])); chips('tastes', 'taste', Object.entries(TASTES)); let typing; $('find').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { filter.text = $('find').value.trim(); shown = 24; all() }, 180) }; $('more').onclick = () => { shown += 24; all() }; $('any').onclick = () => { show(randomItem({ seed: Math.floor(Math.random() * 1e9) })); scrollTo({ top: 0, behavior: 'smooth' }) }
+
+// ---- fingers: a tap cuts, or takes a seed; a drag turns
+let from = null; canvas.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY, 0] }); addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from[0]; from[2] += Math.abs(dx) + Math.abs(e.clientY - from[1]); turn -= dx * 0.009; spin = -dx * 0.5; if (e.pointerType === 'mouse') tilt = clamp(tilt + (e.clientY - from[1]) * 0.006, 0.02, 1.2); from[0] = e.clientX; from[1] = e.clientY })
+const ray = new THREE.Raycaster(); addEventListener('pointerup', e => { const f = from; from = null; if (!f || f[2] > 9 || e.target !== canvas) return; const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); if (mode === 'plant') return void show(item); const s = cut && view?.seedAt(ray); if (s) { const own = itemsOf(plantOf(item)).find(o => o.organ === 'seed'); if (own) return void show(own) } if (!cut) slice() }); addEventListener('pointercancel', () => { from = null })
+const time = new THREE.Timer(), still = matchMedia('(prefers-reduced-motion: reduce)').matches
+function frame() {
+  time.update(); const dt = Math.min(time.getDelta(), 0.05), k = 1 - Math.exp(-dt * 6); born += dt; view?.update(dt); spin *= Math.exp(-dt * 3); if (!from) turn += dt * ((still ? 0 : 0.16) + spin); look.y += (goal.y - look.y) * k; look.r += (goal.r - look.r) * k; const s = ease(clamp(born / 0.45)); if (plantMesh) plantMesh.visible = true; if (view && !cut) view.group.position.y = (1 - s) * 0.12
+  const d = look.r / Math.tan(camera.fov * Math.PI / 360) / Math.min(1, camera.aspect) * 1.12, mid = look.y - look.r * 0.06; camera.position.set(Math.sin(turn) * Math.cos(tilt) * d, mid + Math.sin(tilt) * d, Math.cos(turn) * Math.cos(tilt) * d); camera.lookAt(0, mid, 0); renderer.render(scene, camera); if (!ask.has('still')) requestAnimationFrame(frame)
+}
+Object.assign(window, { pantryPage: { get item() { return item }, get view() { return view }, get plant() { return plantMesh }, show, showPlant, slice, frame, itemOf }, }); requestAnimationFrame(frame)
+const at = decodeURIComponent(/#i=([^&]+)/.exec(location.hash)?.[1] ?? ''); let first = null; try { first = at && itemOf(at) } catch (e) { console.warn(e.message) } await show(first || randomItem({ seed: new Date().toDateString(), kind: ['fruit', 'vegetable'] })); window.ready = true; setTimeout(all, 300); addEventListener('hashchange', () => { const id = decodeURIComponent(/#i=([^&]+)/.exec(location.hash)?.[1] ?? ''); if (id && id !== item.id) try { show(itemOf(id)) } catch (e) { say(e.message) } })
+</script>
+</body>
+</html>

@@ -5,15 +5,17 @@ import { cross, dot, norm, sub } from '../core/math.js'
 import { Paint, W } from '../core/cut.js'
 import { grow } from '../grow.js'
 import { resolve } from '../genome.js'
-import { fruitOf, LARDER } from './larder.js'
+import { fruitOf, LARDER, PIECES } from './larder.js'
 import { crystal, DWELLERS, fang } from './larder-things.js'
 const { min, max, round, hypot, abs, ceil, floor, sqrt, sin, cos } = Math
 
 /** The fruit's own workings, and where the whole one stands: metres = home + S * (x, y, z axes) * unit point. As serve(F, 'whole') in larder.js has it. */
 function whole(genome, detail, then) {
-  const g = resolve({ ...genome, form: 'whole' }), kind = LARDER.get(g.family); if (!kind) throw new Error(`"${g.family}" is not a larder fruit`)
+  // Anything sliceFruit() can cut has an inside to show: what other plants bear, their seeds, a drop of sap.
+  const own = PIECES.get(genome.kind)?.(genome), g = own?.genome ?? resolve({ ...genome, form: 'whole' }), kind = own?.kind ?? LARDER.get(g.family); if (!kind) throw new Error(`"${g.family}" is not a larder fruit`)
   return grow(g, { detail, build(ctx, mesh) {
-    const F = fruitOf(ctx, kind, 2.4), eye = norm([sin(0.5), 0, cos(0.5)]), right = [eye[2], 0, -eye[0]], up = kind.lie ? norm([right[0], right[1] + 0.12, right[2]]) : norm([0.05, 1, 0.08]), face = kind.lie ? [eye[0], 0.5, eye[2]] : eye, y = up, z = norm(sub(face, y.map(v => v * dot(face, y)))), x = cross(y, z), S = g.height / (2 * F.U)
+    if (kind.dials) ctx = { ...ctx, g: { ...ctx.g, ...kind.dials } }
+    const F = fruitOf(ctx, kind, 2.4), eye = norm([sin(0.5), 0, cos(0.5)]), right = [eye[2], 0, -eye[0]], up = kind.lie ? norm([right[0], right[1] + 0.12, right[2]]) : norm([0.05, 1, 0.08]), face = kind.lie ? [eye[0], 0.5, eye[2]] : eye, y = up, z = norm(sub(face, y.map(v => v * dot(face, y)))), x = cross(y, z), S = kind.S ?? g.height / (2 * F.U)
     const s = F.carve.skin, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], P = new Float32Array(s.n * 3); for (let i = 0; i < s.n; i++) for (let c = 0; c < 3; c++) { const v = x[c] * s.a[i * W] + y[c] * s.a[i * W + 1] + z[c] * s.a[i * W + 2]; P[i * 3 + c] = v; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v }
     const home = [-(lo[0] + hi[0]) / 2, -lo[1] - 0.004, -(lo[2] + hi[2]) / 2].map(v => v * S); then({ F, ctx, mesh, S, home, x, y, z, lo, hi, to: p => [0, 1, 2].map(c => home[c] + (x[c] * p[0] + y[c] * p[1] + z[c] * p[2]) * S) })
   } })
