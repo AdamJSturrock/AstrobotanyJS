@@ -60,6 +60,9 @@ export class PlantMesh {
   markRole(from, role, to = this.n) { for (let i = Math.max(0, from), e = Math.min(to, this.n); i < e; i++) this.roleA[i] = role; return this }
   /** Tag vertices [from, to) as roots growing outward from foot (or trunk join when stilt is true), never swaying. */
   markRoot(from, foot, stilt = false, to = this.n) { if (to > from) { this.rootMeta.push({ from, to, foot: [foot[0], foot[1], foot[2]], stilt }); this.markRole(from, ROLE.ROOT, to) } return this }
+  /** Gives every root its foot as pivot now, as finish() will do anyway: what is then grown on a root (rime, crystals, drops) copies the
+   *  pivot it will have in the end and stays on it. grow() asks for it in second editions; older plants keep their bytes. */
+  seatRoots() { for (const { from, to, foot, stilt } of this.rootMeta) for (let i = Math.max(0, from), e = Math.min(to, this.n), R = this.rootA; i < e; i++) { const j = i * 7; R[j] = foot[0]; R[j + 1] = stilt ? foot[1] : 0; R[j + 2] = foot[2]; R[j + 3] = 0; R[j + 4] = 1; R[j + 5] = 0; R[j + 6] = 0; if (!stilt) this.bindA[i * 4] = 0 } return this }
   /** Register an animated falling-leaf vertex range { from, to, launch, land, slot, phase, speed, seed, birth }. */
   markFall(meta) { if (meta.to > meta.from) { this.fallMeta.push(meta); this.markRole(meta.from, ROLE.FALL, meta.to) } return this }
   /** Four-dimensional vertices from here on (see the header). slice: seen as slices (a ball turning out of our space shrinks to

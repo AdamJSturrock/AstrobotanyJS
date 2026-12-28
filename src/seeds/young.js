@@ -29,6 +29,7 @@ export const ROUTES = {
 /** Second editions (src/families/editions.js) that come up another way than their name or home says, because of how they are drawn now. */
 const AGAIN = {
   caltrop: 'drop', // a heavy burr on runners that end in burrs: uncoiling like a fern, those were flung about like flails
+  foambush: 'drop', physoapcluster: 'drop', kinxklein: 'drop', // foam, soap and blown glass swell; they never were rolled up
 }
 /** Which of them a plant takes, by where it lives, what it is made of and whether it stands on anything. */
 export function routeOf(genome, floats = false) {
