@@ -79,4 +79,4 @@ export function bearsOf(id) {
 /** How well a donor's fruit suits a host, 0..1: the same class, the same home. For a random pick that still makes sense. */
 export function suits(host, donor) { const a = bearsOf(host), b = bearsOf(donor); return (a.what === b.what ? 1 : a.group === b.group ? 0.6 : a.fruitless || b.fruitless ? 0 : 0.15) * (FAMILIES.get(host).habitat === FAMILIES.get(donor).habitat ? 1 : 0.6) }
 /** The cut that shows an inside best: 'half' down the middle, or 'across'. */
-export const bestCut = inside => ['prism', 'pips', 'locules', 'chambers', 'rings', 'labyrinth', 'gyroid', 'comb', 'cob', 'roe', 'nautilus', 'roll', 'rock'].includes(inside) ? 'across' : 'half'
+export const bestCut = inside => ['prism', 'pips', 'locules', 'chambers', 'rings', 'labyrinth', 'gyroid', 'comb', 'cob', 'roe', 'nautilus', 'roll', 'rock', 'honeyed'].includes(inside) ? 'across' : 'half'

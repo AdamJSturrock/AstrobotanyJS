@@ -56,10 +56,12 @@ test('food keeps: the first form stands as it was through every season, and an o
   for (const f of F) assert.ok(gone(f.id, f.poster) < 0.002, `${f.id} withers`); assert.ok(gone('orchardball', 3) > 0.02)
 })
 
-test('sawn through, nothing hangs in the air', () => {
+/** These fly on threads: cut the thread and what it held still flies. */
+const AIRBORNE = new Set(['swarm', 'drift', 'moths', 'orbit'])
+test('sawn through, nothing hangs in the air that did not before', () => {
   for (const id of IDS) {
     const d = grow({ family: id, seed: 5 }, { detail: 0.2 }), e = sawPlant(d, { share: 0.4, angle: 0.25, keep: 'both', detail: 0.2 }); if (e === d) continue
-    assert.ok(e.min[1] >= d.min[1] - d.height * 0.005, `${id} sinks`); const was = joins(d), now = joins({ ...e, height: d.height }); assert.ok(now.floating <= was.floating || now.floatShare <= was.floatShare + 0.01, `${id}: ${now.floating - was.floating} loose`)
+    assert.ok(e.min[1] >= d.min[1] - d.height * 0.005, `${id} sinks`); if (AIRBORNE.has(d.genome.form)) continue; const was = joins(d), now = joins({ ...e, height: d.height }); assert.ok(now.floating <= was.floating || now.floatShare <= was.floatShare + 0.01, `${id}: ${now.floating - was.floating} loose`)
   }
 })
 

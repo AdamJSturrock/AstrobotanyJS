@@ -71,7 +71,7 @@ food('sausagegourd', 'Sausage gourds', sausageGourd, ['garland', 'coil', 'bunch'
   pantry: { kind: 'vegetable', taste: { umami: 1, salt: 0.6, hum: 0.3 }, texture: 'juicy', scent: 'wood smoke and fennel', heat: 0.3, poison: 0, colours: { skin: '#8f2a10', flesh: '#cf4030', juice: '#ffb27a' }, cutting: 'The skin snaps, and there is a star in it.', cooking: 'It spits, splits and browns.' },
   genes: { gauze: [0.9, 1], plump: [0, 1, 0.5, 'Plumpness', 'tips'], sear: [0.2, 1, 0.6, 'Seared', 'tips'], arms: [4, 9, 6, 'Links', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.3], restless: [0.1, 0.5], shy: [0.2, 0.8] },
 })
-food('doughnutfungus', 'Doughnut fungi', doughnutFungus, ['budding', 'hydra', 'worm', 'orbit'], { what: 'spores', inside: 'jam', noun: 'Ring', group: 'spores' }, {
+food('doughnutfungus', 'Doughnut fungi', doughnutFungus, ['budding', 'hydra', 'worm', 'orbit'], { own: false, what: 'bud', inside: 'jam', noun: 'Ring', group: 'spores' }, {
   poster: 104, echo: 'hydras and fairy rings', height: [0.5, 2], nouns: ['ring', 'glaze', 'hoop', 'quoit', 'torus'], flesh: { wood: 'rings', heart: 'pool' },
   about: 'Rings that bud from rings, each born through the one before. It sweats a glaze against the rain, and its spores are the sprinkles: they stick to whoever takes the first bite. The oldest rings have teeth.',
   pantry: { kind: 'mushroom', taste: { sweet: 1, umami: 0.2, sour: 0.3 }, texture: 'foamy', scent: 'warm sugar', heat: 0.2, poison: 0, colours: { skin: '#ff9ac2', flesh: '#f8dfae', juice: '#c3102f' }, cooking: 'The glaze runs and the hole closes.' },
