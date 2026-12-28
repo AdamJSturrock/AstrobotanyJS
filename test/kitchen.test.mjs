@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import '../src/index.js'
-import { DISHES, dishParts, forgetBits, growDish, itemOf, resolveDish, SCHEMES } from '../src/kitchen/index.js'
+import { CUISINES, DISHES, dishCode, dishParts, forgetBits, growDish, itemOf, resolveDish, SCHEMES } from '../src/kitchen/index.js'
 import { VESSELS } from '../src/kitchen/vessels.js'
 
 test('a recipe is plain data, the same from the same seed, and says what it is served on', () => {
@@ -20,3 +20,24 @@ for (const form of process.env.KITCHEN_ALL ? Object.keys(DISHES) : ['noodles', '
   assert.ok(d.parts.some(p => p.id === 'vessel' || p.id === 'bowl' || p.id === 'glass' || p.id === 'ring'), 'nothing holds it')
 })
 test('the same dish twice is the same mesh', () => { const a = growDish({ seed: 9, form: 'eggs' }, { detail: 0.3 }); forgetBits(); assert.deepEqual(growDish({ seed: 9, form: 'eggs' }, { detail: 0.3 }).position, a.position) })
+
+test('a link keeps a dish: what is in it, its plate and its light', () => {
+  for (let seed = 1; seed <= 25; seed++) { const a = resolveDish(seed % 2 ? seed : { seed, cuisine: Object.keys(CUISINES)[seed % 6] }), code = dishCode(a); assert.match(code, /^[\w.~-]+$/, 'only what a link takes as it is'); assert.deepEqual(resolveDish(code), a) }
+  // Links of today must open for good: never change this text, only what is new may be added.
+  const old = '1~stack~40~4~bark.2.bone~tide~bun.sawgrass.147~slab.bloodmango.102~melt.cherrybush.335~round.roefig.120~rings.worldonion.101~leaf.bmdulse.192~sauce.cloudhead.300~sticks.pulseroot.103', r = resolveDish(old)
+  assert.deepEqual(r.vessel, { id: 'bark', name: 'Bark board', tone: 'bone', way: 2 }); assert.equal(r.scheme, 4); assert.equal(r.cuisine, 'tide'); assert.deepEqual(r.slots, { bun: 'sawgrass/fruit/147', slab: 'bloodmango/fruit/102', melt: 'cherrybush/fruit/335', round: 'roefig/fruit/120', rings: 'worldonion/fruit/101', leaf: 'bmdulse/fruit/192', sauce: 'cloudhead/fruit/300', sticks: 'pulseroot/fruit/103' }); assert.equal(dishCode(r), old)
+  const d = growDish({ seed: 11, form: 'eggs' }, { detail: 0.2 }), e = growDish(dishCode(d.dish), { detail: 0.2 }); assert.ok(d.dish.vessel.way > 0); assert.deepEqual(e.position, d.position); assert.deepEqual(e.ink, d.ink)
+  // A plant or a pot that is gone is replaced; a dish that is gone says so.
+  const gone = resolveDish(old.replace('bloodmango', 'nosuchplant').replace('bark', 'nosuchpot')); assert.ok(itemOf(gone.slots.slab).name); assert.equal(gone.slots.bun, r.slots.bun); assert.throws(() => resolveDish('1~gruel~1~1~..~'), /not a dish/)
+})
+test('every kitchen cooks with what grows there', () => {
+  for (const cuisine of Object.keys(CUISINES)) for (let seed = 1; seed <= 6; seed++) { const a = resolveDish({ seed, cuisine }); assert.equal(a.cuisine, cuisine); assert.deepEqual(resolveDish(a), a) }
+  assert.throws(() => resolveDish({ cuisine: 'moon' }), /Unknown cuisine "moon"/)
+})
+const THREE = await import('three').catch(() => null)
+test('a dish saved as a GLB loads back whole, its plate with it', { skip: !THREE && 'three is not installed' }, async () => {
+  const { dishGLB } = await import('../src/three/kitchen-glb.js'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), d = growDish({ seed: 40, form: 'stack' }, { detail: 0.2 }), { blob, triangles, name } = await dishGLB(d), g = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), ''), box = new THREE.Box3().setFromObject(g.scene), nodes = [], mats = new Set(); let n = 0
+  assert.equal(blob.type, 'model/gltf-binary'); assert.match(name, /^[a-z0-9-]+\.glb$/); assert.equal(triangles, d.triangles); assert.ok(blob.size < 40e6)
+  g.scene.traverse(o => { if (o.userData.step) nodes.push(o); if (o.isMesh) { n += o.geometry.index.count / 3; mats.add(o.material); assert.ok(o.geometry.attributes.color && o.geometry.attributes.normal) } }); assert.equal(n, d.triangles); assert.equal(nodes.length, d.parts.length)
+  assert.ok(nodes.some(o => o.userData.name === 'Bark board' || /Bark_board|Bark board/.test(o.name)), 'the plate is in it'); assert.ok([...mats].some(m => m.emissive?.getHex()), 'something shines'); assert.ok(box.min.y > -0.012 && box.max.y > 0.1 && box.max.y < 0.4, 'it stands on the ground, in metres'); assert.ok(mats.size < 40, `${mats.size} materials`)
+})
