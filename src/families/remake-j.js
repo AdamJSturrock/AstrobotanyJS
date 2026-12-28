@@ -30,5 +30,5 @@ remake('bmsargassum', { echo: 'flies in amber, if they had minded less', about: 
   poster: 102, build: C.bmsargassum, height: [0.9, 2.4], genes: { hyper: pace(0.3, 0.6), boughs: [2, 4, 3, 'Boughs to a fork', 'shape'] } })
 remake('bmironjaw', { echo: 'a loaf torn in two', about: 'One body of something like soft metal, that parted along a crooked seam and has been trying ever since to remember how it fitted. It comes almost together, and opens again. Wet threads still go across.',
   poster: 107, build: C.bmironjaw, height: [0.7, 1.9], genes: { hyper: pace(0.35, 0.7), teeth: [1.6, 2.8, 2.2, 'Steps in the seam', 'shape'] } })
-remake('bmscaletree', { echo: 'stockings that have slipped', about: 'It grows its new skin from the top and lets the old ones slip. They sag down it in folds, one under another, lit along the edge where each has come away. The newest is at the tip, wet, and still wound up.',
-  poster: 102, build: C.bmscaletree, height: [2, 5], genes: { hyper: pace(0.25, 0.5), skins: [6, 10, 8, 'Skins', 'shape'] } })
+remake('bmscaletree', { echo: 'stockings that have slipped', about: 'A few trunks out of one foot. Each grows its new skin from the top and lets the old ones slip. They sag down it in folds, one under another, lit along the edge where each has come away. The newest is at the tip, wet, and still wound up.',
+  poster: 107, build: C.bmscaletree, height: [2, 5], genes: { hyper: pace(0.25, 0.5), skins: [6, 10, 8, 'Skins', 'shape'] } })
