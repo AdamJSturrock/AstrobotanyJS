@@ -19,11 +19,12 @@ const mesh = growDish(recipe, { detail: 0.6 })            // mesh data like grow
 In three.js:
 
 ```js
-import { createDish, dishLight } from 'astrobotanyjs/three/kitchen'
+import { createDish, dishLight, liveDish } from 'astrobotanyjs/three/kitchen'
 
 const dish = createDish(mesh)                             // a group, one child a part, in metres
 dish.scale.setScalar(10); scene.add(dish)
-const lights = dishLight(scene, renderer, mesh.scheme)    // light, room and table; lights.dispose() takes them away
+const lights = dishLight(scene, renderer, mesh.scheme)    // lamps, table and a blurred kitchen behind; lights.dispose() takes them away
+renderer.setAnimationLoop(t => { liveDish(dish, t / 1000); renderer.render(scene, camera) }) // lids open, cakes turn, soup hangs
 ```
 
 ## Asking for a dish
@@ -44,6 +45,10 @@ const lights = dishLight(scene, renderer, mesh.scheme)    // light, room and tab
 - `mesh.vesselData`: the vessel on its own, `mesh.vapour`: where it steams, `mesh.pools`: where broth stands.
 
 `src/kitchen/worker.js` cooks off the main thread. The page's own worker, `examples/kitchen/cook.js`, does the same but fetches only the plants of the dish on the built site. A dish takes about one to seven seconds of work, by its form and detail.
+
+A part with `move` turns, floats or opens on a hinge; `liveDish(dish, seconds)` plays it.
+
+`dishLight` takes `{ lamps: 1 to 5 }`: more lamps make softer shadows and cost more. Use 1 on a weak phone. Items marked `safe: 'never'` are not cooked.
 
 ## Limits
 
