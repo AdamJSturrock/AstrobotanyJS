@@ -15,7 +15,7 @@ import { createPlant } from './plant.js'
 
 const V3 = a => uniform(new THREE.Vector3(...a)), SMALL = 1, MIRROR = 2 // layers: what the river does not mirror, and what only it does
 /**
- * createGorge(grown) -> { group, update(dt, camera), at(s) -> { eye, at }, setQuality?, dispose() }. grown: growGorge() of src/gorge/, made in a
+ * createGorge(grown) -> { group, update(camera, tall), at(s) -> { eye, at }, tune(step), stats(), dispose() }. grown: growGorge() of src/gorge/, made in a
  * worker or on the page. Put group in a scene, call update() each frame, let the camera have layer 1 too: camera.layers.enable(1).
  */
 export function createGorge(g, { mirror = true, shafts = true, halos = true } = {}) {
