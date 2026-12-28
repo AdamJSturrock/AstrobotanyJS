@@ -8,6 +8,8 @@ const need = { skip: !THREE && 'three is not installed' }
 
 // Families whose generators record no skeleton: clumps, chains, hangers, floaters, blocks, one with litter-like loose bits.
 const LOOSE = ['springblade', 'inkveil', 'vegginger', 'chimegrass', 'paraseed', 'cosvoxel', 'holefruit', 'sfwalllung', 'bmcorkscrew', 'witchegg']
+/** sfwalllung has been drawn again and now records its lungs as limbs, so it is its first edition that is loose. */
+const loose = family => ({ family, seed: 3, ...(family === 'sfwalllung' ? { edition: 1 } : {}) })
 
 const spin = (q, v) => { const [x, y, z] = v, a = 2 * (q[1] * z - q[2] * y), b = 2 * (q[2] * x - q[0] * z), c = 2 * (q[0] * y - q[1] * x); return [x + q[3] * a + q[1] * c - q[2] * b, y + q[3] * b + q[2] * a - q[0] * c, z + q[3] * c + q[0] * b - q[1] * a] }
 const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]
@@ -28,7 +30,7 @@ const stays = d => ({ ...d, hyper: null, genome: { ...d.genome, genes: { ...d.ge
 
 test('plants without a recorded skeleton get a true branching one', () => {
   for (const family of LOOSE) for (const maxBones of [16, 64]) {
-    const d = grow({ family, seed: 3 }, { detail: 0.2 }), before = [d.position.slice(), d.index.slice()], rig = buildRig(d, { maxBones }), B = rig.bones, tag = `${family} ${maxBones}`
+    const d = grow(loose(family), { detail: 0.2 }), before = [d.position.slice(), d.index.slice()], rig = buildRig(d, { maxBones }), B = rig.bones, tag = `${family} ${maxBones}`
     assert.equal(rig.meta.source, 'branches', tag); assert.ok(rig.meta.limbs >= 2 && B.length <= maxBones, tag); assert.equal(rig.meta.boneCount, B.length)
     assert.equal(B[0].parent, -1); assert.equal(new Set(B.map(b => b.name)).size, B.length, `${tag}: names`)
     const size = Math.max(...[0, 1, 2].map(k => d.max[k] - d.min[k])), kids = new Set(B.slice(1).map(b => b.parent)), used = new Set()
@@ -46,8 +48,9 @@ test('plants without a recorded skeleton get a true branching one', () => {
 
 test('the Wind clip carries the skin where pose() has it, limb by limb, and closes', () => {
   let still = 0, turned = 0, slid = 0
-  for (const family of LOOSE) {
-    const d = grow({ family, seed: 3 }, { detail: 0.2 }), rig = buildRig(d), m = stays(d), full = bakeRigAnimation(rig, d), turns = bakeRigAnimation(rig, d, { stretch: false })
+  // The new sfwalllung is in it too: bones cannot swell as its lungs do, but they must not shake what stands still.
+  for (const plant of [...LOOSE.map(loose), { family: 'sfwalllung', seed: 3 }]) {
+    const { family } = plant, d = grow(plant, { detail: 0.2 }), rig = buildRig(d), m = stays(d), full = bakeRigAnimation(rig, d), turns = bakeRigAnimation(rig, d, { stretch: false })
     assert.equal(full.tracks.length, rig.bones.length - 1); assert.ok(full.tracks[0].positions && !turns.tracks[0].positions)
     for (const t of full.tracks) { for (let c = 0; c < 4; c++) assert.ok(Math.abs(t.values[c] - t.values.at(c - 4)) < 1e-5, `${family} closes`); for (let c = 0; c < 3; c++) assert.ok(Math.abs(t.positions[c] - t.positions.at(c - 3)) < 1e-5) }
     let a = 0, b = 0, c = 0; for (const k of [6, 18, 30]) { const P = pose(m, { time: k / 12 }), n = d.count * d.height ** 2; a += rms(d.position, P, n); b += rms(skinned(d, rig, turns, k), P, n); c += rms(skinned(d, rig, full, k), P, n) }

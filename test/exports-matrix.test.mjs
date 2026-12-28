@@ -24,7 +24,7 @@ function unzip(b) {
 const jsonOf = b => { const v = new DataView(b.buffer, b.byteOffset); return v.getUint32(0, true) === 0x46546c67 ? JSON.parse(text(b.subarray(20, 20 + v.getUint32(12, true)))) : JSON.parse(text(b)) }
 const whole = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
 
-const PLANT = grow({ family: 'sporecannon', seed: 3 }, { detail: 0.12 }), BIG = grow({ family: 'pitcher', seed: 4 }, { detail: 0.12 }) // the first has everything there is to switch; the second is large enough to make lighter
+const PLANT = grow({ family: 'sporecannon', seed: 3, edition: 1 }, { detail: 0.12 }), BIG = grow({ family: 'pitcher', seed: 4 }, { detail: 0.12 }) // the first has everything there is to switch (in its first edition: the second has no glass); the second is large enough to make lighter
 const LEAFY = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.12 }), SAWN = grow({ family: 'kinredmaple', seed: 5 }, { detail: 0.08, saw: { share: 0.4 } }), OF = { cards: LEAFY, saw: SAWN, litter: LEAFY, element: grow(infuse({ family: 'pitcher', seed: 4 }, { mix: { Mellune: 0.6, Umb: 0.4 } }, 0.7), { detail: 0.08 }) }
 const MAKE = { glb: 'exportGLB', gltf: 'exportGLTF', fbx: 'exportFBX', obj: 'exportOBJ', usdz: 'exportUSDZ', ply: 'exportPLY', stl: 'exportSTL', lods: 'exportLODBundle', kit: 'exportEngineKit' }
 const SMALL = { textures: false, colliders: false, textureSize: 64, maxBones: 12, rig: false, normalMap: false, levels: [{ name: 'LOD0', detail: 0.12, screen: 0.3 }, { name: 'LOD1', detail: 0.06, screen: 0 }], engine: 'godot', detail: 0.12 }
