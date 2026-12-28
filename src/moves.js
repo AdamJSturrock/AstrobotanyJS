@@ -27,7 +27,7 @@ const kept = new WeakMap(), hash = n => { const x = sin(n * 12.9898 + 4.1) * 437
  */
 export function movesOf(genome) {
   if (!genome) return null; if (kept.has(genome)) return kept.get(genome); const m = MOVES?.get(genome.family); let r = null
-  if (m) { const s = typeof genome.seed === 'number' ? genome.seed : 7, pace = 0.86 + 0.28 * hash(s), A = [0, 1].map(i => { const l = m.layers[i] ?? {}; return [...KEYS.map(k => (l[k] ?? 0) * (k === 'rate' ? pace : 1)), hash(s + 31 + i * 7)] }); r = { hold: m.hold, A } }
+  if (m) { const s = typeof genome.seed === 'number' ? genome.seed : 7, pace = 0.86 + 0.28 * hash(s), start = hash(s + 31), A = [start, (start * 7.13 + 0.37) % 1].map((from, i) => { const l = m.layers[i] ?? {}; return [...KEYS.map(k => (l[k] ?? 0) * (k === 'rate' ? pace : 1)), from] }); r = { hold: m.hold, A } }
   kept.set(genome, r); return r
 }
 const ease = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -38,9 +38,10 @@ const ease = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return 
 export function stir(p, n, c0, q, H, t, out = [0, 0, 0]) {
   out[0] = out[1] = out[2] = 0; const x = p[0] / H, y = p[1] / H, z = p[2] / H, w = (q.hold > 0 ? ease(0, q.hold, y) : 1) * ease(0, 2, t) * H; if (!(w > 0)) return out
   const r = hypot(x, z), h = min(1.3, max(0, y)), tall = h * sqrt(h), a = atan2(z, x + 1e-6), mid = min(1, r * 5)
+  const ox = c0 ? p[0] - c0[0] : 0, oy = c0 ? p[1] - c0[1] : 0, oz = c0 ? p[2] - c0[2] : 0, thick = c0 ? min(1, 0.04 * H / max(1e-6, hypot(ox, oy, oz))) / H : 0 // a fat trunk swells no further than a limb
   for (const A of q.A) { const [swell, lift, lean, twist, up, away, round, rate, pulse, sharp, girth, start] = A; if (!rate) continue
-    const f = TAU * (t * rate - h * up - r * away + start) - a * round, wave = u => { const s = sin(u), b = (0.5 + 0.5 * s) ** 5 * 1.6 - 0.4; return s + (b - s) * sharp }, on = round ? mid : 1, s = wave(f) * on * w, c = sin(f + 1.9) * on * w, tw = twist * s * min(1, h * 1.4), g = c0 ? girth * s / H : 0
-    out[0] += x * swell * s + lean * tall * s - z * tw + (n ? n[0] * pulse * s : 0) + (g && (p[0] - c0[0]) * g); out[1] += lift * s + (n ? n[1] * pulse * s : 0) + (g && (p[1] - c0[1]) * g); out[2] += z * swell * s + lean * tall * c + x * tw + (n ? n[2] * pulse * s : 0) + (g && (p[2] - c0[2]) * g) }
+    const f = TAU * (t * rate - h * up - r * away + start) - a * round, wave = u => { const s = sin(u), b = (0.5 + 0.5 * s) ** 5 * 1.6 - 0.4; return s + (b - s) * sharp }, on = round ? mid : 1, s = wave(f) * on * w, c = sin(f + 1.9) * on * w, tw = twist * s * min(1, h * 1.4), g = girth * s * thick
+    out[0] += x * swell * s + lean * tall * s - z * tw + (n ? n[0] * pulse * s : 0) + ox * g; out[1] += lift * s + (n ? n[1] * pulse * s : 0) + oy * g; out[2] += z * swell * s + lean * tall * c + x * tw + (n ? n[2] * pulse * s : 0) + oz * g }
   return out
 }
 
