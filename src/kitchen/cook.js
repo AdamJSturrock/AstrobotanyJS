@@ -6,7 +6,8 @@ import { growItem } from '../pantry/grow.js'
 export function dishJob({ menu, into, order, taste, cook, detail = 0.5 }) {
   if (menu) return menu === 'all' ? { dishes: DISHES, cuisines: CUISINES } : DISHES; if (into) return dishesFor(into); if (order !== undefined) return resolveDish(order); if (taste) return growItem(taste, { detail: 0.08 })
   const d = growDish(cook, { detail }); if (d.vesselData) delete d.vesselData.vessel // it holds functions
-  d.items = Object.fromEntries([...new Set(d.parts.map(p => p.item).filter(Boolean))].map(k => { const i = itemOf(k); return [k, { name: i.name, cooking: i.cooking }] })); try { d.code = dishCode(d.dish) } catch { d.code = null } return d
+  d.items = Object.fromEntries(Object.values(d.dish.slots).map(q => { const i = itemOf(q); return [i.id, { name: i.name, cooking: i.cooking, ...(i.plant ? { own: true } : {}) }] })); // from the recipe: an item of a tuned plant is known only there
+  try { d.code = dishCode(d.dish) } catch { d.code = null } return d
 }
 /** Genomes of what a recipe is made of, to have their code at hand. */
 export function plantsIn(recipe) { return Object.values(recipe.slots).map(id => { const i = itemOf(id); return [i, i.plant ?? { family: i.family, seed: i.seed }] }) }

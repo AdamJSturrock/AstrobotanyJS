@@ -10,13 +10,14 @@ The first release.
 
 - **Pantry**: a picture of a thing from all 1,197 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
+- **Plants that stood still now move**: 103 families have a movement of their own in calm air: a swallow climbs a vine, a glass coil winds and lets go, rings lift one after another.
 - **A governor for frame rate**: `createGovernor` watches real frame times and steps the picture down, and carefully up again. The worlds, the gorge and the reef use it; add `?stats` to see it work.
 - **Ground underfoot in the worlds**: up to five real ground textures near you, blended by slope and damp, plants and stones in clusters, and shade where things meet the ground.
 - **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.
 - **Plants that grow food**: 24 new families, from noodle vines to living honeycomb, with seventeen new insides. A gene `keeps` holds a plant's fruit open in every season.
 - **Stones**: brighter bismuth, phantoms you can see inside a crystal, cleaner faces, splinters round broken rock.
 - **The alien gorge**: a canyon you can walk, thick with moss and with plants that look back, lean and light up as you come near. Its moss, gusts of wind and light work in any scene. Built with ideas from Ravine (MIT). Try `/gorge/`.
-- **The kitchen**: 24 kinds of alien meal from a seed, made of what the plants bear, on 28 kinds of living plate and bowl. Pick a course and one of six cuisines, share a link that keeps its ingredients, or save the dish as a GLB. Try `/kitchen/`.
+- **The kitchen**: 30 kinds of alien meal from a seed, made of what the plants bear, on 28 kinds of living plate and bowl. Pick a course and one of six cuisines, share a link that keeps its ingredients, or save the dish as a GLB. Try `/kitchen/`.
 - **Better stones**: 17 weaker shapes drawn again, geodes lined with real crystals, and no more straight cuts across the host rock. Rocks change shape a little.
 - **8 to 32 dimensions**: `foldShape({ seed, dims })` mirrors one point through up to 32 dimensions and keeps the shadow. Ten families grow on such shadows, from mirror roses to nested trees, chain vines and arches. `/dimensions/` has a button, 8 to 32, that invents another.
 - **Crystals you can see into**: veils, needles and younger crystals inside, light bent at every facet, broken host rock and real metal. `features: { gems: false }` gives the plain look. Small crystals sit in new places.
