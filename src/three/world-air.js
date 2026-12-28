@@ -43,7 +43,7 @@ export function createAir(climate) {
   /** The haze in front of a point: thick low down, thin over the hills. */
   const hazeNode = Fn(() => {
     const to = positionWorld.sub(cameraPosition).toVar(), far = to.length().toVar(), b = u.low, dy = to.y.mul(b).toVar(), thin = exp(cameraPosition.y.sub(u.base).max(-20).mul(b).negate())
-    const path = dy.abs().greaterThan(0.001).select(float(1).sub(exp(dy.negate())).div(dy.abs().greaterThan(0.001).select(dy, 1)), 1); return float(1).sub(exp(far.mul(u.haze).mul(thin).mul(path).max(0).pow(1.25).negate()))
+    const path = dy.abs().greaterThan(0.001).select(float(1).sub(exp(dy.negate())).div(dy.abs().greaterThan(0.001).select(dy, 1)), 1); return float(1).sub(exp(far.mul(u.haze).mul(thin).mul(path).max(0).pow(1.02).negate()))
   })
   const fogNode = fog(Fn(() => { const d = positionWorld.sub(cameraPosition).normalize().toVar(); return skyAt(vec3(d.x, d.y.mul(0.5).max(0.015), d.z).normalize()) })(), hazeNode())
 

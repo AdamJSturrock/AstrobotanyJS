@@ -39,6 +39,11 @@ function weathered(m, air) {
 /** The height of a low plant, or a good half of its width where that is more. */
 export const spreadOr = (high, { min, max }) => Math.max(high, Math.max(max[0] - min[0], max[2] - min[2]) * 0.55)
 
+/** How much of its own outline a plant fills, seen from the side, 0..1: a ladder of thin plates little, a round crown nearly all. */
+export function fullness({ position: P, index: I, max, min }) {
+  let sum = 0; for (const [c, s] of [[1, 0], [0.5, 0.866], [-0.5, 0.866]]) { let lo = 1e9, hi = -1e9, a = 0; for (let i = 0; i < P.length; i += 3) { const x = P[i] * c + P[i + 2] * s; lo = Math.min(lo, x); hi = Math.max(hi, x) } for (let t = 0; t < I.length; t += 3) { const [p, q, r] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], X = i => P[i] * c + P[i + 2] * s; a += Math.abs((X(q) - X(p)) * (P[r + 1] - P[p + 1]) - (X(r) - X(p)) * (P[q + 1] - P[p + 1])) / 4 } sum += a / Math.max(1e-6, (hi - lo) * (max[1] - Math.max(0, min[1]))) / 3 } return Math.min(1, sum)
+}
+
 export function createWorldPlants(plan, { renderer = null, quality, air, crew }) {
   const plants = new THREE.Group(), rocks = new THREE.Group(), kinds = [], squares = new Map(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), slant = new THREE.Vector3(), frustum = new THREE.Frustum(), proj = new THREE.Matrix4(), ball = new THREE.Sphere(), mat = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3()
   plants.name = 'plants'; rocks.name = 'rocks'; let ms = 0, grown = 0; const listeners = []
@@ -63,7 +68,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function add(s, { raw, near, middle, full: great }, live = false) {
     const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], high = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height), real = L === 1 || L === 2 ? spreadOr(high, near) : high
     // It stands in the plan by the height it was cast with, whatever its genes made of it; what sprawls, by its spread, or it would lie across the path.
-    const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, L < 2 ? full : light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []] }
+    const k = { s, data: near, fix: Math.min(2, Math.max(0.3, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, L < 2 ? full : light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []], stems: L === 0 ? (f => f < 0.22 ? 3 : f < 0.36 ? 2 : 1)(fullness(near)) : 1 }
     if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); const paint = impostorMaterial(pic, copy); paint.metalnessNode = float(pic.pearl * 0.12); k.card = crowd(pic.geometry, paint, own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
     k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
@@ -102,7 +107,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
         for (let o = 0; o < W.length; o += ROW) {
           const k = by[W[o + 7]]; if (!k) continue; const dx = W[o] - x, dz = W[o + 2] - z, dy = W[o + 1] - y, tall = k.height * W[o + 4] / k.s.scale, d = Math.hypot(dx, dz, dy), edge = r * (tall > k.height * 1.6 ? 1.5 : 1); if (d > edge) continue
           ball.center.set(W[o], W[o + 1] + tall * 0.5, W[o + 2]); ball.radius = tall * 1.1 + 4 + d * 0.05; if (d > 14 && !frustum.intersectsSphere(ball)) continue // a margin, so turning a little shows no gaps
-          const big = tall * lens / Math.max(0.5, d); k.lists[k.great && (k.front ? d < FRONT * quality.near && big > 0.1 : tall > k.height * 1.6 && big > 0.16) ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2].push([d, W, o])
+          const big = tall * lens / Math.max(0.5, d), at = k.great && (k.front ? d < FRONT * quality.near && big > 0.1 : tall > k.height * 1.6 && big > 0.16) ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2; for (let n = 0; n < k.stems; n++) k.lists[at].push([d, W, o, n]) // what fills little of its outline grows with more than one stem
         }
       }
     }
@@ -115,7 +120,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
         const c = k.all[w], list = k.lists[w]; if (!c) continue; if (list.length > c.room) { list.sort((a, b) => a[0] - b[0]); if (w < 2 && k.all[w + 1]) k.lists[w + 1].push(...list.splice(c.room)); else list.length = c.room }
         const A = c.rows.array; c.count = list.length
         for (let j = 0, i = 0; j < list.length; j++, i += 8) {
-          const [d, W, o] = list[j]; let s = W[o + 4] * k.fix; if (L > 0) s *= smooth(r, r * 0.8, d) * 0.9 + 0.1; T.setFromUnitVectors(up, slant.set(-W[o + 5], 1, -W[o + 6]).normalize()); Q.setFromAxisAngle(up, W[o + 3]).premultiply(T)
+          const [d, W, o, n] = list[j]; let s = W[o + 4] * k.fix * (n ? 0.94 - n * 0.09 : 1); if (L > 0) s *= smooth(r, r * 0.8, d) * 0.9 + 0.1; T.setFromUnitVectors(up, slant.set(-W[o + 5], 1, -W[o + 6]).normalize()); Q.setFromAxisAngle(up, W[o + 3] + n * 2.1).premultiply(T)
           A[i] = W[o]; A[i + 1] = W[o + 1]; A[i + 2] = W[o + 2]; A[i + 3] = s; A[i + 4] = Q.x; A[i + 5] = Q.y; A[i + 6] = Q.z; A[i + 7] = Q.w
         }
         if (k.lens && w === 0) { const near = list.map((q, j) => [q[0], j]).sort((a, b) => a[0] - b[0]).slice(0, k.lens.most), B = k.lens.instanceMatrix.array; near.forEach(([, j], n) => { const i = j * 8; mat.compose(at.set(A[i], A[i + 1], A[i + 2]), Q.set(A[i + 4], A[i + 5], A[i + 6], A[i + 7]), size.setScalar(A[i + 3])).toArray(B, n * 16) }); k.lens.count = near.length; k.lens.visible = near.length > 0 }
