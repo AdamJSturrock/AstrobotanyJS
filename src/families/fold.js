@@ -3,6 +3,7 @@
 // invents forms instead of varying one. late: a bare seed never lands on them.
 import { beyond } from './beyond.js'
 import { ROLE } from '../motion.js'
+import { foldLoops, foldReach } from '../dim/fold.js'
 import { addN, across4, blend, bud, clamp, kernel, lerpN, mix, mulN, normN, ribs, shapeOf, skins, smooth, TAU, wayOf } from '../parts/fold-kit.js'
 import { heart4, leaf4, sheet4, space, stalk4, stem4 } from '../parts/dim-kit.js'
 
@@ -42,7 +43,7 @@ beyond({
 beyond({
   id: 'folantern', poster: 2, name: 'Fold lanterns', echo: 'ground cherries gone to skeleton', height: [0.9, 1.9], palettes: ['Mango shade', 'Hot spring', 'Copper dusk', 'Jade smoke', 'Blood moon', 'Toxic lime', 'Glacier vein'],
   about: 'A fruit eaten down to its veins. The net is a many-dimensional body folded round a hollow: its rim gathers at the stalk and its middle hangs lowest, and one seed goes on glowing in the dark inside.',
-  nouns: ['lantern', 'fruit', 'cage', 'skeleton'], genes: { dims: DIMS, windows: [0.2, 0.8, 0.5, 'Skin left', 'tips'], tipSize: [0.85, 1.15] },
+  nouns: ['lantern', 'fruit', 'cage', 'skeleton'], genes: { dims: DIMS, windows: [0.35, 0.85, 0.6, 'Skin left', 'tips'], tipSize: [0.85, 1.15] },
   build(ctx, m) {
     const { g, rng, height: H, pal } = ctx, way = wayOf(ctx, ['globe', 'pear', 'spindle', 'gourd', 'crown', 'trio']), R = H * { globe: 0.27, pear: 0.25, spindle: 0.2, gourd: 0.22, crown: 0.3, trio: 0.16 }[way] * g.tipSize, tall = { globe: 1, pear: 1.3, spindle: 1.75, gourd: 1.5, crown: 0.72, trio: 1.15 }[way], S = space(ctx, m, { Y: H * 0.55, R: way === 'trio' ? R * 2 : R, eye: 3, tint: 0.4 }), stand = way === 'crown' || way === 'globe'
     // Half its width at height t, 0 the foot of the fruit .. 1 its neck.
@@ -56,19 +57,29 @@ beyond({
     }
     m.bind(hold.flex, hold.phase)
     fruits.forEach(q => {
-      const s = shapeOf(ctx, { salt: q, rings: 4, ...(way === 'trio' ? { corners: 110, edges: 150, faces: 24 } : {}) }), size = R * (way === 'trio' ? [1.1, 0.85, 0.7][q] : 1), L = size * tall * 2, neck = stand ? null : hold.over(way === 'trio' ? [0.3, 0.53, 0.76][q] : 0.76), str = stand ? 0 : H * (way === 'trio' ? [0.24, 0.05, 0.2][q] : 0.03), foot = stand ? [0, top, 0, 0] : [neck[0], neck[1] - str - L, neck[2], 0], sign = stand && way === 'crown' ? 1 : 1
-      if (!stand) stem4(S, Array.from({ length: 6 }, (_, i) => addN(neck, [0, -1, 0, 0], str * i / 5 * 1.04)), { sides: 5, cap: 'none', r: () => H * 0.005, paint: () => m.flex(0).skin(0.3, 0.4).ink(pal.stemAt(0.9), 0.8).glow() })
-      const on = (a, t, k = 1, w = 0) => { const r = Math.max(0.02, wide(t)) * size * k; return [foot[0] + Math.cos(a) * r, foot[1] + L * t * sign, foot[2] + Math.sin(a) * r, w] }, high = i => clamp(0.015 + 0.97 * (way === 'crown' ? 0.06 + 0.94 * s.far[i] : s.far[i] ** 0.9)), out = i => [Math.cos(s.way[i]), 0, Math.sin(s.way[i]), 0], at = i => on(s.way[i], high(i), 1 + 0.07 * (s.deep[i] - 0.5), 0.22 * size * s.points[i][2]), from = m.n
-      // The rim is drawn in to the neck, the innermost walk to the foot, each corner by a rib of its own.
-      const reach = (list, p, end) => { for (const i of new Set(list)) { const n = 6; stem4(S, Array.from({ length: n + 1 }, (_, k) => { const t = k / n, h = mix(high(i), end, t); return k === n ? p : lerpN(on(s.way[i], h, 1 + 0.07 * (s.deep[i] - 0.5) * (1 - t), 0.22 * size * s.points[i][2] * (1 - t)), p, t * t) }), { sides: 5, cap: 'none', r: t => size * mix(0.02, 0.026, t), paint: (t, c, w) => m.flex(0).skin(0.35, 0.5).ink(blend(S.deep(w, 0), pal.base, 0.3), 0.75).glow(pal.glow, 0.3 * smooth(0.5, 1, Math.sin(c)) * S.lit) }) } }
-      if (way !== 'crown') reach(s.rings[0], [foot[0], foot[1] + L, foot[2], 0], 1); reach(s.rings.at(-1), [foot[0], foot[1] - L * 0.004, foot[2], 0], 0)
-      const bulge = f => normN(f.reduce((a, i) => addN(a, out(i)), [0, 0.001, 0, 0])); let turn = rng.range(0, 1)
-      skins(S, s, at, { lift: bulge, bulge: 0.12, shrink: 1, keep: () => (turn = (turn + 0.618) % 1) < g.windows, paint: ({ v, x, w }) => m.skin(0.95, 0.4, 0.25).ink(blend(S.deep(w, 0.25), pal.rim, 0.5 * v), 0.6 + 0.4 * v).glow(pal.glow, (0.1 + 0.3 * x ** 5) * S.lit) })
-      ribs(S, s, at, { lift: (a, b) => normN(addN(out(a), out(b))), bow: 0.1, r: (k, o) => size * [0.036, 0.03, 0.018][k] * (0.85 + 0.3 * o), joint: 0.9 })
-      if (way === 'crown') [...new Set(s.rings[0])].forEach((i, k) => bud(S, at(i), addN(out(i), [0, 1.6, 0, 0]), { len: size * 0.3, wid: size * 0.055, look: 'tear', ph: k * 0.37 % 1 })); else s.rings.slice(1, 3).forEach((ring, e) => [...new Set(ring)].forEach((i, k) => bud(S, at(i), out(i), { len: size * (e ? 0.09 : 0.13), wid: size * 0.034, look: 'seed', ph: k * 0.37 % 1 })))
-      // The seed.
-      const t = { gourd: 0.3, pear: 0.36, crown: 0.42 }[way] ?? 0.46, c = [foot[0], foot[1] + L * t, foot[2], 0], f = Math.min(0.42, 0.36 * wide(t) + 0.06) * size; stem4(S, Array.from({ length: 13 }, (_, i) => lerpN([foot[0], stand ? foot[1] : foot[1] + L, foot[2], 0], c, i / 12)), { sides: 5, cap: 'none', r: () => size * 0.022, paint: () => m.flex(0).skin(0.5, 0.5).ink(pal.throat, 0.7).glow(pal.glow, 0.35 * S.lit) })
-      kernel(S, c, f * 0.88, { ridges: clamp(s.fold, 5, 9), twist: rng.range(-1, 1) }); m.markRole(from, ROLE.FRUIT)
+      // Hoops are true walks round the body that never cross: the rim is the belly, the walks further in are laid above and below it, as
+      // the front and the back of one shape. Ribs run over them from the foot to the neck.
+      const s = shapeOf(ctx, { salt: q }), loops = foldLoops(s, { count: 3, gap: 0.08 }), size = R * (way === 'trio' ? [1.1, 0.85, 0.7][q] : 1), L = size * tall * 2, neck = stand ? null : hold.over(way === 'trio' ? [0.3, 0.53, 0.76][q] : 0.76), str = stand ? 0 : H * (way === 'trio' ? [0.24, 0.05, 0.2][q] : 0.03), foot = stand ? [0, top, 0, 0] : [neck[0], neck[1] - str - L, neck[2], 0], open = way === 'crown', from = m.n, rib = size * (way === 'trio' ? 0.062 : 0.052)
+      if (!stand) stem4(S, Array.from({ length: 6 }, (_, i) => addN(neck, [0, -1, 0, 0], str * i / 5 * 1.04)), { sides: 6, cap: 'none', r: () => H * 0.007, paint: () => m.flex(0).skin(0.3, 0.4).ink(pal.stemAt(0.9), 0.8).glow() })
+      const on = (a, t, w = 0, out = 1) => { const r = Math.max(0.03, wide(t)) * size * out; return [foot[0] + Math.cos(a) * r, foot[1] + L * t, foot[2] + Math.sin(a) * r, w] }, n = loops.length, ups = open ? n === 3 ? [0.97, 0.62, 0.3] : [0.97, 0.5] : n === 3 ? [0.5, 0.75, 0.9] : [0.5, 0.79], lean = q => { let l = 0, h = 9; for (const p of loops[q]) { const r = Math.hypot(p[0], p[1]); l = Math.max(l, r); h = Math.min(h, r) } return [h, l] }
+      // Each hoop: at which height, on which walk. The zigzag of the walk becomes its rise and fall.
+      const hoops = (n === 1 ? [[open ? 0.97 : 0.5, 0, 1], [0.27, 0, -1], ...(open ? [] : [[0.76, 0, 1]])] : [...ups.slice(0, n).map((t, q) => [t, q, 1]), ...(open ? [] : ups.slice(1, n).map((t, q) => [1 - t, q + 1, -1]))]).map(([t, q, sign]) => { const [lo, hi] = lean(q), up = 0.11 / Math.max(0.12, hi - lo); return { t, loop: loops[q], high: r => t + sign * up * (r - (lo + hi) / 2) } }).sort((a, b) => a.t - b.t), hw = 0.16 * size
+      const M = s.fold >= 12 ? s.fold / 2 : s.fold < 6 ? s.fold * 2 : s.fold, a1 = Math.atan2(loops[0][0][1], loops[0][0][0]), end = open ? 0.97 : 1
+      for (const [k, { loop, high }] of hoops.entries()) { const N = loop.length, fine = S.ctx.fine > 0.5 ? 3 : 2, pts = Array.from({ length: N * fine + 1 }, (_, i) => { const p = loop[Math.floor(i / fine) % N], e = loop[(Math.floor(i / fine) + 1) % N], t = i % fine / fine, x = mix(p[0], e[0], t), y = mix(p[1], e[1], t); return on(Math.atan2(y, x), clamp(high(Math.hypot(x, y)), 0.02, 0.985), hw * mix(p[2], e[2], t) * 0.6) })
+        stem4(S, pts, { sides: 7, cap: 'none', r: () => rib * (k === hoops.findIndex(h => h.loop === loops[0]) ? 0.8 : 0.62), paint: (t, c, w) => m.flex(0).skin(0.35, 0.55, 0.1).ink(blend(S.deep(w, 0.18), pal.base, 0.12), 0.72 + 0.28 * Math.max(0, Math.sin(c))).glow(pal.glow, 0.35 * smooth(0.5, 1, Math.sin(c)) * S.lit) }) }
+      for (let k = 0; k < M; k++) { const a = a1 + k / M * TAU, P = Array.from({ length: 19 }, (_, i) => { const t = i / 18 * end, c = Math.sin(Math.PI * i / 18); return on(a, t, 0, 1 + 0.02 * c) }); if (!open) P[18] = [foot[0], foot[1] + L, foot[2], 0]; P[0] = [foot[0], foot[1] - L * 0.004, foot[2], 0]
+        stem4(S, P, { sides: 8, cap: open ? 'round' : 'none', r: t => rib * (0.42 + 0.75 * Math.sin(Math.PI * clamp(t * 0.9 + 0.05)) ** 1.2), section: c => 1 + 0.1 * Math.cos(c * 2), paint: (t, c) => m.flex(0).skin(0.35, 0.55, 0.1).ink(blend(blend(pal.stem, pal.top, 0.3 + 0.5 * t), pal.rim, 0.45 * smooth(0.3, 1, Math.sin(c))), 0.68 + 0.32 * Math.max(0, Math.sin(c))).glow(pal.glow, 0.12 * smooth(0.6, 1, Math.sin(c)) * S.lit) }) }
+      // Thin skin, still alight, in some of the windows. Those towards the eye stay open, so the seed is seen.
+      const at = (h, a) => clamp(h.high(foldReach(h.loop, a)), 0.02, 0.985), levels = [{ t: 0, flat: 0.05 }, ...hoops, ...(open ? [] : [{ t: 1, flat: 0.95 }])], nu = Math.max(3, Math.round(6 * S.ctx.fine)), nv = Math.max(3, Math.round(6 * S.ctx.fine))
+      for (let j = 0; j + 1 < levels.length; j++) for (let k = 0; k < M; k++) {
+        const mid = a1 + (k + 0.5) / M * TAU, face = (Math.cos(mid) * EYE[0] + Math.sin(mid) * EYE[2]) / Math.hypot(EYE[0], EYE[2]); if (face > 0.3 || (k * 0.618 + j * 0.31) % 1 > g.windows) continue
+        const A = levels[j], B = levels[j + 1], pin = (h, a) => h.flat ?? at(h, a), skin = (u, v) => { const a = a1 + (k + u) / M * TAU, puff = 1 + 0.05 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v); return on(a, mix(pin(A, a), pin(B, a), v), 0, puff) }
+        sheet4(S, nu, nv, skin, { root: skin(0.5, 0), paint: (u, v) => { const e = Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)) ** 4, vein = Math.max(0, Math.cos((u - 0.5) * 9 + (v - 0.5) * 3 * (u < 0.5 ? 1 : -1))) ** 12; m.flex(0).skin(0.95, 0.35, 0.2).ink(blend(blend(pal.disc, pal.tip, 0.4), pal.rim, 0.5 * e), 0.62 + 0.38 * e).glow(pal.glow, (0.13 + 0.16 * e + 0.2 * vein) * S.lit) } })
+      }
+      if (open) for (let k = 0; k < M; k++) { const a = a1 + k / M * TAU; bud(S, on(a, 0.97), [Math.cos(a), 1.6, Math.sin(a), 0], { len: size * 0.42, wid: size * 0.09, look: 'tear', ph: k * 0.37 % 1 }) }
+      // The seed, large and alone in the dark, on a string of its own.
+      const t = { gourd: 0.3, pear: 0.36, crown: 0.42 }[way] ?? 0.46, c = [foot[0], foot[1] + L * t, foot[2], 0], f = Math.min(0.46, 0.4 * wide(t) + 0.06) * size; stem4(S, Array.from({ length: 13 }, (_, i) => lerpN([foot[0], stand ? foot[1] : foot[1] + L, foot[2], 0], c, i / 12)), { sides: 6, cap: 'none', r: () => size * 0.028, paint: () => m.flex(0).skin(0.5, 0.5).ink(pal.throat, 0.7).glow(pal.glow, 0.35 * S.lit) })
+      kernel(S, c, f * 0.88, { ridges: clamp(s.fold, 5, 8), twist: rng.range(-1, 1), glow: 1 }); m.markRole(from, ROLE.FRUIT)
     })
     const f1 = m.n; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rng.range(-0.3, 0.3), b = hold.at(0.03), d = normN([Math.cos(a), 0.85, Math.sin(a), 0]), [x, l] = across4(d); leaf4(S, b, d, x, l, { len: H * rng.range(0.16, 0.26), wid: H * 0.03, curl: -0.6, cup: 0.25, nu: 4, nv: 8, edge: 0.15, vein: 0.35, ph: i / 6, color: v => blend(pal.stemAt(0.4), pal.leafAt(0.3 + 0.6 * v), 0.7) }) } m.markRole(f1, ROLE.LEAF)
   },

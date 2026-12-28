@@ -201,8 +201,9 @@ One number makes a planet you can walk: its star, sky, rivers, stone arches, wea
 Turn any plant through a direction you cannot point in, or see only the slice of it that lies in our space. 28 families are born that way. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/). Details: [Dimensions](DIMENSIONS.md).
 
 <p align="center"><img src="media/fold.jpg" alt="Mirror roses, coral fans and root mandalas, four seeds of each, grown on shadows of 8 to 32 dimensions"></p>
+<p align="center"><img src="media/fold-2.jpg" alt="Lanterns with a lit seed, nested trees, drifters, linkvines, mats, arches and sea stars, four seeds of each"></p>
 
-Four more kinds grow on the shadow of a body in 8 to 32 dimensions: one point, mirrored again and again. Every seed folds a body of its own, so no two share an outline. `foldShape({ seed, dims })` gives the bare shape as plain data. Look for Mirror roses and their kin in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/#family=forose&seed=3).
+Ten more kinds grow on the shadow of a body in 8 to 32 dimensions: one point, mirrored again and again. Every seed folds a body of its own, so no two share an outline. `foldShape({ seed, dims })` gives the bare shape as plain data. Look for Mirror roses and their kin in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/#family=forose&seed=3).
 
 ## Holograms
 

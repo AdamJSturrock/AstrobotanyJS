@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { FAMILIES, grow } from '../src/index.js'
 import { distN } from '../src/dim/nd.js'
 import { polytope } from '../src/dim/polytopes.js'
-import { FOLD_DIMS, foldBlock, foldCount, foldFar, foldNear, foldPath, foldPoint, foldSee, foldShape, foldTurn, foldTurned } from '../src/dim/fold.js'
+import { FOLD_DIMS, foldBlock, foldCount, foldFar, foldLoops, foldNear, foldPath, foldPoint, foldReach, foldSee, foldShape, foldTurn, foldTurned } from '../src/dim/fold.js'
 
 const block = (type, values, at = 0) => ({ type, n: values.length, at, values, steps: [...new Set(values)], weight: 1, shift: 0 }), key = x => x.join()
 /** Every corner of a small body, by walking over all its edges. */
@@ -38,8 +38,15 @@ test('foldShape: every number of dimensions, true edges, full sets, one piece, a
   }
   assert.throws(() => foldShape({ dims: 7 }), /8 to 32/); const s = foldShape({ seed: 5, dims: 24 }); foldTurned(s, 0).forEach((p, i) => assert.ok(Math.hypot(p[0] - s.points[i][0], p[1] - s.points[i][1]) < 1e-9))
 })
+test('foldLoops: walks that go round once and stay clear of each other, along true edges', () => {
+  let more = 0; for (const dims of FOLD_DIMS) for (const seed of ['1/0', '2/0', '3/0']) {
+    const s = foldShape({ seed, dims, corners: 280, edges: 400 }), L = foldLoops(s, { count: 3, gap: 0.08 }); assert.deepEqual(L, foldLoops(s, { count: 3, gap: 0.08 })); assert.equal(L[0].length, s.rings[0].length); if (L.length > 1) more++
+    for (const l of L) { let round = 0; l.forEach((p, i) => { const q = l[(i + 1) % l.length], d = Math.atan2(p[0] * q[1] - p[1] * q[0], p[0] * q[0] + p[1] * q[1]); assert.ok(d > 0); round += d }); assert.ok(Math.abs(round - 2 * Math.PI) < 1e-6) }
+    for (let i = 1; i < L.length; i++) for (let k = 0; k < 90; k++) assert.ok(foldReach(L[i], k * 0.07) < foldReach(L[i - 1], k * 0.07), 'inside the one before')
+  } assert.ok(more >= 12, `${more} of 15 have more than the rim`)
+})
 test('the plants: sound meshes, the same twice, another form for another seed', () => {
-  for (const id of ['forose', 'folantern', 'fofan', 'fomandala']) {
+  for (const id of [...FAMILIES.keys()].filter(k => FAMILIES.get(k).genes?.dims)) {
     assert.ok(FAMILIES.get(id).late); const a = grow({ family: id, seed: 2 }, { detail: 0.2 }), b = grow({ family: id, seed: 2 }, { detail: 0.2 }), c = grow({ family: id, seed: 3 }, { detail: 0.2 })
     assert.equal(Buffer.compare(Buffer.from(a.position.buffer), Buffer.from(b.position.buffer)), 0); assert.ok(a.position.every(Number.isFinite) && a.normal.every(Number.isFinite)); assert.ok(a.triangles < 45000, `${id} ${a.triangles}`); assert.notEqual(a.count, c.count); assert.ok(a.body.fourth, 'it turns through the fourth dimension')
   }
