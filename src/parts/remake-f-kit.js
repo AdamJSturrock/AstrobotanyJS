@@ -4,8 +4,7 @@ import { abs, add, barkOf, blade, blend, chance, clamp, cos, cross, even, exp, f
 import { crystal, facets } from './geology-kit.js'
 import { cells } from '../core/noise.js'
 export * from './remake-d-kit.js'
-export { crystal, facets } from './geology-kit.js'
-export { cells } from '../core/noise.js'
+export { cells, crystal, facets }
 
 /** The wood of a plant: its colours, how far it gives at a height, and limb(points, r): a barked, lit limb. -> { ink, up, limb, foot } */
 export function woodOf(ctx, m, { give = 0.35, ridges = 6, wind = 1.6, scale = 1.5, lit = 0.65, from = 'stem', dark = 0.24 } = {}) {
