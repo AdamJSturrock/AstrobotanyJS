@@ -10,6 +10,7 @@ The first release.
 
 - **Pantry**: a picture of a thing from all 1,197 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
+- **Ground underfoot in the worlds**: up to five real ground textures near you, blended by slope and damp, plants and stones in clusters, and shade where things meet the ground.
 - **Worlds that are never Earth**: each keeps at most one sign of home, holds something impossible in its first view, and casts only the strangest plants near you. A link to a seed made before now opens a different-looking world.
 - **Plants that grow food**: 24 new families, from noodle vines to living honeycomb, with seventeen new insides. A gene `keeps` holds a plant's fruit open in every season.
 - **Stones**: brighter bismuth, phantoms you can see inside a crystal, cleaner faces, splinters round broken rock.
