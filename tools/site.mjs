@@ -46,18 +46,26 @@ await cp(join(root, 'gallery'), join(out, 'gallery'), { recursive: true }); awai
 await cp(join(root, 'grove'), join(out, 'grove'), { recursive: true, filter: f => !f.endsWith('.js') }); await writeFile(join(out, 'grove/index.html'), (await readFile(join(root, 'grove/index.html'), 'utf8')).replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '')) // meshlets on and off; it grows its plants with the Studio's worker
 await build({ ...common, entryPoints: { grove: join(root, 'grove/grove.js') }, outdir: join(out, 'grove'), plugins: [oneThree, plants.page('../studio/')] })
 // Examples people can open from a phone, each bundled whole: they grow their plants on the page.
-for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards', 'twins', 'bleed', 'magic', 'ninja', 'leaves', 'elements', 'ground', 'slice', 'afflict', 'world', 'dimensions', 'holo']) {
+// studio/growers.js starts the worker that lies beside it. Bundled into a page of another folder, it has to look in studio/ for it.
+const growerNextDoor = { name: 'grower-next-door', setup(b) { b.onLoad({ filter: /[\\/]studio[\\/]growers\.js$/ }, async ({ path }) => ({ contents: (await readFile(path, 'utf8')).replace("'./grower.js'", "'../studio/grower.js'"), loader: 'js' })) } }
+for (const name of ['climb', 'impostors', 'play', 'fx', 'seeds', 'breed', 'cards', 'twins', 'bleed', 'magic', 'ninja', 'leaves', 'elements', 'ground', 'slice', 'pantry', 'cut', 'afflict', 'world', 'dimensions', 'holo']) {
   const src = await readFile(join(root, `examples/${name}.html`), 'utf8'), code = /<script type="module">([\s\S]*?)<\/script>/.exec(src)[1]
-  await build({ ...common, stdin: { contents: code.replace('../src/slice-worker.js', './slice-worker.js'), resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: name === 'twins' ? [oneThree, plants.page('../studio/')] : [oneThree] }) // twins grows its plants in the Studio's worker, a family at a time
+  await build({ ...common, stdin: { contents: code.replace('../src/slice-worker.js', './slice-worker.js'), resolveDir: join(root, 'examples'), loader: 'js' }, outfile: join(out, name, `${name}.js`), plugins: ['twins', 'pantry'].includes(name) ? [oneThree, growerNextDoor, plants.page('../studio/')] : [oneThree] }) // twins grows its plants in the Studio's worker, a family at a time
   await writeFile(join(out, name, 'index.html'), src.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '').replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module" src="${name}.js"></script>`))
   // An example with a folder of its own (examples/<name>/): its pictures, and its worker as a second file beside the page's script.
   if (name === 'slice') await build({ ...common, entryPoints: { 'slice-worker': join(root, 'src/slice-worker.js') }, outdir: join(out, name) }) // it cuts off the main thread; the page asks for it beside itself
-  const own = join(root, 'examples', name); if (existsSync(own)) { await cp(own, join(out, name), { recursive: true, filter: f => !f.endsWith('.js') }); if (existsSync(join(own, 'worker.js'))) await build({ ...common, entryPoints: { worker: join(own, 'worker.js') }, outdir: join(out, name) }) }
+  const own = join(root, 'examples', name); if (existsSync(own)) { await cp(own, join(out, name), { recursive: true, filter: f => !f.endsWith('.js') }); for (const w of (await readdir(own)).filter(f => f.endsWith('worker.js'))) await build({ ...common, entryPoints: [join(own, w)], outdir: join(out, name) }) }
 }
 await build({ ...common, entryPoints: { worker: join(root, 'src/seeds/worker.js') }, outdir: join(out, 'src/seeds') }) // where /seeds/ grows the plant while you water it
 await cp(join(root, 'examples/elements'), join(out, 'elements/elements'), { recursive: true }) // the pictures in the alien periodic table
 
 await build({ ...common, entryPoints: [join(root, 'src/ground/worker.js')], outfile: join(out, 'src/ground/worker.js') }) // bakes the ground example's textures; the page asks for it by this same path
+
+// Every file a script asks for beside itself (its worker, a picture) must be on the site, or the page would open and never do anything.
+const lost = []; for (const e of await readdir(out, { recursive: true, withFileTypes: true })) if (e.isFile() && /\.(js|html)$/.test(e.name)) {
+  const f = join(e.parentPath ?? e.path, e.name); for (const [, , u] of (await readFile(f, 'utf8')).matchAll(/new URL\((["'`])(\.[^"'`$]+)\1, ?import\.meta\.url\)/g)) if (!existsSync(resolve(dirname(f), u))) lost.push(`${relative(out, f)} asks for ${u}`)
+}
+if (lost.length) throw new Error(`The site is missing files its pages ask for:\n${lost.join('\n')}`)
 
 const statics = k => { const seen = new Set(), go = f => { if (!seen.has(f)) { seen.add(f); for (const i of page.metafile.outputs[f].imports) if (i.kind === 'import-statement' && !i.external) go(i.path) } }; go(k); return [...seen] }
 if (process.env.SIZES) await writeFile(process.env.SIZES, JSON.stringify(page.metafile)) // the whole account, for a closer look

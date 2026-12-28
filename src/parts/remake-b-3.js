@@ -125,7 +125,7 @@ export function shatterfern(ctx, m) {
     m.at().skin(0.3, 1, 0.4); tube(m, F, { keepRoot: true, sides: ctx.sides(6), square: 0, facets: 0, cap: 'point', radius: t => H * 0.0095 * (1 - 0.8 * t), paint: t => m.root(P[0], F[0].y, true).bind(0, 0.3).flex(amt, t, ph).ink(blend(ink, edge, 0.35 + 0.5 * t)).glow(pal.glow, (0.45 + 0.5 * t) * ctx.lit) })
     const K = max(6, round((ctx.detail < 0.45 ? 9 : 17))); for (let k = 0; k < K; k++) { const t = mix(0.1, 0.96, k / (K - 1)), f = F[round(t * N)], w = L * 0.36 * sin(PI * clamp(0.12 + t * 0.86)) ** 0.8; for (const s of [1, -1]) {
       const id = i * 100 + k * 2 + (s > 0), q = norm(add(mul(side, s), mul(f.y, 0.5 + 0.35 * t))), gap = w * 0.17 * g.burst * mix(0.4, 1.5, chance(id, 3)), up = norm(cross(side, f.y)), dd = norm(add(q, mul(up, 0.35 * (chance(id, 5) - 0.35)))), o = mad(f.o, dd, gap + H * 0.004), l = w * mix(0.8, 1.1, chance(id, 6)), own = amt * 1 + w * 0.05
-      feeler(ctx, m, [f.o, mad(o, dd, l * 0.12)], { r: H * 0.0022, tip: 0.8, sides: 3, cap: 'none', ink: () => edge, lit: () => 0.9, amount: amt, from: t, phase: ph }); flake(facing(o, dd, add(up, mul(dd, 0.6 * (chance(id, 8) - 0.5)))), l, l * 0.24, id, own, ph + 0.03 * chance(id, 9), t)
+      feeler(ctx, m, [f.o, mad(o, dd, l * 0.12)], { r: H * 0.0022, tip: 0.8, sides: 3, cap: 'none', ink: () => edge, lit: () => 0.9, amount: amt, from: t, to: t, phase: ph }); flake(facing(o, dd, add(up, mul(dd, 0.6 * (chance(id, 8) - 0.5)))), l, l * 0.24, id, own, ph + 0.03 * chance(id, 9), t)
     } }
   }
 }

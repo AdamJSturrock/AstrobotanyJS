@@ -82,8 +82,10 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Voices:** every species has its own sound | [Seed room](https://adamjsturrock.github.io/AstrobotanyJS/breed/) | [Voices](docs/FEATURES.md#voices) |
 | **Seeds:** hold one, watch it become its plant, or send its code to a friend | [Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/) | [Seeds](docs/FEATURES.md#seeds) |
 | **Fruit on every plant:** pick it, cut it along any line, take out its real seed | [Slice](https://adamjsturrock.github.io/AstrobotanyJS/slice/) | [Harvest](docs/HARVEST.md) |
+| **The slow knife:** soap that curls, honeycomb that strings, glass over a molten core; draw the blade down and feel it give | [Cut](https://adamjsturrock.github.io/AstrobotanyJS/cut/) | [Knife](docs/KNIFE.md) |
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
-| **Pith & Fury:** a one-finger game of slicing alien fruit | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
+| **Pantry:** every fruit, vegetable, seed, egg, herb and spice, more than 3,000 of them, each with its plant | [Pantry](https://adamjsturrock.github.io/AstrobotanyJS/pantry/) | [Pantry](docs/FEATURES.md#pantry) |
+| **Pith & Fury:** a one-finger game of slicing alien fruit, with guests from any plant in every run | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
 | **Sawing:** cut a plant through and see its alien wood | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Sawing](docs/FEATURES.md#sawing) |
 | **Switches:** turn any feature on or off, and see what each file format carries | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Switches](docs/EXPORTS.md) |
 | **Engine plugins:** Godot and Blender, plus Unity and Unreal ones not yet run in their editors | None yet | [Engines](docs/ENGINES.md) |

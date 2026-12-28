@@ -60,3 +60,10 @@ test('the block of colour is the same fruit the knife cuts', () => {
   }
   for (const k of ['embryo', 'planet', 'egg', 'fang', 'crystal', 'sun']) { const m = dwellerOf({ family: 'cradlepod', seed: 101 }, k, { detail: 0.1 }); assert.ok(m.triangles > 10 && m.triangles < 4000, k); assert.ok(m.position.every(Number.isFinite)) }
 })
+
+test('guests: anything any plant bears, the same crop for the same day, and heroes among them', async () => {
+  const { cropOf } = await import('../examples/ninja/crop.js'), { createRun, LIQUIDS, CAST } = await import('../examples/ninja/rules.js'), crop = cropOf('day 2026-12-28'), heroes = new Set(CAST.map(k => k.id))
+  assert.deepEqual(crop, cropOf('day 2026-12-28')); assert.notDeepEqual(crop.map(k => k.id), cropOf('day 2026-12-29').map(k => k.id)); assert.equal(new Set(crop.map(k => k.item.family)).size, crop.length); for (const k of crop) assert.ok(LIQUIDS[k.wet] && k.name && k.hint && k.note && k.size > 0.5, k.id)
+  const run = createRun({ seed: 7, crop }), met = new Set(); for (let n = 1; n < 12; n++) { const w = run.wave(n); assert.deepEqual(w, run.wave(n)); for (const l of w.launches) { met.add(l.kind); if (l.kind !== 'huffball') assert.ok(w.kinds.includes(l.kind), `${l.kind} in wave ${n}`) } } assert.ok([...met].filter(id => !heroes.has(id)).length > 8, 'many guests'); assert.ok([...met].filter(id => heroes.has(id)).length > 3, 'and known faces')
+  const g = crop.find(k => k.does === 'none'); assert.equal(run.cut({ t: 1, kind: g.id }).points, 10)
+})
