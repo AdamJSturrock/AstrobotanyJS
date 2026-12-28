@@ -42,8 +42,8 @@ export function growSkins(plan, size = 256) {
 export function growCarpets(plan, rock, q, eye) {
   const C = plan.colours, seed = plan.seed; if (plan.medium === 'air') return [{ kind: 'moss', sites: mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, C.moss], lit: 0.965 }]
   const shoal = (p, k) => smooth(-0.12, 0.12, noise(p[0] * 0.55 + k, p[1] * 0.55, p[2] * 0.55) + 0.45 * noise(p[0] * 1.7, p[1] * 1.7 + k, p[2] * 1.7)), full = Math.round(q.moss * 0.75)
-  return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 8, seed, size: [0.05, 0.12], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 5 ? 3 : 2, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
-    { kind: 'cups', sites: mossSites(rock, { count: Math.round(full * 0.5), eye, reach: 8, seed: seed + 1, size: [0.08, 0.17], cover: p => shoal(p, seed + 40) * (1 - shoal(p, seed)) }), tuft: polypTuft({ polyps: 1, seed: seed + 1 }), colours: [C.leaf2, blend(C.leaf2, C.haze, 0.5)], lit: 0.7 },
+  return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 8, seed, size: [0.04, 0.095], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 5 ? 3 : 2, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
+    { kind: 'cups', sites: mossSites(rock, { count: Math.round(full * 0.5), eye, reach: 8, seed: seed + 1, size: [0.05, 0.115], cover: p => shoal(p, seed + 40) * (1 - shoal(p, seed)) }), tuft: polypTuft({ polyps: 1, seed: seed + 1 }), colours: [C.leaf2, blend(C.leaf2, C.haze, 0.5)], lit: 0.7 },
     { kind: 'turf', sites: mossSites(rock, { count: full, eye, reach: 7, seed: seed + 2, size: [0.05, 0.13], cover: (p, n) => (1 - shoal(p, seed)) * (0.55 + 0.45 * n[1]) }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, blend(C.leaf, C.moss, 0.4)], lit: 0.99 }]
 }
 /** The arrays in it, to hand over from a worker without copying. */
