@@ -1,0 +1,32 @@
+# A temporary job made by the AstrobotanyJS assistant with the owner's yes: draws pictures and runs tests, nothing else.
+# It lives only on the draw/work branch and puts its results on drawn/work. Neither touches main or the site: both can be deleted at any time.
+name: Draw
+on: { push: { branches: ['draw/**'] } }
+permissions: { contents: read }
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { shard: [0,1,2,3,4,5,6,7,8,9,10,11] } }
+    env: { SHARD: '${{ matrix.shard }}', SHARDS: '12' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '${{ matrix.shard < 9 && 22 || 24 }}', cache: npm }
+      - run: npm ci
+      - run: sudo apt-get install -y -q webp && pip install -q playwright pillow numpy
+      - run: mkdir -p out/far && (bash far-job.sh; echo "exit $?") > out/far/log-$SHARD.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        with: { name: 'part-${{ matrix.shard }}', path: out/far }
+  collect:
+    needs: draw
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/parts, merge-multiple: true }
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan drawn; git rm -rfq .; cp -r /tmp/parts/. .; git add -A .; git commit -qm "Results batch27-1798462695"; git push -qf origin HEAD:refs/heads/drawn/work
