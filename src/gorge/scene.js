@@ -9,23 +9,42 @@ import { growRock } from './rock.js'
 import { createLight } from './light.js'
 import { growFillers } from './flora.js'
 import { lampsOf, plantGorge } from './place.js'
-import { mossSites, mossTuft } from './moss.js'
+import { mossSites, mossTuft, polypTuft } from './moss.js'
+import { noise } from '../core/noise.js'
+import { SURFACES } from '../surface/recipes.js'
+import { tileOf } from '../surface/tile.js'
+import { bakeGround } from '../ground/bake.js'
+import { groundOf } from '../ground/index.js'
 import { fallSheet } from './fall.js'
 
 /** What each level of quality spends. low is for phones: about 830,000 triangles in the whole place, moss included, of which what lies behind you is not drawn. */
 export const GORGE_QUALITY = {
-  low: { cell: 0.3, plants: 0.55, moss: 34000, shoots: 5, detail: 0.5, triangles: 1800, step: 0.55, mirror: 0.35, shafts: 6, halos: 90, dpr: 1.25 },
-  medium: { cell: 0.24, plants: 0.85, moss: 70000, shoots: 6, detail: 0.7, triangles: 2800, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, dpr: 1.5 },
-  high: { cell: 0.18, plants: 1.15, moss: 140000, shoots: 7, detail: 1, triangles: 4500, step: 0.45, mirror: 0.75, shafts: 14, halos: 400, dpr: 2 },
+  low: { cell: 0.3, plants: 0.55, moss: 34000, shoots: 5, detail: 0.5, triangles: 1800, hero: 7000, step: 0.55, mirror: 0.35, shafts: 6, halos: 90, skin: 256, dpr: 1.25 },
+  medium: { cell: 0.24, plants: 0.85, moss: 70000, shoots: 6, detail: 0.7, triangles: 2800, hero: 12000, step: 0.5, mirror: 0.5, shafts: 8, halos: 220, skin: 512, dpr: 1.5 },
+  high: { cell: 0.18, plants: 1.15, moss: 140000, shoots: 7, detail: 1, triangles: 4500, hero: 24000, step: 0.45, mirror: 0.75, shafts: 14, halos: 400, skin: 512, dpr: 2 },
 }
 /** growGorge({ seed, look, liquid, medium, quality }) -> everything a renderer needs, as plain data and typed arrays. For a worker: one to a few seconds. */
 export function growGorge(options = {}, say = () => {}) {
   const q = typeof options.quality === 'object' ? options.quality : GORGE_QUALITY[options.quality] ?? GORGE_QUALITY.low, plan = gorgePlan(options); say('stone'); const rock = growRock(plan, { cell: q.cell }); say('light')
-  const grid = createLight(plan, { step: q.step }); say('plants'); const sets = [...plantGorge(plan, rock, growFillers(plan, { detail: q.detail }), { quality: q.plants }), ...bigPlants(plan, rock, { quality: q.plants, triangles: q.triangles })], lamps = [...lampsOf(plan, sets), ...plan.vents.map(v => ({ p: [v.x, v.h + 0.35, v.z], rgb: plan.colours.glow, power: 2.4 }))]; for (const l of lamps) grid.add(l.p, l.rgb, l.power * 0.55); grid.settle(); say('moss')
-  const path = Array.from({ length: 9 }, (_, i) => viewAt(plan, i / 8).eye), eye = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * (e === path[0] ? 0.8 : 1.6)); return d }, moss = mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed: plan.seed }), tuft = mossTuft({ shoots: q.shoots, seed: plan.seed }), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = viewAt(plan, i / 40); return [...eye, ...at] })
-  const { sd, wall, normal, bed, axis, rng, ...facts } = plan; void [sd, wall, normal, rng]; const out = { plan: facts, rock, sets, lamps: lamps.sort((a, b) => b.p[2] - a.p[2]).slice(0, q.halos), moss, tuft, light: grid.picture(), views, quality: q, axis: Float32Array.from({ length: 65 }, (_, i) => axis(4 + (-plan.long - 4) * i / 64)) }
+  const grid = createLight(plan, { step: q.step }); say('plants'); const big = bigPlants(plan, rock, { quality: q.plants, triangles: q.triangles, hero: q.hero }), sets = [...plantGorge(plan, rock, growFillers(plan, { detail: q.detail }), { quality: q.plants, around: big.filter(b => b.data).map(b => ({ p: [...b.matrices.slice(12, 15)], tall: b.tall, wide: b.wide })) }), ...big], lamps = [...lampsOf(plan, sets), ...plan.vents.map(v => ({ p: [v.x, v.h + 0.35, v.z], rgb: plan.colours.glow, power: 2.4 }))]; for (const l of lamps) grid.add(l.p, l.rgb, l.power * 0.55); grid.settle(); say('moss')
+  const path = Array.from({ length: 9 }, (_, i) => viewAt(plan, i / 8).eye), eye = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * (e === path[0] ? 0.8 : 1.6)); return d }, carpets = growCarpets(plan, rock, q, eye), skins = growSkins(plan, q.skin), views = Array.from({ length: 41 }, (_, i) => { const { eye, at } = viewAt(plan, i / 40); return [...eye, ...at] })
+  const { sd, wall, normal, bed, axis, rng, ...facts } = plan; void [sd, wall, normal, rng]; const out = { plan: facts, rock, sets, lamps: lamps.sort((a, b) => b.p[2] - a.p[2]).slice(0, q.halos), carpets, skins, light: grid.picture(), views, quality: q, axis: Float32Array.from({ length: 65 }, (_, i) => axis(4 + (-plan.long - 4) * i / 64)) }
   if (plan.medium === 'air') { out.fall = fallSheet(plan); const P = [], D = [], I = [], z0 = 4, z1 = -plan.long + 0.6, n = Math.round((z0 - z1) / 0.45), c = Math.round((plan.W + 2.2) * 2 / 0.4); for (let j = 0; j <= n; j++) for (let i = 0; i <= c; i++) { const z = z0 + (z1 - z0) * j / n, x = axis(z) + (i / c - 0.5) * (plan.W + 2.2) * 2; P.push(x, 0, z); D.push(clamp(-bed(x, z) / 1.6), clamp(sd(x, 0, z, false) / 1.2 + 0.1)); if (i < c && j < n) { const a = j * (c + 1) + i; I.push(a, a + 1, a + c + 2, a, a + c + 2, a + c + 1) } } out.river = { position: Float32Array.from(P), depth: Float32Array.from(D), index: Uint32Array.from(I) } }
   return out
+}
+/** The skins of the stone, as pictures that repeat: broken rock, and under water two living crusts and the coral rubble of the floor. { size, layers: RGBA8, one after another (slopes, height, light: see src/surface/tile.js), names, ground? }. */
+export function growSkins(plan, size = 256) {
+  const wet = plan.medium === 'water', r = plan.rng('skins'), first = ids => ids.find(id => SURFACES[id]), crusts = ['papillae', 'labyrinth', 'reticulate', 'pored', 'druse', 'frost'].filter(id => SURFACES[id]).map(id => [r.next(), id]).sort((a, b) => a[0] - b[0]).map(k => k[1]), names = [first(wet ? ['barnacled', 'brokenstone', 'crust'] : ['brokenstone', 'crust']), ...(wet ? crusts.slice(0, 2) : [])], layers = new Uint8Array(size * size * 4 * names.length); names.forEach((id, i) => layers.set(tileOf(id, size).data, i * size * size * 4)); const out = { size, layers, names }
+  if (wet) { const C = plan.colours, g = bakeGround(groundOf({ seed: plan.seed }, { seed: plan.seed, kind: 'coralrubble', wet: 0, frost: 0, dust: 0, colours: Object.fromEntries(Object.entries({ rock: C.rock, rockPale: blend(C.sand, C.rock2, 0.3), bone: blend(C.sand, [1, 1, 1], 0.35), coral: blend(C.leaf, C.moss, 0.5), pig: C.leaf2, glow: C.glow }).map(([k, v]) => [k, toHex(v)])) }), { size: size * 2 }), n = g.size, map = new Uint8Array(n * n * 4), bump = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const j = i * 4; map.set([g.colour[j], g.colour[j + 1], g.colour[j + 2], g.height[i]], j); bump.set([g.normal[j], g.normal[j + 1], g.occlusion[i], Math.max(g.glow[j], g.glow[j + 1], g.glow[j + 2])], j) } out.ground = { size: n, metres: g.metres, map, bump } }
+  return out
+}
+/** What covers the stone: moss in air; under water open polyps in shoals, with turf between them, on walls and ceilings too. [{ kind, sites, tuft, colours: [shade, light], lit }], lit: which share of the tufts stays dark. */
+export function growCarpets(plan, rock, q, eye) {
+  const C = plan.colours, seed = plan.seed; if (plan.medium === 'air') return [{ kind: 'moss', sites: mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, C.moss], lit: 0.965 }]
+  const shoal = (p, k) => smooth(-0.12, 0.12, noise(p[0] * 0.55 + k, p[1] * 0.55, p[2] * 0.55) + 0.45 * noise(p[0] * 1.7, p[1] * 1.7 + k, p[2] * 1.7)), full = Math.round(q.moss * 0.75)
+  return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 8, seed, size: [0.05, 0.12], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 5 ? 3 : 2, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
+    { kind: 'cups', sites: mossSites(rock, { count: Math.round(full * 0.5), eye, reach: 8, seed: seed + 1, size: [0.08, 0.17], cover: p => shoal(p, seed + 40) * (1 - shoal(p, seed)) }), tuft: polypTuft({ polyps: 1, seed: seed + 1 }), colours: [C.leaf2, blend(C.leaf2, C.haze, 0.5)], lit: 0.7 },
+    { kind: 'turf', sites: mossSites(rock, { count: full, eye, reach: 7, seed: seed + 2, size: [0.05, 0.13], cover: (p, n) => (1 - shoal(p, seed)) * (0.55 + 0.45 * n[1]) }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, blend(C.leaf, C.moss, 0.4)], lit: 0.99 }]
 }
 /** The arrays in it, to hand over from a worker without copying. */
 export const transfers = o => { const seen = new Set(), walk = v => { if (ArrayBuffer.isView(v)) seen.add(v.buffer); else if (v && typeof v === 'object') Object.values(v).forEach(walk) }; walk(o); return [...seen] }
@@ -35,20 +54,60 @@ export function viewAt(plan, s = 0, aspect = 1.6) {
   const z = mix(1.6, -plan.long + 7, s), off = -plan.near * plan.W * 0.16 * (1 - s), eye = [plan.axis(z) + off, 1.75 + 0.5 * Math.sin(s * 9) * s + (plan.medium === 'water' ? 1.4 : 0), z], ahead = z - 11, at = [plan.axis(ahead) * (0.55 + 0.3 * s) + plan.fallX * 0.45 * (1 - s) * (plan.medium === 'water' ? 0 : 1) + eye[0] * (plan.medium === 'water' ? 0.45 : 0) * (1 - s), eye[1] + 0.8, ahead]
   return { eye, at, fov: aspect < 1 ? 64 : 47, fog: plan.medium === 'water' ? 0.03 : 0.025, shafts: plan.medium === 'water' ? 0.5 : 0.62, exposure: 0.95 }
 }
-/** Library plants that suit a gorge, by the place they take. Each look and seed picks its own few. */
+/**
+ * Library plants by the place they take: hero (three of them, right where you stand), near (beside the path), ledge, wall, hang (upside down
+ * from lips and arches), floor, rim. Each seed draws its own kinds from every list. The rule for this list: in grey outline nobody could
+ * name an Earth plant.
+ */
 export const BIG = {
-  air: { ledge: ['opalfern', 'plumepalm', 'dmhopf', 'dmclock', 'wishlantern', 'jellygarden', 'dmfern', 'dmlily', 'membranekite', 'dmlantern', 'dmmandala'], rim: ['dmwillow', 'oak', 'memorywillow', 'plumepalm', 'smokewillow'], floor: ['dmring', 'dmmorel', 'dmpitcher', 'moonwell', 'syruplamp', 'dmwhirl'] },
-  water: { ledge: ['hyperleaf', 'heartcage', 'spongepump', 'flutedanemone', 'frothcoral'], rim: ['surgespire'], floor: ['spongepump', 'heartcage'] },
+  air: {
+    hero: ['opticstalk', 'alveolisac', 'sfpuppetorchid', 'kinxorrery', 'sfslimevat', 'dmhopf', 'cochleaspire', 'weatherjar', 'eyebloom', 'surcondenser'],
+    near: ['beckoner', 'ovumclutch', 'tesseroot', 'sfwalllung', 'lurewort', 'swellstar', 'dmwhirl', 'dttribrachidium', 'octapod', 'sfvenomquill', 'moonwell'],
+    ledge: ['ribvault', 'linkwreath', 'cliffordine', 'nerveplexus', 'kinxastrolabe', 'abyribcage', 'surhourglass', 'dmpitcher', 'phycatenoid', 'cospenrose', 'membranekite', 'bojawtrap'],
+    wall: ['pipelure', 'sfmandalalichen', 'gutvine', 'nebulaegg', 'kinxklein', 'prismpod'], hang: ['chrysalis', 'swellstar', 'alveolisac', 'twinpearls', 'nerveplexus'],
+    floor: ['dtconophyton', 'syruplamp', 'dmring', 'runecap', 'bohornspiral', 'homunculuspod'], rim: ['dmlantern', 'dmcross', 'wyrmroot', 'backbone', 'phygyroid', 'kinxtensegrity'],
+  },
+  water: {
+    hero: ['heartcage', 'spongepump', 'surgespire', 'flutedanemone', 'dtcrinoid', 'sfbulbbush', 'abyciliacrown', 'hyperleaf'],
+    near: ['anemone', 'braindome', 'discanemone', 'frothcoral', 'clamwort', 'cupcolony', 'discpolyp', 'dtarchaeocyath', 'coralbloom', 'bowlcoral', 'gyroidsponge', 'shurchin', 'shfernseam'],
+    ledge: ['staghorn', 'tubesponge', 'organpipe', 'shelfreef', 'frilledcolumn', 'foldsponge', 'nervecoral', 'dtcharnia', 'lettucecoral', 'filamentcup', 'jadefrill', 'veilcorals'],
+    wall: ['seafan', 'needlefan', 'capillaryfan', 'synapsefan', 'tallycoral', 'wireplume', 'dtdickinsonia'], hang: ['softree', 'spawncurtain', 'chalktuft', 'raftfern', 'ribbonbed'],
+    floor: ['driftcoral', 'braincoral', 'sfcovetree', 'hexacoral', 'shconch', 'shsteeple', 'shpagoda', 'furplushcoral'], rim: ['kelp', 'rufflekelp', 'sugarkelp', 'bmsargassum', 'surgespire'],
+  },
 }
-const RULES = { ledge: { ny: 0.45, y: [0.9, 8], tall: [0.8, 1.9], n: 11, gap: 2 }, rim: { ny: 0.3, y: [7, 12.5], tall: [2.4, 4.6], n: 8, gap: 2.6 }, floor: { ny: 0.55, y: [0.05, 1.6], tall: [0.5, 1.2], n: 8, gap: 1.6 } }
-/** bigPlants(plan, rock, { quality }) -> sets like plantGorge's: library plants at about 3,000 triangles each. */
-export function bigPlants(plan, rock, { quality = 1, triangles = 3200 } = {}) {
-  const sets = [], stood = [], r = plan.rng('big'); for (const [spot, ids] of Object.entries(BIG[plan.medium])) {
-    const R = RULES[spot], pool = r.fork(spot), kinds = [...ids].map(id => [pool.next(), id]).sort((a, b) => a[0] - b[0]).slice(0, spot === 'ledge' ? 4 : 3).map(k => k[1]), sites = surfaceSites(rock, r.fork(spot + 'sites'), 500, (p, n) => n[1] > R.ny && p[1] > R.y[0] && p[1] < R.y[1] && p[2] < -3 ? 0.3 + smooth(-28, -6, p[2]) : 0).filter(({ p }) => { if (stood.some(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < R.gap)) return false; if (stood.length > 99) return false; stood.push(p); return true }).slice(0, Math.round(R.n * quality * plan.long / 30))
-    kinds.forEach((family, k) => { const mine = sites.filter((_, i) => i % kinds.length === k); if (!mine.length) return; let d; try { d = grow({ family, seed: 1 + (plan.seed * 7 + k) % 40, palette: paletteOf(plan, k), genes: { fallen: 0, fall: 0 } }, { detail: triangles < 2000 ? 0.16 : 0.26, triangles }) } catch { return } const mesh = simple(d), M = [], T = []; for (const { p, n } of mine) { const a = pool.range(0, 6.28), s = pool.range(...R.tall) / d.height; M.push(...matrixOf([p[0], p[1] - 0.05, p[2]], [n[0] * 0.12, 1, n[2] * 0.12], [Math.cos(a), 0, Math.sin(a)], s)); T.push(1, 1, 1) } sets.push({ kind: family, mesh, matrices: Float32Array.from(M), tints: Float32Array.from(T), count: mine.length, big: true }) })
+/** Where each stands: ny which way the rock faces, y height, tall metres, n how many at quality 1 in a gorge 30 m long, gap between them, kinds how many kinds at the least (more on the better levels), up how far it stands up from the rock's own direction, far how deep into the gorge, tris share of the triangles. */
+const SPOTS = {
+  near: { ny: [0.25, 1], y: [0.15, 4.2], tall: [0.45, 1], n: 16, gap: 0.75, kinds: 4, up: 0.8, path: 5.5, tris: 1 }, ledge: { ny: [0.45, 1], y: [0.9, 8], tall: [0.8, 1.8], n: 15, gap: 1.7, kinds: 4, up: 0.9, tris: 0.9 },
+  wall: { ny: [-0.35, 0.45], y: [0.8, 7], tall: [0.5, 1.15], n: 12, gap: 1.1, kinds: 2, up: 0.3, tris: 0.8 }, hang: { ny: [-1, -0.3], y: [2.6, 11], tall: [0.6, 1.5], n: 9, gap: 1.3, kinds: 2, up: -1, tris: 0.7 },
+  floor: { ny: [0.5, 1], y: [0.03, 1.6], tall: [0.4, 1.1], n: 10, gap: 1.2, kinds: 2, up: 0.9, tris: 0.7 }, rim: { ny: [0.3, 1], y: [7, 12.5], tall: [2, 4], n: 7, gap: 2.4, kinds: 2, up: 1, tris: 0.8 },
+}
+const WET = { near: { y: [-7, 5.5], n: 70, path: 7, gap: 0.5, kinds: 5 }, ledge: { y: [-3, 9], n: 36, gap: 1.1 }, wall: { y: [-2, 9], n: 60, gap: 0.65, kinds: 3 }, hang: { y: [0.5, 11], n: 24, gap: 0.9 }, floor: { y: [-9, 0.8], n: 26, gap: 0.9 }, rim: { y: [-6, 11], ny: [0.4, 1], n: 12, tall: [2.4, 5] } } // the reef is fuller
+/** Three places right before the first view, one low in each corner and one a little further on that a narrow screen sees too. */
+function heroSpots(plan, rock, r) {
+  const { eye, at } = viewAt(plan, 0), F = [0, 1, 2].map(i => at[i] - eye[i]), l = Math.hypot(...F), f = F.map(v => v / l), h = Math.hypot(f[0], f[2]), s = [-f[2] / h, 0, f[0] / h], u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]], T = Math.tan(47 * Math.PI / 360), side = -plan.near || 1, dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const sites = surfaceSites(rock, r, 5000, (p, n) => n[1] > 0.1 && p[2] < 0.6 && p[2] > -8 ? 1 : 0), out = []; for (const [x, y, d, tall] of [[-0.66, -0.36, 3.1, 1.15], [0.66, -0.36, 3.3, 1.15], [0.24 * side, -0.24, 5.4, 1.25]]) {
+    let best = null, least = 1e9; for (const { p, n } of sites) { if (out.some(o => Math.hypot(o.p[0] - p[0], o.p[2] - p[2]) < 1.3)) continue; const q = [p[0] - eye[0], p[1] + tall * 0.5 - eye[1], p[2] - eye[2]], z = dotp(q, f); if (z < 1.8) continue; const X = dotp(q, s) / z / T / 1.6, Y = dotp(q, u) / z / T, c = (X - x) ** 2 * 4 + (Y - y) ** 2 * 1.4 + ((z - d) / 3) ** 2 + (1 - n[1]) * 0.12; if (c >= least) continue; let clear = true; for (let k = 1; k < 9 && clear; k++) clear = plan.sd(eye[0] + q[0] * k / 9, eye[1] + q[1] * k / 9, eye[2] + q[2] * k / 9, false) > 0.12; if (clear) { best = p; least = c } }
+    if (best) out.push({ p: best, tall, turn: Math.atan2(eye[0] - best[0], eye[2] - best[2]) })
+  } return out
+}
+/** bigPlants(plan, rock, { quality, triangles }) -> sets like plantGorge's: library plants, 14 to 20 kinds. A set with `data` is a hero: the full plant, for a renderer that can let it live. */
+export function bigPlants(plan, rock, { quality = 1, triangles = 3200, hero = triangles * 4 } = {}) {
+  const sets = [], stood = [], r = plan.rng('big'), lists = BIG[plan.medium], used = new Set(), more = quality > 1 ? 1 : 0, path = Array.from({ length: 13 }, (_, i) => viewAt(plan, i / 12).eye), near = p => { let d = 99; for (const e of path) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2])); return d }
+  const draw = (spot, n) => { const q = r.fork('kinds' + spot), kinds = lists[spot].filter(id => !used.has(id)).map(id => [q.next(), id]).sort((a, b) => a[0] - b[0]).slice(0, n).map(k => k[1]); kinds.forEach(k => used.add(k)); return kinds }
+  const make = (family, k, tris, detail) => { try { return grow({ family, seed: 1 + (plan.seed * 7 + k) % 40, palette: paletteOf(plan, k), genes: { fallen: 0, fall: 0 } }, { detail, triangles: tris }) } catch { return null } }
+  const wide = d => { let w = 0; for (let i = 0; i < d.position.length; i += 3) w = Math.max(w, Math.hypot(d.position[i], d.position[i + 2])); return w }
+  const spots = heroSpots(plan, rock, r.fork('herosites')); draw('hero', spots.length).forEach((family, k) => { const d = make(family, k, hero, 0.55); if (!d) return; const { p, tall, turn } = spots[k], s = Math.min(tall / d.height, 0.62 / wide(d)); stood.push(p); sets.push({ kind: family, spot: 'hero', mesh: simple(d), data: d, matrices: Float32Array.from(matrixOf([p[0], p[1] - 0.04, p[2]], [0, 1, 0], [Math.sin(turn), 0, Math.cos(turn)], s)), tints: Float32Array.of(1, 1, 1), count: 1, big: true, tall: d.height * s, wide: wide(d) * s }) })
+  let k = 3; for (const spot in SPOTS) {
+    const R = { ...SPOTS[spot], ...(plan.medium === 'water' && WET[spot]) }, q = r.fork(spot), kinds = draw(spot, R.kinds + more), want = Math.round(R.n * quality ** 0.7 * plan.long / 30), sites = []
+    for (const o of surfaceSites(rock, r.fork(spot + 'sites'), 900, (p, n) => n[1] > R.ny[0] && n[1] < R.ny[1] && p[1] > R.y[0] && p[1] < R.y[1] && p[2] < 0.8 ? 0.25 + smooth(-28, -5, p[2]) : 0)) { if (sites.length >= want) break; const d = near(o.p); if (d < 1.15 || (R.path && d > R.path) || stood.some(q => Math.hypot(q[0] - o.p[0], q[1] - o.p[1], q[2] - o.p[2]) < R.gap)) continue; stood.push(o.p); sites.push(o) }
+    kinds.forEach((family, j) => {
+      const mine = sites.filter((_, i) => i % kinds.length === j), d = mine.length ? make(family, k++, triangles * R.tris, triangles < 2000 ? 0.16 : 0.26) : null; if (!d) return; const w = wide(d), M = [], T = []
+      for (const { p, n } of mine) { const a = q.range(0, 6.28), reach = near(p), s = Math.min(q.range(...R.tall) / d.height, Math.max(0.3, reach * 0.42) / w), up = R.up < 0 ? [n[0] * 0.15, -1, n[2] * 0.15] : n.map((v, i) => v * (1 - R.up) + (i === 1 ? R.up : 0)); M.push(...matrixOf(p.map((v, i) => v - n[i] * 0.05), up, spot === 'wall' ? [n[0], 0.2, n[2]] : [Math.cos(a), 0, Math.sin(a)], s)); T.push(1, 1, 1) }
+      sets.push({ kind: family, spot, mesh: simple(d), matrices: Float32Array.from(M), tints: Float32Array.from(T), count: mine.length, big: true })
+    })
   } return sets
 }
 /** The colours of this gorge as a palette for library plants, so they belong to it. Every other kind takes the second leaf colour. */
 const paletteOf = ({ colours: c }, k = 0) => { const a = k & 1 ? c.leaf2 : c.leaf, b = k & 1 ? c.leaf : c.leaf2; return Object.fromEntries(Object.entries({ base: blend(a, c.rock, 0.6), stem: blend(a, c.moss2, 0.25), top: a, disc: blend(b, c.haze, 0.2), throat: c.moss, rim: blend(b, c.haze, 0.6), tip: blend(c.glow2, c.haze, 0.5), thread: c.haze, glow: k & 1 ? c.glow : c.glow2, glow2: k & 1 ? c.glow2 : c.glow }).map(([n, v]) => [n, toHex(v)])) }
 /** A library plant as the small plants are: linear ink with its shade in it, one glow, how far it gives. */
-export function simple(d) { const n = d.count, ink = new Float32Array(n * 3), glow = new Float32Array(n), lamp = new Float32Array(n * 3), flex = new Float32Array(n); for (let i = 0; i < n; i++) { const j = i * 4, ao = 0.45 + 0.55 * d.ink[j + 3] / 255; for (let k = 0; k < 3; k++) { ink[i * 3 + k] = (d.ink[j + k] / 255) ** 2 * ao; lamp[i * 3 + k] = (d.glow[j + k] / 255) ** 2 * 1.5 } glow[i] = d.glow[j + 3] / 255; flex[i] = clamp(d.position[i * 3 + 1] / d.height) ** 2 * 0.8 } return { kind: d.genome.family, position: d.position, normal: d.normal, ink, glow, lamp, flex, index: d.index.slice(0, d.solidCount + d.thinCount), count: n, triangles: (d.solidCount + d.thinCount) / 3, size: d.height } } // clear skins are left out: they need sorting
+export function simple(d) { const n = d.count, ink = new Float32Array(n * 3), glow = new Float32Array(n), lamp = new Float32Array(n * 3), flex = new Float32Array(n); for (let i = 0; i < n; i++) { const j = i * 4, ao = 0.45 + 0.55 * d.ink[j + 3] / 255; for (let k = 0; k < 3; k++) { ink[i * 3 + k] = (d.ink[j + k] / 255) ** 2 * ao; lamp[i * 3 + k] = (d.glow[j + k] / 255) ** 2 * 1.5 } glow[i] = d.glow[j + 3] / 255; flex[i] = clamp(d.position[i * 3 + 1] / d.height) ** 2 * 0.8 } return { kind: d.genome.family, position: d.position, normal: d.normal, ink, glow, lamp, flex, index: d.index.slice(0, d.solidCount + d.thinCount), clear: d.index.slice(d.solidCount + d.thinCount), count: n, triangles: (d.solidCount + d.thinCount) / 3, size: d.height, reacts: 0.35 } } // clear: the glass, drawn after the rest

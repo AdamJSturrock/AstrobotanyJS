@@ -10,6 +10,13 @@ export function mossTuft({ shoots = 6, seed = 1 } = {}) {
   for (let i = 0; i < shoots; i++) { const a = i * 2.4 + r.next(), out = i ? 0.35 + 0.65 * r.next() : 0.1, h = r.range(0.65, 1.1), c = Math.cos(a), s = Math.sin(a), w = 0.17, q = p.length / 3, bx = c * 0.16 * out, bz = s * 0.16 * out; p.push(bx - s * w, 0, bz + c * w, bx + s * w, 0, bz - c * w, bx + c * out * 0.33 - s * w * 0.75, h * 0.55, bz + s * out * 0.33 + c * w * 0.75, bx + c * out * 0.33 + s * w * 0.75, h * 0.55, bz + s * out * 0.33 - c * w * 0.75, bx + c * out * 0.85, h, bz + s * out * 0.85); for (const t of [0, 0, 0.5, 0.5, 1]) { n.push(c * 0.5 * out, 1, s * 0.5 * out); tip.push(t) } index.push(q, q + 1, q + 3, q, q + 3, q + 2, q + 2, q + 3, q + 4) }
   void TAU; return { position: Float32Array.from(p), normal: Float32Array.from(n), tip: Float32Array.from(tip), index: Uint32Array.from(index), triangles: index.length / 3 }
 }
+/** One tuft of the reef's carpet: a few polyps, each a short stalk with an open star of arms on it. Same shape of answer as mossTuft(). */
+export function polypTuft({ polyps = 2, seed = 1 } = {}) {
+  const r = new Rng('polyps:' + seed), p = [], n = [], tip = [], index = []
+  for (let i = 0; i < polyps; i++) { const a = i / polyps * TAU + r.next(), R = polyps > 1 ? 0.42 : 0, x = Math.cos(a) * R, z = Math.sin(a) * R, h = r.range(0.35, 0.75), q = p.length / 3, arms = 6; for (const [y, w, t] of [[0, 0.13, 0], [h, 0.17, 0.35]]) for (let k = 0; k < 3; k++) { const b = k / 3 * TAU + a; p.push(x + Math.cos(b) * w, y, z + Math.sin(b) * w); n.push(Math.cos(b), 0.5, Math.sin(b)); tip.push(t) } for (let k = 0; k < 3; k++) { const l = (k + 1) % 3; index.push(q + k, q + l, q + 3 + l, q + k, q + 3 + l, q + 3 + k) }
+    const e = p.length / 3; p.push(x, h * 0.9, z); n.push(0, 1, 0); tip.push(0.1); for (let k = 0; k < arms * 2; k++) { const b = k / arms / 2 * TAU, far = k & 1 ? 0.17 : 0.46 + 0.08 * r.next(); p.push(x + Math.cos(b) * far, h + (k & 1 ? 0 : 0.2), z + Math.sin(b) * far); n.push(Math.cos(b) * 0.4, 1, Math.sin(b) * 0.4); tip.push(k & 1 ? 0.35 : 1) } for (let k = 0; k < arms * 2; k++) index.push(e, e + 1 + k, e + 1 + (k + 1) % (arms * 2)) }
+  return { position: Float32Array.from(p), normal: Float32Array.from(n), tip: Float32Array.from(tip), index: Uint32Array.from(index), triangles: index.length / 3 }
+}
 /**
  * mossSites(surface, { count, seed, cover, size, eye, reach }) -> { at (x y z size, four a tuft), way (normal and a random number, four a tuft), count }.
  * surface: { position, normal, index, moss? } with moss 0..1 a corner. cover(p, n) 0..1 says where it grows instead. eye: thickest within
