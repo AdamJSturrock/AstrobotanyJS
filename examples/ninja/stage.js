@@ -1,6 +1,7 @@
 // Pith & Fury: everything that is drawn. Plain WebGL2 through three's WebGLRenderer, with a light shader of our own: one draw for a fruit's body, one
 // for its glass, one for all drops and halos, one for all ribbons (blade, goo strings, lightning), one for the juice on the screen.
 import * as THREE from 'three/src/Three.js'
+import { noiseBytes } from '../../src/knife/noise.js'
 export { THREE }
 
 const LIGHT = /* glsl */`
@@ -24,7 +25,13 @@ const FRUIT_V = /* glsl */`
 in vec4 ink; in vec4 glow; in vec4 skin; in vec4 facing;
 uniform vec3 uEye; uniform float uSwell; uniform vec4 uBend;
 out vec3 vP, vN, vW; out vec4 vInk, vGlow; out vec4 vSkin;
+#ifdef MATTER
+out vec3 vL;
+#endif
 void main() {
+#ifdef MATTER
+  vL = facing.xyz;
+#endif
   vec3 p = position; p *= 1.0 + uSwell * (0.6 + 0.4 * sin(p.y * 3.0 + p.x * 2.0)); if (uBend.w != 0.0) p += uBend.xyz * sin(p.y * 3.0 + uBend.w) * smoothstep(-1.0, 1.0, p.y);
   vP = p; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * facing.xyz; vInk = ink; vGlow = glow; vSkin = vec4(skin.xyz, facing.w); gl_Position = projectionMatrix * viewMatrix * w;
 }`
@@ -37,6 +44,23 @@ uniform vec4 uCut[8]; uniform int uCuts; uniform sampler3D uIn; uniform vec3 uLo
 vec4 inside(vec3 p) { return texture(uIn, ((p - uLo) / uStep + 0.5) / uDims); }
 #endif
 ${LIGHT}
+#ifdef MATTER
+// The fresh face close up, as the slow knife paints it (PAINTS.real in src/three/knife-paint.js): wet, grain, pores, fibre; rings, sparkle, sheen, glow.
+in vec3 vL; uniform sampler3D uNoise; uniform vec4 uCloseA, uCloseB, uFace[8]; uniform int uFaces; uniform vec3 uUp;
+float bell(float x, float w) { x /= w; return exp(-x * x); }
+/** 1 on a face the knife left: on its plane, and looking its way. */
+float freshAt(vec3 p, vec3 n) { float k = 0.0; for (int i = 0; i < uFaces; i++) k = max(k, smoothstep(0.03, 0.012, abs(dot(uFace[i].xyz, p) - uFace[i].w)) * smoothstep(-0.4, -0.7, dot(n, uFace[i].xyz))); return k; }
+/** p: the place in the fruit. Changes its colour and gloss; returns { what it adds in light, its height for the bumps }. */
+vec4 closeUp(vec3 p, vec3 v, float k, inout vec3 base, inout vec3 skin) {
+  vec3 q = p * 0.55; float along = dot(q, uUp); vec3 r3 = q - uUp * along; vec4 a = texture(uNoise, q * 1.9), b = texture(uNoise, q * 5.3 + 0.4);
+  float thread = texture(uNoise, r3 * 8.0 + uUp * along * 0.8 + a.r * 0.25).g - 0.5, pore = min(1.0, smoothstep(0.34, 0.16, texture(uNoise, q * 1.35).b) + 0.6 * smoothstep(0.4, 0.2, texture(uNoise, q * 3.4 + 0.2).b)), line = bell(fract(length(r3) * 15.0 + a.g * 2.6) - 0.5, 0.07);
+  float n = texture(uNoise, q * 4.6).a, spark = step(0.965, n) * pow(max(fract(n * 57.0 + dot(v, vec3(3.1, 4.7, 2.3)) * 2.2), 0.0001), 6.0);
+  base *= 1.0 + k * ((b.g - 0.5) * 0.8 * uCloseA.y + thread * 0.8 * uCloseA.w - pore * 0.5 * uCloseA.z + line * 0.4 * uCloseB.x); skin.y = mix(skin.y, 1.0, k * uCloseA.x * 0.85) * (1.0 - 0.6 * k * pore * uCloseA.z);
+  return vec4(k * (base * (uCloseB.w + 0.04) + lin(vGlow.rgb) * line * 0.25 * uCloseB.x + vec3(1.0, 0.97, 0.9) * spark * 1.6 * uCloseB.y), k * (b.g * 0.05 * uCloseA.y + thread * 0.05 * uCloseA.w - pore * 0.07 * uCloseA.z + line * 0.02 * uCloseB.x + a.g * 0.012));
+}
+/** Bumps from a height, by how it changes from pixel to pixel. */
+vec3 bumped(vec3 N, float h) { vec3 x = dFdx(vW), y = dFdy(vW), r1 = cross(y, N), r2 = cross(N, x); float d = dot(x, r1); return normalize(abs(d) * N - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }
+#endif
 void main() {
   vec3 V = normalize(cameraPosition - vW), N = normalize(vN); bool back = !gl_FrontFacing;
 #ifdef CUT
@@ -47,15 +71,23 @@ void main() {
     if (t < 0.0) discard; vec3 p = uEye + d * t; vec4 s = inside(p); if (s.a > 0.92 || dot(s.rgb, vec3(1.0)) < 0.03) discard;
     float deep = 0.0; for (int i = 0; i < 14; i++) { if (s.a > 0.485) break; float g = max(0.35, (0.502 - s.a) * 15.0) * uStep; deep += g; s = inside(p + d * deep); if (s.a > 0.92 || deep > 1.6) break; }
     vec3 q = p + d * deep; if (deep > 0.0) { float e = uStep; n = -vec3(inside(q + vec3(e, 0, 0)).a - inside(q - vec3(e, 0, 0)).a, inside(q + vec3(0, e, 0)).a - inside(q - vec3(0, e, 0)).a, inside(q + vec3(0, 0, e)).a - inside(q - vec3(0, 0, e)).a); n = length(n) > 0.001 ? normalize(n) : -d; }
-    vec3 W = normalize(mat3(modelMatrix) * n), c = lin(s.rgb); float far = exp(-deep * 1.1); vec4 clip = uClip * vec4(p, 1.0); gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
-    outColor = vec4(film(shade(c * (0.25 + 0.75 * far), 0.4 + 0.6 * far, vec4(s.rgb, 0.2), vec3(0.6, deep > 0.0 ? 0.8 : 0.55, 0.0), W, V) * uFade), 1.0); return;
+    vec3 W = normalize(mat3(modelMatrix) * n), c = lin(s.rgb), wet = vec3(0.6, deep > 0.0 ? 0.8 : 0.55, 0.0), more = vec3(0.0);
+#ifdef MATTER
+    if (deep <= 0.0) more = closeUp(p, normalize(uEye - p), 1.0, c, wet).rgb;
+#endif
+    float far = exp(-deep * 1.1); vec4 clip = uClip * vec4(p, 1.0); gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+    outColor = vec4(film(shade(c * (0.25 + 0.75 * far), 0.4 + 0.6 * far, vec4(s.rgb, 0.2), wet, W, V) * uFade + more), 1.0); return;
   }
   gl_FragDepth = depth;
 #endif
   if (back) N = -N; vec3 base = lin(vInk.rgb) * uTint; vec4 glow = vGlow;
   // A crack: a bright line in the skin with a dark lip.
   for (int i = 0; i < uCracks; i++) { float d = abs(dot(uCrack[i].xyz, vP) - uCrack[i].w + 0.03 * sin(vP.x * 23.0 + vP.z * 17.0) + 0.02 * sin(vP.y * 41.0)); base *= mix(0.25, 1.0, smoothstep(0.02, 0.09, d)); float k = smoothstep(0.045, 0.012, d); glow = mix(glow, vec4(1.0, 0.92, 0.75, 1.0), k); }
-  vec3 c = shade(base, vInk.a, glow, vSkin.xyz, N, V); c += uHeat * vec3(1.0, 0.33, 0.06) * (0.25 + 0.75 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.0));
+  vec3 skin = vSkin.xyz, more = vec3(0.0);
+#ifdef MATTER
+  float fresh = freshAt(vP, normalize(vL)), high = 0.0; if (fresh > 0.01) { vec4 q = closeUp(vP, normalize(uEye - vP), fresh, base, skin); more = q.rgb; high = q.a; } N = bumped(N, high);
+#endif
+  vec3 c = shade(base, vInk.a, glow, skin, N, V) + more; c += uHeat * vec3(1.0, 0.33, 0.06) * (0.25 + 0.75 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.0));
 #ifdef GLASS
   float edge = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.0); outColor = vec4(film(c * uFade), clamp(0.2 + 0.75 * edge + vGlow.a * 0.25, 0.0, 0.95) * (1.15 - 0.45 * vSkin.x));
 #else
@@ -70,13 +102,16 @@ export function geometryOf(m) {
   return { solid: make(0, m.solid), glass: make(m.solid, m.glass), all: make(0, m.solid + m.glass), triangles: m.triangles, free() { this.solid?.dispose(); this.glass?.dispose(); this.all?.dispose() } }
 }
 const vec4s = n => Array.from({ length: n }, () => new THREE.Vector4())
+let noise = null; const noiseTexture = () => noise ??= (() => { const { size: n, data } = noiseBytes(), t = new THREE.Data3DTexture(data, n, n, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t })()
 const fruitUniforms = () => ({ uEye: { value: new THREE.Vector3() }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uSwell: { value: 0 }, uBend: { value: new THREE.Vector4() }, uCrack: { value: vec4s(6) }, uCracks: { value: 0 }, uHeat: { value: 0 }, uFade: { value: 1 }, uClip: { value: new THREE.Matrix4() }, uCut: { value: vec4s(8) }, uCuts: { value: 0 }, uIn: { value: null }, uLo: { value: new THREE.Vector3() }, uDims: { value: new THREE.Vector3() }, uStep: { value: 1 }, uJuice: { value: new THREE.Vector3() } })
 const material = (defines, more = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FRUIT_V, fragmentShader: FRUIT_F, defines, uniforms: fruitUniforms(), side: THREE.DoubleSide, ...more })
 
 /** One thing on the stage that is made of fruit: a whole one, a stand-in for a cut one, or a real piece. Its materials are its own, its programs shared. */
 export class Body {
   constructor(scene) { this.scene = scene; this.u = fruitUniforms(); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; scene.add(this.group); this.mats = {}; this.a = new THREE.Mesh(); this.b = new THREE.Mesh(); this.a.frustumCulled = this.b.frustumCulled = false; this.b.renderOrder = 2; this.group.add(this.a, this.b); this.a.visible = this.b.visible = false; this.geo = null; this.own = false }
-  mat(name) { return this.mats[name] ??= (() => { const m = name === 'cut' ? material({ CUT: 1 }) : name === 'glass' ? material({ GLASS: 1 }, { transparent: true, depthWrite: false }) : material({}); m.uniforms = this.u; return m })() }
+  mat(name) { return this.mats[name] ??= (() => { const own = this.matter ? { MATTER: 1 } : {}, m = name === 'cut' ? material({ CUT: 1, ...own }) : name === 'glass' ? material({ GLASS: 1 }, { transparent: true, depthWrite: false }) : material(own); m.uniforms = this.u; return m })() }
+  /** This body is the inside of a guest: its fresh faces are painted as the slow knife would. face: matterFor().face; up: the fruit's axis; cuts: the planes it was cut along. */
+  made(face, up, cuts) { this.matter = true; Object.assign(this.u, { uNoise: { value: noiseTexture() }, uCloseA: { value: new THREE.Vector4(...face.a) }, uCloseB: { value: new THREE.Vector4(...face.b) }, uUp: { value: new THREE.Vector3(...up).normalize() }, uFace: { value: vec4s(8) }, uFaces: { value: Math.min(8, cuts.length) } }); cuts.slice(-8).forEach((c, i) => this.u.uFace.value[i].fromArray(c)) }
   /** own: this geometry dies with the body. */
   show(geo, own = false) { if (this.own && this.geo !== geo) this.geo.free(); this.geo = geo; this.own = own; this.u.uCuts.value = 0; this.a.visible = !!geo.solid; if (geo.solid) { this.a.geometry = geo.solid; this.a.material = this.mat('solid') } this.b.visible = !!geo.glass; if (geo.glass) { this.b.geometry = geo.glass; this.b.material = this.mat('glass') } }
   /** The whole fruit's geometry, cut in the shader, its inside read from the block of colour. */
@@ -88,7 +123,7 @@ export class Body {
   /** Drawn at position + quaternion * scale * (p - pivot). */
   place(camera, position, quaternion, scale, pivot) {
     const m = this.group.matrix.compose(position, quaternion, V1.set(scale, scale, scale)).multiply(M1.makeTranslation(-pivot[0], -pivot[1], -pivot[2])); this.group.matrixWorldNeedsUpdate = true
-    if (this.u.uCuts.value) { this.u.uEye.value.copy(camera.position).applyMatrix4(M2.copy(m).invert()); this.u.uClip.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(m) }
+    if (this.u.uCuts.value || this.matter) { this.u.uEye.value.copy(camera.position).applyMatrix4(M2.copy(m).invert()); this.u.uClip.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(m) }
   }
   free() { if (this.own) this.geo.free(); this.scene.remove(this.group); for (const m of Object.values(this.mats)) m.dispose() }
 }
@@ -97,10 +132,10 @@ export function volumeTexture({ data, dims, lo, step }) { const t = new THREE.Da
 
 /** Drops, halos, sparks, spores and rings: one instanced quad each, one draw for all. */
 class Sprites {
-  constructor(scene, max = 620) {
+  constructor(scene, max = 760) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.max = max; this.n = 0
     const a = (name, k) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * k), k); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, b); return b }; this.at = a('at', 4); this.go = a('go', 4); this.tint = a('tint', 4)
-    // at: place and size. go: the way it is drawn out (x, y), how far, and what it is: 0 liquid, 1 halo, 2 spark, 3 spore cloud, 4 ring. tint: colour (linear) and strength.
+    // at: place and size. go: the way it is drawn out (x, y), how far, and what it is: 0 liquid, 1 halo, 2 spark, 3 spore cloud, 4 ring, 5 flake, 6 shard, 7 grain. tint: colour (linear) and strength.
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: 'in vec4 at, go, tint; out vec2 vQ; out vec4 vC; flat out float vK; out float vL; void main() { vQ = position.xy; vC = tint; vK = go.w; vL = 1.0 + go.z; vec2 d = go.xy, s = vec2(-d.y, d.x), q = d * position.y * at.w * vL + s * position.x * at.w / sqrt(vL); gl_Position = projectionMatrix * (viewMatrix * vec4(at.xyz, 1.0) + vec4(q, 0.0, 0.0)); }',
       fragmentShader: `precision highp float; in vec2 vQ; in vec4 vC; flat in float vK; in float vL; out vec4 o; ${LIGHT}
@@ -109,6 +144,9 @@ void main() { float r = length(vQ), a = vC.a; vec3 c = vC.rgb;
   else if (vK < 1.5) { float k = max(0.0, 1.0 - r); o = vec4(film(c * k * k * k * a) , 0.0); }
   else if (vK < 2.5) { float k = max(0.0, 1.0 - r); o = vec4(film((c + 0.6 * k) * k * k * 2.2) * a, 0.0); }
   else if (vK < 3.5) { float k = smoothstep(1.0, 0.1, r + 0.16 * sin(vQ.x * 5.0 + a * 7.0) * sin(vQ.y * 6.0 + 2.0)); o = vec4(film(c), 1.0) * k * a; }
+  else if (vK > 4.5) { // a dry bit: a chip with edges, its facet turning in the light as it tumbles (go.xy)
+    float an = atan(vQ.y, vQ.x), e = vK < 5.5 ? 0.74 + 0.17 * sin(an * 3.0 + c.r * 40.0) + 0.09 * sin(an * 5.0 + c.g * 70.0) : vK < 6.5 ? 0.42 / cos(mod(an + 1.0472, 2.0944) - 1.0472) : 0.85, cover = smoothstep(0.0, 0.14, e - r); if (cover <= 0.0) discard;
+    vec3 N = normalize(vec3(vQ * 0.55 + 0.6 * vec2(sin(vL * 9.0), cos(vL * 7.0)), 0.75)); o = vec4(film(shade(c, 1.0, vec4(sqrt(c), fract(a)), vec3(0.4, vK > 5.5 && vK < 6.5 ? 0.95 : 0.35, 0.0), N, vec3(0.0, 0.0, 1.0))) * cover, cover); }
   else { float k = smoothstep(0.16, 0.0, abs(r - 0.82)); o = vec4(film(c * k) * a, 0.0); } }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; scene.add(this.mesh); this.geo = g
   }
   begin() { this.n = 0 }
