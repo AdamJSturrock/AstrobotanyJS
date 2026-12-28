@@ -10,6 +10,7 @@ The first release.
 
 - **Pantry**: a picture of a thing from all 1,197 plants, search that answers at once, and links from a thing to the dishes it goes into and from a dish to its ingredients and their plants. The first plant now needs less to download.
 - **The alien reef**: `/gorge/?place=reef`, with living crusts, dense polyps and about 22 kinds of library plant a seed.
+- **Dive under the river**: below the gorge lies a reef of the same seed and colours. Tap Dive, or fly through the surface at a pool, and come up again where you like.
 - **Fly through the gorge and the reef**: a flight that finds its own way under the arches; touch to take over and fly where you like, or walk. Try `/gorge/`.
 - **The slow knife cuts real things**: anything of the pantry lies on the board in its own shape and is cut with its own inside. 21 foods and 11 other feels; honey strings, sherbet breaks, crystals ring. Try `/cut/`.
 - **A gorge and a reef that phones can carry**: detail follows distance, moss is laid in handfuls, and what the rock hides is not drawn. The page fetches only the plants it needs.
