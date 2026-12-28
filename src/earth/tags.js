@@ -934,6 +934,10 @@ export const FAMILY_TAGS = {
   fofan: ['sea-fans-whips', 'polyhedra-solids'],
   fotree: ['acacias-savanna-trees', 'polyhedra-solids'],
   fodrift: ['sky-drifters', 'polyhedra-solids'],
+  fovine: ['lianas-jungle-vines', 'polyhedra-solids'],
+  fomat: ['cushion-scrub', 'spirals-grids-tessellations'],
+  foarch: ['banyans-figs', 'impossible-surfaces'],
+  fostar: ['sea-fans-whips', 'polyhedra-solids'],
   fomandala: ['cushion-scrub', 'spirals-grids-tessellations'],
 }
 

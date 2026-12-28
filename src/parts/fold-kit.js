@@ -44,10 +44,12 @@ export { across4, addN, blend, clamp, lerpN, mix, mulN, normN, smooth, TAU }
 /**
  * The shape's edges as a tree: from its innermost corners outward, each corner reached once and by the shortest way that does not turn
  * back. { up: parent of each corner (-1 a first one), kids, load: how many corners hang on each, order: inner before outer, first }.
+ * radial: a corner that could only be reached sideways springs from the nearest corner further in instead, so every arm runs outward.
  */
-export function treeOf(s) {
+export function treeOf(s, { radial = false } = {}) {
   const n = s.points.length, near = Array.from({ length: n }, () => []), up = new Int32Array(n).fill(-1), cost = new Float64Array(n).fill(Infinity), kids = Array.from({ length: n }, () => []), low = Math.min(...s.far), first = []; for (const [a, b] of s.edges) { near[a].push(b); near[b].push(a) }
   for (let i = 0; i < n; i++) if (s.far[i] < low + 0.012) { cost[i] = s.far[i]; first.push(i) }
   const open = new Set(first), order = []; while (open.size) { let i = -1; for (const k of open) if (i < 0 || cost[k] < cost[i]) i = k; open.delete(i); order.push(i); for (const k of near[i]) { const d = cost[i] + Math.hypot(s.points[k][0] - s.points[i][0], s.points[k][1] - s.points[i][1]) + 1.5 * Math.max(0, s.far[i] - s.far[k]); if (d < cost[k] - 1e-9) { cost[k] = d; up[k] = i; open.add(k) } } }
+  if (radial) { for (const i of order) if (up[i] >= 0 && s.far[up[i]] > s.far[i] - 0.09) { let b = -1, d = Infinity; for (let k = 0; k < n; k++) if (s.far[k] < s.far[i] - 0.11) { const e = Math.hypot(s.points[k][0] - s.points[i][0], s.points[k][1] - s.points[i][1]) + 0.02 * kids[k].length; if (e < d - 1e-9) { d = e; b = k } } if (b >= 0) { up[i] = b; kids[b].push(i) } } for (const k of kids) k.length = 0; order.sort((a, b) => s.far[a] - s.far[b] || a - b) }
   const load = new Float64Array(n).fill(1); for (const i of [...order].reverse()) if (up[i] >= 0) { kids[up[i]].push(i); load[up[i]] += load[i] } return { up, kids, load, order, first, cost }
 }

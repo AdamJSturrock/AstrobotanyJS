@@ -123,6 +123,10 @@ Some plants are grown on a body that is far too large to list. In 24 dimensions 
 | `fomandala` Mandala roots | a root that walks along the edges and comes home |
 | `fotree` Corner trees | every fork of the crown is a corner |
 | `fodrift` Drift lattices | a floating cage, two shells of one body |
+| `fovine` Corner vines | a shoot that walks from corner to corner, a leaf at each turn |
+| `fomat` Lace mats | leaf panes between the closed walks, flat on the ground |
+| `foarch` Walking arches | the walks wound over a bow of wood, 5 to 9 m |
+| `fostar` Edge stars | arms of a basket star that fork at the corners |
 
 Each has a dial `dims` (8 to 32, in fours), and six ways of growing that take turns by seed. The [example page](../examples/dimensions.html) shows the bare bodies under "8 to 32": choose a number, press *Invent another*, hold *Hold front view* to see one where it is most regular, and grow a plant from the same number.
 
