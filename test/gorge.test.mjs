@@ -17,7 +17,7 @@ test('gusts: still when off, the same for neighbours, a swell under water', () =
 })
 test('growGorge: finite, rooted on rock, inside the light, and all of it can be handed over', () => {
   for (const medium of ['air', 'water']) { const g = G.growGorge({ seed: 5, medium, quality: TINY }), p = G.gorgePlan({ seed: 5, medium }); assert.ok(all(g.rock.position) && all(g.rock.normal) && g.rock.triangles > 2000); assert.ok(g.sets.length > 5, `${medium}: ${g.sets.length} sets`)
-    for (const s of g.sets) { assert.ok(all(s.mesh.position) && all(s.mesh.normal) && all(s.matrices), s.kind); assert.ok(Math.max(...s.mesh.index) < s.mesh.count); for (let i = 0; i < s.count; i++) { const d = p.sd(s.matrices[i * 16 + 12], s.matrices[i * 16 + 13], s.matrices[i * 16 + 14]); assert.ok(d < 0.62, `${s.kind} hangs ${d.toFixed(2)} m off the rock`) } }
+    for (const s of g.sets) { assert.ok(all(s.mesh.position) && all(s.mesh.normal) && all(s.matrices), s.kind); assert.ok(Math.max(...s.mesh.index) < s.mesh.count); for (let i = 0; i < s.count; i++) { const d = p.sd(s.matrices[i * 16 + 12], s.matrices[i * 16 + 13], s.matrices[i * 16 + 14]); assert.ok(d < TINY.cell * 2.2, `${s.kind} hangs ${d.toFixed(2)} m off the rock`) } }
     assert.ok(all(g.moss.at) && g.moss.count > 60); assert.ok(G.transfers(g).length > 20); assert.equal(typeof structuredClone(g), 'object') }
 })
 const three = await import('three/webgpu')

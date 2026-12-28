@@ -11,7 +11,7 @@ const a = {}; for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i]
 const [W, H] = (a.size ?? '900x560').split('x').map(Number), Q = +(a.quality ?? 1), t0 = performance.now(), say = s => console.log(s, ((performance.now() - t0) / 1000).toFixed(1) + 's')
 const plan = gorgePlan({ seed: +(a.seed ?? 1), look: a.look, liquid: a.liquid, medium: a.place === 'reef' ? 'water' : 'air' }), under = plan.medium === 'water', C = plan.colours
 const rock = growRock(plan, { cell: +(a.cell ?? 0.2) }); say(`rock ${rock.triangles}`)
-const grid = createLight(plan), sets = plantGorge(plan, rock, growFillers(plan), { quality: Q }); if (a.big !== '0') sets.push(...bigPlants(plan, rock, { quality: Q })); const lamps = lampsOf(plan, sets); for (const l of lamps) grid.add(l.p, l.rgb, l.power * 0.55)
+const grid = createLight(plan), sets = plantGorge(plan, rock, growFillers(plan), { quality: Q }); if (a.big !== '0') sets.push(...bigPlants(plan, rock, { quality: Q })); const lamps = [...lampsOf(plan, sets), ...plan.vents.map(v => ({ p: [v.x, v.h + 0.35, v.z], rgb: C.glow, power: 2.4 }))]; for (const l of lamps) grid.add(l.p, l.rgb, l.power * 0.55)
 grid.settle(); say(`plants ${sets.reduce((s, q) => s + q.count, 0)} tris ${sets.reduce((s, q) => s + q.count * q.mesh.triangles, 0) | 0}`)
 const V = viewAt(plan, +(a.cam ?? 0), W / H), moss = mossSites(rock, { count: 60000 * Q, eye: V.eye, reach: 8 }), tuft = mossTuft(); say(`moss ${moss.count}`)
 const clamp = (x, p = 0, q = 1) => x < p ? p : x > q ? q : x, ss = (p, q, x) => { const t = clamp((x - p) / (q - p)); return t * t * (3 - 2 * t) }, S = plan.sun, out = [0, 0, 0, 0]
@@ -27,7 +27,7 @@ const hazed = (b, k) => C.sky[k] * 0.2 * (1 - b) + C.haze[k] * 0.95 * b
 function shade(p, n, c, glow, kind, wet, d, dist, lamp) {
   const g = grid.at(p[0] + n[0] * 0.3, p[1] + n[1] * 0.3, p[2] + n[2] * 0.3, out), sun = g[3] * dapple(...p), nl = n[0] * S[0] + n[1] * S[1] + n[2] * S[2], back = Math.max(0, d[0] * S[0] + d[1] * S[1] + d[2] * S[2]), o = [0, 0, 0], hemi = 0.62 + 0.38 * n[1]
   const dif = kind === 'rock' ? Math.max(0, nl) * 3.4 : kind === 'moss' ? (Math.max(0, nl) * 0.7 + 0.45) * 3.1 : (0.35 + 0.65 * Math.abs(nl)) * 2.7 * (1 + 1.3 * back ** 3), h = S.map((v, i) => v - d[i]), hl = Math.hypot(...h), nh = Math.max(0, (n[0] * h[0] + n[1] * h[1] + n[2] * h[2]) / hl), sp = (nh ** 40 * wet * 1.6 + (kind === 'leaf' ? 0.18 * nh ** 14 : 0)) * sun, fr = (1 - Math.max(0, -(n[0] * d[0] + n[1] * d[1] + n[2] * d[2]))) ** 4 * wet * 0.5
-  const [f, b] = fogOf(dist, d); for (let k = 0; k < 3; k++) { const l = c[k] * (C.star[k] * dif * sun + g[k] * hemi * 1.25) + C.star[k] * sp + g[k] * fr + lamp[k] * glow; o[k] = l * (1 - f) + hazed(b, k) * f } return o
+  const [f, b] = fogOf(dist, d); const near = under ? 1.5 * Math.exp(-dist * dist / 26) * (0.25 + 0.75 * Math.max(0, -(n[0] * d[0] + n[1] * d[1] + n[2] * d[2]))) : 0, LAMP = [1, 0.86, 0.66]; for (let k = 0; k < 3; k++) { const l = c[k] * (LAMP[k] * near + C.star[k] * dif * sun * (under ? 1.5 : 1) + g[k] * hemi * 1.25) + C.star[k] * sp + g[k] * fr + lamp[k] * glow; o[k] = l * (1 - f) + hazed(b, k) * f } return o
 }
 // ---- drawing
 const view = (eye, at, flip = 1) => { const f = at.map((v, i) => v - eye[i]), l = Math.hypot(...f), F = f.map(v => v / l), r = [-F[2], 0, F[0]], rl = Math.hypot(...r), R = r.map(v => v / rl), U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]]; return { eye, F, R, U, flip } }

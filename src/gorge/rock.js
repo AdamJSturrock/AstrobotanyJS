@@ -33,6 +33,7 @@ export function growRock(plan, { cell = 0.2 } = {}) {
     k = blend(k, mo, moss[i] * 0.92); const dark = (1 - 0.42 * wet[i] * (1 - moss[i])) * (0.62 + 0.38 * smooth(0, 0.5, seam + (1 - moss[i]))); for (let q = 0; q < 3; q++) ink[j + q] = k[q] * dark
     // Where seams hold light: the thin threads themselves are drawn finer than the mesh, by whoever paints the stone.
     glow[i] = (1 - moss[i]) * smooth(0.05, 0.4, noise(x * 0.23, y * 0.2, z * 0.23 + plan.seed % 13)) * smooth(0.1, 0.8, y)
+    for (const v of plan.vents) { const q = Math.hypot(x - v.x, z - v.z); if (q < v.r * 1.6 && y > -0.2) { const t = clamp(y / v.h), g = smooth(0.35, 1.05, t) * smooth(v.r * 1.6, v.r * 0.6, q); moss[i] *= 1 - t; glow[i] = max(glow[i], g); const hot = blend(c.rock2, c.glow2, 0.55 * g); for (let e = 0; e < 3; e++) ink[j + e] = ink[j + e] * (1 - t) + hot[e] * t } }
   }
   return { position, normal, ink, moss, wet, glow, index: Uint32Array.from(m.index), count: N, triangles: m.index.length / 3 }
 }
