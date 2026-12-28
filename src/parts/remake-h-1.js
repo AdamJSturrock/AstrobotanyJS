@@ -1,5 +1,5 @@
 // Plants that looked like plants, born again as something else: a feather star on stilts, a galley, throats in ruffs, a wheel of feet, a flight of wings, a ship.
-import { abs, add, arc, blade, blend, chance, clamp, cos, cross, curve, dist, dot, even, exp, facing, feeler, floor, FR, frame, frames, GOLDEN, habit, hoop, hose, hump, hypot, inks, lamp, lathe, lay, leg, lerp, lump, mad, max, min, mix, mul, n3, norm, OUTLINES, PI, plank, pod, ramp, rich, ring, rotate, round, shade, SIDE, sin, skinOf, smooth, sqrt, stiff, still, sub, surface, TAU, toWorld, UP } from './remake-h-kit.js'
+import { FR, GOLDEN, OUTLINES, PI, SIDE, TAU, UP, abs, add, arc, blade, blend, chance, clamp, cos, cross, curve, dist, dot, even, exp, facing, feeler, floor, frame, frames, habit, hoop, hose, hump, hypot, inks, lamp, lathe, lay, leg, lerp, lump, mad, max, min, mix, mul, n3, norm, plank, pod, ramp, rich, ring, rotate, round, shade, sin, skinOf, smooth, sqrt, stiff, still, sub, surface, toWorld, twice } from './remake-h-kit.js'
 
 /** Plumepalms: a feather star that has come ashore. It stands or swims on what it has, and combs its food out of the air with ten feathered arms. */
 export function plumepalm(ctx, m) {

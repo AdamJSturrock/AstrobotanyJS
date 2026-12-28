@@ -1,6 +1,6 @@
 // What the second drawings of remake-h share: bodies that are not plants. A hose whose thickness is any function, a jointed leg, a skin stretched
 // between two edges, a plank with an outline, and a closed hoop. The rest comes from remake-f-kit.js.
-import { abs, add, chance, clamp, cos, cross, dist, even, exp, facing, FR, frames, hypot, lerp, max, min, mix, mul, norm, OUTLINES, PI, pod, ramp, rich, round, shade, sin, smooth, sqrt, still, sub, surface, TAU, UP } from './remake-f-kit.js'
+import { FR, OUTLINES, PI, TAU, UP, abs, add, blend, chance, clamp, cos, cross, dist, even, exp, facing, frames, gem, hypot, lerp, mad, max, min, mix, mul, norm, pod, ramp, rich, round, shade, sin, smooth, sqrt, still, sub, surface } from './remake-f-kit.js'
 export * from './remake-f-kit.js'
 export { paper } from './remake-d-kit.js'
 
@@ -36,4 +36,45 @@ export function hoop(ctx, m, at, r, { n = 96, sides = 9, up = () => FR, wide = 1
 /** A lens or lamp set in a collar at p, looking along d. */
 export function lamp(ctx, m, p, d, r, { ink, ring, on = still, glow = ctx.pal.glow, flex = 0, phase = 0 } = {}) {
   pod(ctx, m, add(p, mul(d, -r * 0.12)), d, r * 1.25, r * 0.5, { ribs: 9, deep: 0.16, sides: 22, rows: 7, ink: e => ring, lit: 0.12, on, flex, phase, skin: [0.3, 0.6, 0] }); pod(ctx, m, add(p, mul(d, r * 0.2)), d, r * 0.92, r * 0.52, { ribs: 0, sides: 18, rows: 9, ink: () => ink, lit: 1, glow, on, flex, phase, skin: [0.7, 1, 0.3] })
+}
+
+// ---- Folding. A plant is drawn in two poses and lives between them: draw(0) is what stands there, draw(1) where it goes. The path of every point
+// is carried by the slice of a four-dimensional ball (mode 2 of turn4() in src/motion.js): a point that sits on its pivot in the fourth dimension, l
+// away from the vertex, is seen to push it out to sqrt(l^2 + w^2 sin^2) and to let it come home. So each vertex gets a pivot of its own, straight
+// behind the way it has to go. The gene `hyper` is the pace: once there and back in 5.7 seconds divided by it. Such a plant must not throb or
+// breathe (genes at 0): that would move every point about its own pivot.
+const reach = (m, i, q, H, most) => {
+  const P = m.posA, p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], v = sub(q, p), d = hypot(...v); if (d < H * 1.2e-3) return; const n = mul(v, 1 / d); let l = d * 0.9
+  for (let k = 0; k < 9 && p.some((x, j) => abs(x - n[j] * l) > most); k++) l *= 0.6
+  const j = i * 7, h = i * 5; for (let k = 0; k < 3; k++) { m.rootA[j + k] = p[k] - n[k] * l; m.hypA[h + k] = -n[k] * l } m.rootA[j + 6] = 0; m.hypA[h + 3] = sqrt((l + d) ** 2 - l * l); m.hypA[h + 4] = 2; m.hyped = true
+}
+/** draw(e) must lay down the same points in the same order for e = 0 and e = 1: no rng inside, only chance(). */
+export function twice(ctx, m, draw) {
+  const a = m.n; draw(0); const b = m.n, s = m.snap(); draw(1); const Q = m.posA.slice(b * 3, m.n * 3), n = m.n - b; m.rewind(s)
+  if (n !== b - a) throw new Error(`the two poses differ: ${b - a} and ${n} points`)
+  let most = 0; for (let i = 0; i < b * 3; i++) most = max(most, abs(m.posA[i])) // pivots are packed in the plant's box, so none may lie outside it
+  for (let i = 0; i < n; i++) reach(m, a + i, [Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]], ctx.height, most * 1.015)
+}
+
+// ---- Ways to stand that are not legs.
+/** A sucker: a broad soft foot pressed to the ground, its hem in frills, lit where it holds. */
+export function sucker(ctx, m, p, r, { ink, hem, glow = ctx.pal.glow, tall = 0.5, n = 9 } = {}) {
+  const S = ctx.k(64, 26), V = ctx.k(20, 8), prof = v => [mix(0.36, 1.25, v ** 1.5), tall * (1 - v) ** 2.2]; m.at().bind(0, 0.3).skin(0.6, 0.75, 0.1)
+  surface(m, S, V, (u, v) => { const a = u * TAU, [q, h] = prof(v), w = 1 + 0.09 * v * v * sin(a * n) + 0.03 * v ** 3 * sin(a * n * 3); return [p[0] + cos(a) * q * r * w, max(0, h * r + (v < 1 ? 0.045 * r * v ** 3 * (1 + sin(a * n * 1 + 1)) : 0)), p[2] + sin(a) * q * r * w] }, { loop: true, flip: false, paint: (u, v) => { const g = abs(sin(u * TAU * n / 2 + v * 2)); m.root([p[0], 0, p[2]], UP, false).flex(0).ink(blend(ink(0.2 + 0.5 * (1 - v) + 0.2 * g), hem, smooth(0.6, 1, v)), 0.6 + 0.4 * v).glow(glow, clamp(0.35 * smooth(0.2, 0.02, g) * v + 0.45 * smooth(0.88, 1, v)) * ctx.lit) } }); m.at().glow()
+}
+/** A seat of crystals: it does not carry what sits on it so much as it grew round it. */
+export function seat(ctx, m, p, r, h, look, { n = 11, key = 0 } = {}) {
+  const k = ctx.detail < 0.45 ? round(n * 0.7) : n; for (let i = 0; i < k; i++) { const a = i / k * TAU + key, o = 0.45 + 0.55 * chance(i, key + 1), e = [cos(a), 0, sin(a)], l = h * mix(0.55, 1.1, chance(i, key + 2)); gem(ctx, m, add([p[0], -h * 0.04, p[2]], mul(e, r * o)), norm(add(UP, mul(e, 0.25 + 0.5 * o * chance(i, key + 3)))), l * 0.16, l, look, { key: key * 40 + i }) }
+}
+/** Roots that flow: tongues of something that ran out over the ground and set, thick where they leave the body. */
+export function flow(ctx, m, p, r, long, thick, { ink, glow = ctx.pal.glow, n = 7, key = 0, lit = 0.5 } = {}) {
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + key, e = [cos(a), 0, sin(a)], t = [-e[2], 0, e[0]], l = long * mix(0.65, 1.15, chance(i, key + 1)), b = (chance(i, key + 2) - 0.5) * 0.8, P = Array.from({ length: ctx.k(26, 10) }, (_, k, A) => { const u = k / (ctx.k(26, 10) - 1); return add([p[0], thick * 0.5 * (1 - u) ** 1.5 + p[1] * (1 - u) ** 6, p[2]], add(mul(e, r * 0.55 + l * u), mul(t, l * b * sin(u * 2.6) * u))) }); hose(ctx, m, P, u => thick * (1.05 - 0.85 * u ** 0.8) * (1 + 0.55 * exp(-(((u - 0.88) / 0.1) ** 2))) * (u >= 1 ? 0.2 : 1), { sides: 12, hint: UP, wide: u => 1.4 + 0.9 * u, ink: (u, q) => blend(ink(0.55 - 0.3 * u + 0.15 * sin(q)), glow, 0.35 * smooth(0.75, 0.9, u)), lit: (u, q) => lit * exp(-(((u - 0.88) / 0.1) ** 2)) * max(0, sin(q)) }) }
+}
+/** Lines that are pulled tight from points of a body to pegs in the ground. */
+export function stays(ctx, m, pairs, r, { ink, peg, lit = 0.3 } = {}) {
+  for (const [a, b] of pairs) { const g = [b[0], 0, b[2]], d = norm(sub(a, g)); hose(ctx, m, Array.from({ length: ctx.k(16, 9) }, (_, i, A) => lerp(g, a, i / (ctx.k(16, 9) - 1))), () => r, { sides: 5, ink, lit: t => lit * (0.6 + 0.4 * sin(t * 40)) }); hose(ctx, m, [mad(g, d, -r * 2), mad(g, d, r * 2), mad(g, d, r * 6), mad(g, d, r * 9)], t => r * mix(4.2, 1.2, t), { sides: 9, ink: t => peg, lit: t => t > 0.9 ? 0.5 : 0 }) }
+}
+/** The end of a body laid down in a flat coil, wide enough to stand on. From the ground's edge in to the middle, then up to `to`. */
+export function rollUp(R, turns, r, to, s = 1, n = 90) {
+  const k = Math.ceil(n * 0.7), A = Array.from({ length: k }, (_, i) => { const u = i / (k - 1), a = s * u * turns * TAU, q = mix(R, r * 1.1, u); return [to[0] + cos(a) * q, r * (0.95 + 0.25 * u), to[2] + sin(a) * q] }); return even([...A.filter((_, i) => i % 4 === 0), A.at(-1), lerp(A.at(-1), to, 0.55), to], n)
 }

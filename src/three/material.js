@@ -170,7 +170,8 @@ const turn4Node = (hyper, c, box, eye, rate, own, t) => {
   const f = own.add(t.mul(0.07)), u = vec3(cos(f), 0, sin(f)), v = vec3(sin(f).negate(), 0, cos(f)), th = t.mul(rate).mul(0.55), be = th.mul(0.3)
   const du = d.x.mul(u.x).add(d.z.mul(u.z)), dv = d.x.mul(v.x).add(d.z.mul(v.z)), w2 = du.mul(sin(th)).add(w.mul(cos(th))).toVar(), u2 = du.mul(cos(th)).sub(w.mul(sin(th))), v2 = dv.mul(cos(be)).sub(d.y.mul(sin(be))), y2 = dv.mul(sin(be)).add(d.y.mul(cos(be)))
   const l2 = o.dot(o), k = l2.add(w.mul(w)).sub(w2.mul(w2)).max(0).div(l2.max(1e-12)).sqrt().sub(1)
-  const out = vec3(u.x.mul(u2).add(v.x.mul(v2)), y2, u.z.mul(u2).add(v.z.mul(v2))).mul(see(w2)).sub(A).sub(o.mul(k).mul(mode.equal(2).select(1, 0)))
+  const held = mode.equal(2).and(A.dot(A).lessThan(l2.add(w.mul(w)).mul(0.0036))) // a ball whose middle is its pivot stays there
+  const out = vec3(u.x.mul(u2).add(v.x.mul(v2)), y2, u.z.mul(u2).add(v.z.mul(v2))).mul(see(w2)).sub(A).mul(held.select(0, 1)).sub(o.mul(k).mul(mode.equal(2).select(1, 0)))
   return out.mul(mode.greaterThan(0.5).select(1, 0))
 }
 /** wander() and carry() of src/motion.js: returns the moved point, and turns the normal with it. */

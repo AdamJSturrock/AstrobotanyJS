@@ -1,5 +1,5 @@
 // More plants that are no longer plants: an iris that shuts, a tower that folds as it breathes, a lattice, a coil that walks, a folded shell, a reach of blades.
-import { abs, add, arc, blade, blend, cells, chance, clamp, cos, cross, curve, dist, dot, even, exp, facing, feeler, floor, FR, frame, frames, gem, GOLDEN, habit, hoop, hose, hump, hypot, inks, lamp, lathe, lay, leg, lerp, lump, mad, max, min, mix, mul, n3, norm, OUTLINES, paper, PI, plank, pod, ramp, rich, ring, rotate, round, shade, SIDE, sin, skinOf, smooth, sqrt, still, sub, surface, TAU, toWorld, UP } from './remake-h-kit.js'
+import { FR, GOLDEN, OUTLINES, PI, SIDE, TAU, UP, abs, add, arc, blade, blend, cells, chance, clamp, cos, cross, curve, dist, dot, even, exp, facing, feeler, floor, frame, frames, gem, habit, hoop, hose, hump, hypot, inks, lamp, lathe, lay, leg, lerp, lump, mad, max, min, mix, mul, n3, norm, paper, plank, pod, ramp, rich, ring, rotate, round, shade, sin, skinOf, smooth, sqrt, still, sub, surface, toWorld, twice } from './remake-h-kit.js'
 
 /** Razorpalms: an iris of blades over a lit pit. What looks in is looked at; then the iris shuts. */
 export function razorpalm(ctx, m) {
