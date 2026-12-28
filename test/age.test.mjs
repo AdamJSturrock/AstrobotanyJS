@@ -209,6 +209,6 @@ test('shader reads birth, organ roles and animated leaf fall without new vertex 
   assert.ok(src.includes('effAge.sub(birth.mul(0.82))'), 'maskNode uses birth, not bind.x')
 })
 
-test('hovering plants that fold hold together once dead', { todo: 'known gap in the second editions of paddlefire, starbloom and veilpoppy: a few parts are left in the air' }, () => {
+test('hovering plants that fold hold together once dead', () => {
   for (const family of ['paddlefire', 'starbloom', 'veilpoppy']) for (const stage of [0.88, 1]) assert.ok(joins(grow({ family, seed: 88, genes: { stage } }, { detail: 0.3 })).floating <= 0, `${family} at ${stage}`)
 })

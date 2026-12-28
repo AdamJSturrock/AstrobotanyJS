@@ -4,6 +4,7 @@
 import { add, clamp, cross, dot, frame, mad, mix, mul, norm, rotate, smooth, sub, TAU } from '../core/math.js'
 import { noise } from '../core/noise.js'
 import { turned } from '../core/shapes.js'
+import { sendOff, wayOf } from '../core/foldpath.js'
 
 // Profiles grow along the direction given, from a closed point buried in the body, in units of the part's radius.
 const NEEDLE = [[0, 0], [1, 0.5], [0.45, 2.4], [0, 4.2]]
@@ -37,11 +38,18 @@ export function pick(m, sf, rng, face) {
   const sameBind = (i, j) => B[i * 4] === B[j * 4] && B[i * 4 + 1] === B[j * 4 + 1] && B[i * 4 + 2] === B[j * 4 + 2] && B[i * 4 + 3] === B[j * 4 + 3]
   const alike = (i, j) => { for (let k = 0; k < 7; k++) if (R[i * 7 + k] !== R[j * 7 + k]) return false; return sameBind(i, j) }
   const along = ((alike(a, b) && alike(a, c)) || (skin && sameBind(a, b) && sameBind(a, c))) ? S[a * 4 + 3] * w[0] + S[b * 4 + 3] * w[1] + S[c * 4 + 3] * w[2] : S[host * 4 + 3]
-  return { p, n, v: host, along, kind: sf.kind[t], skin }
+  return { p, n, v: host, along, kind: sf.kind[t], skin, tri: v, w }
 }
 /** Give the vertices written since `from` the motion of the spot q grows from (its host vertex, at the spot's own along). swing > 0:
  *  a part hanging from a still stem also sways by itself, from 0 at the spot to its full swing at `length` away, with its own rhythm. */
 export function stick(m, q, from, swing = 0, length = 1, phase = 0) {
+  // On a plant that folds every vertex has a way of its own. The piece goes, stiff, the way of the spot it sits on, which lies between its three corners.
+  if (m.folds) m.hypA.fill(0, from * 5, m.n * 5) // a piece that was taken back may have left its way behind
+  if (m.folds && q.tri && q.tri.some(u => m.hypA[u * 5 + 4] === 2)) {
+    const W = q.tri.map(u => wayOf(m, u)), D = [0, 1, 2].map(k => W[0][k] * q.w[0] + W[1][k] * q.w[1] + W[2][k] * q.w[2]), { rootA: R, bindA: B, skinA: S, posA: P } = m, v = q.v
+    for (let i = from; i < m.n; i++) { for (let k = 0; k < 3; k++) { R[i * 7 + k] = P[i * 3 + k]; R[i * 7 + 3 + k] = k === 1 ? 1 : 0 } R[i * 7 + 6] = 0; for (let k = 0; k < 4; k++) B[i * 4 + k] = B[v * 4 + k]; S[i * 4 + 3] = q.along; if (m.roleA[i] < 0) m.roleA[i] = 0; sendOff(m, i, D, m.height ?? m.foldMost, m.foldMost) }
+    return
+  }
   const R = m.rootA, B = m.bindA, S = m.skinA, P = m.posA, v = q.v, p0 = q.p, own = swing > 0 && !R[v * 7 + 6] && !B[v * 4 + 2] && q.along < 0.004
   for (let i = from; i < m.n; i++) {
     if (q.skin) { R[i * 7] = P[i * 3]; R[i * 7 + 1] = P[i * 3 + 1]; R[i * 7 + 2] = P[i * 3 + 2]; R[i * 7 + 3] = 0; R[i * 7 + 4] = 1; R[i * 7 + 5] = 0; R[i * 7 + 6] = 0 }

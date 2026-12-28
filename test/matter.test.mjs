@@ -123,6 +123,16 @@ test('random species draw matter as they draw touch: a few of them, mostly mildl
   assert.equal(dials(resolve({ seed: plainSeed }).genes), null)
 })
 
-test('matter rides on plants that fold', { todo: 'known gap: on the second edition of starbloom 3 of 16 added pieces do not fold with it' }, () => {
-  const base = plain('starbloom', 3, 0.6, {}, 2), { pieces, pairs } = anchors(base, plain('starbloom', 3, 0.6, ALL, 2)); assert.ok(pairs.length >= pieces * 0.95, `${pieces - pairs.length} of ${pieces}`)
+test('matter rides on plants that fold', () => {
+  for (const [family, seed] of [['starbloom', 3], ['gillcap', 5], ['foldfern', 4], ['spiretower', 6], ['briarrose', 3], ['padcactus', 5], ['arilwood', 4]]) {
+    const base = plain(family, seed, 0.6, {}, 2), m = plain(family, seed, 0.6, ALL, 2), n0 = base.count, P = m.position, I = base.index, H = m.height; assert.ok(m.folds, family); assert.ok(m.count > n0, `${family} grew no matter`)
+    const genes = { ...m.genome.genes, breath: 0, beat: 0, throb: 0, wave: 0, restless: 0, hover: 0, roam: 0, roll: 0, spin: 0 }, half = Math.PI / 2 / (0.55 * genes.hyper), Q = pose({ ...m, genome: { ...m.genome, genes } }, { time: half, env: { water: 0, strength: 0, dir: 0.4, speed: 1 } })
+    // The pieces, by their triangles; each held against the spots of the old surface that it touches, before and after.
+    const up = Int32Array.from({ length: m.count }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }; for (let t = 0; t < m.index.length; t += 3) if (m.index[t] >= n0) { up[find(m.index[t])] = find(m.index[t + 1]); up[find(m.index[t + 1])] = find(m.index[t + 2]) }
+    const spots = new Map(); for (let i = n0; i < m.count; i++) { const k = [0, 1, 2].map(c => Math.round(P[i * 3 + c] * 1e5)).join(); if (spots.has(k)) up[find(i)] = find(spots.get(k)); else spots.set(k, i) } // the facets of one crystal
+    const v = (X, i) => [X[i * 3], X[i * 3 + 1], X[i * 3 + 2]], close = new Map(), cell = H * 0.05, grid = new Map(), key = p => p.map(x => Math.floor(x / cell)); for (let t = 0; t < I.length; t += 3) { const seen = new Set(); for (let k = 0; k < 3; k++) seen.add(String(key(v(P, I[t + k])))); for (const s of seen) (grid.get(s) ?? grid.set(s, []).get(s)).push(t) }
+    for (let i = n0; i < m.count; i++) { const p = v(P, i), r = find(i), [x, y, z] = key(p); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const t of grid.get(`${x + a},${y + b},${z + c}`) ?? []) { const tri = [I[t], I[t + 1], I[t + 2]], w = nearestOn(p, ...tri.map(o => v(P, o))), d = Math.hypot(...[0, 1, 2].map(k => p[k] - tri.reduce((s, o, q) => s + w[q] * P[o * 3 + k], 0))), l = close.get(r) ?? close.set(r, []).get(r); if (d < H * 0.03 && l.length < 1500) l.push({ i, tri, w, d }) } }
+    let far = 0, loose = 0; for (const list of close.values()) { let least = 1; for (const { i, tri, w, d } of list) { const now = Math.hypot(...[0, 1, 2].map(k => Q[i * 3 + k] - tri.reduce((s, o, q) => s + w[q] * Q[o * 3 + k], 0))); far = Math.max(far, Math.hypot(...[0, 1, 2].map(k => Q[i * 3 + k] - P[i * 3 + k])) / H); least = Math.min(least, Math.abs(now - d) / H) } if (least > 0.012) loose++ } // held by one of the things it touched
+    assert.ok(far > 0.02, `${family}: matter stands still while the plant folds (${far.toFixed(3)})`); assert.ok(loose <= close.size * 0.05, `${family}: ${loose} of ${close.size} pieces come loose as it folds`)
+  }
 })
