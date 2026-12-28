@@ -94,3 +94,7 @@ test('a place comes in parts, first what one can stand in, and the parts make th
 })
 
 test('the plants a place will want are known before it is grown', () => { for (const medium of ['air', 'water']) { const o = { seed: 9, medium, quality: 'low' }, list = G.plantsFor(o).map(w => JSON.stringify(w)), s = G.gorgeInSteps(o); let r = s.next(); while (!r.done) { assert.ok(list.includes(JSON.stringify(r.value)), r.value.genome.family); r = s.next(null) } } })
+
+test('who flies in a gorge knows the same place as who grew it, with or without a look asked for', () => {
+  for (const more of [{}, { look: 'acidglade' }]) for (const seed of [3, 4]) { const g = G.growGorge({ seed, ...more, quality: { ...TINY, cell: 0.9, moss: 200, triangles: 300, hero: 400 } }), p = G.gorgePlan(g.options), q = G.gorgePlan({ seed, ...more }); assert.equal(p.look, g.plan.look); assert.equal(p.liquid, g.plan.liquid); for (const [x, y, z] of [[1, 2, -9], [-2, 1, -4], [3, 4, -14]]) assert.equal(p.sd(x, y, z), q.sd(x, y, z)) }
+})
