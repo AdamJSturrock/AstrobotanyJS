@@ -3,6 +3,7 @@
 import { remake as again } from './editions.js'
 import * as A from '../parts/remake-i-1.js'
 import * as B from '../parts/remake-i-2.js'
+import * as C from '../parts/remake-i-3.js'
 
 const calm = { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], wet: [0, 0], frost: [0, 0], beat: [0, 0], throb: [0, 0], breath: [0, 0], run: [0.4, 0.9], signal: [0.4, 0.9], train: [1.5, 3], spark: [0.2, 0.6], ring: [0, 0.4], restless: [0.4, 1], shy: [0.3, 1] }
 const remake = (id, over) => again(id, { ...over, genes: { ...calm, ...over.genes } }), pace = (a, b) => [a, b, (a + b) / 2, 'Pace of its folding', 'move']
@@ -19,3 +20,9 @@ remake('waxbloom', { echo: 'lava lamps', about: 'Warm wax in a clear skin. It ga
   poster: 101, build: B.waxbloom, height: [1, 3], genes: { hyper: pace(0.25, 0.5), drops: [4, 7, 5, 'Beads of wax', 'shape'] } })
 remake('lanternreed', { echo: 'mobiles', about: 'Pleated lanterns in balance, beam under beam, all of them from one point. A breath sets it turning. Take one lantern away and every other one finds a new place.',
   poster: 101, build: B.lanternreed, height: [1.4, 4.5], genes: { hyper: pace(0.25, 0.5), beams: [3, 5, 4, 'Beams', 'shape'] } })
+remake('wooltuft', { echo: 'balls of wool, and stockings', about: 'One thread, and what one thread can be: wound into a ball, knitted into a stocking by nobody, or twisted into a hank. The loose end feels about for something to be tied to.',
+  poster: 101, build: C.wooltuft, height: [0.5, 1.5], genes: { hyper: pace(0.35, 0.7), stitches: [11, 16, 13, 'Stitches round', 'shape'] } })
+remake('greaseleaf', { echo: 'soap films in a wire frame', about: 'Films of oil stretched in a frame that grew for them. Each pulls as hard as it can, and together they find the least there can be. The colours crawl; small things that land on it stay.',
+  poster: 101, build: C.greaseleaf, height: [0.6, 1.8], genes: { hyper: pace(0.3, 0.6), bands: [1.4, 3, 2.1, 'Bands of colour', 'shape'] } })
+remake('padcactus', { echo: 'Descartes’ kissing circles', about: 'Discs that touch discs. In the room between any three sits a fourth, and in the rooms it leaves sit three more, for as long as there is room. The whole of it leans out towards the sun like a sail.',
+  poster: 101, build: C.padcactus, height: [0.8, 3], genes: { hyper: pace(0.3, 0.6), ribs: [10, 16, 12, 'Ribs', 'shape'] } })
