@@ -6,7 +6,7 @@ import * as B from '../parts/remake-f-2.js'
 import * as C from '../parts/remake-f-3.js'
 import * as D from '../parts/remake-f-4.js'
 
-const remake = (id, over) => again(id, { ...over, genes: { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], wet: [0, 0], ...over.genes } }) // what is stuck on any plant at random stays off: each has its own
+const remake = (id, over) => again(id, { ...over, genes: { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], wet: [0, 0], frost: [0, 0], ...over.genes } }) // what is stuck on any plant at random stays off: each has its own
 
 remake('surterrace', { poster: 101, build: A.surterrace, genes: { ledges: [4, 6, 5, 'Ledges', 'shape'], spread: [0, 1], run: [0.7, 1], signal: [0.4, 0.9], train: [2, 4], spark: [0.2, 0.6], ring: [0, 0.2], beat: [0, 0], breath: [0, 0.06], throb: [0, 0.05], restless: [0.5, 1.1], shy: [0.1, 0.55] } })
 remake('ribbedmelon', { poster: 101, build: A.ribbedmelon, genes: { ribs: [8, 11, 10, 'Ribs', 'shape'], ripe: [0.55, 0.95, 0.75, 'How far it has opened', 'fruit'], run: [0.3, 0.7], ring: [0.1, 0.4], signal: [0.2, 0.5], spark: [0.2, 0.6], beat: [0, 0.1], breath: [0.05, 0.2], throb: [0.05, 0.2], restless: [0.4, 1], shy: [0.1, 0.7] } })
