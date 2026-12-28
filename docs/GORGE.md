@@ -37,6 +37,8 @@ Under water the stone wears living crusts, the floor is coral rubble, and polyps
 
 All light comes from a small three-dimensional picture that is worked out once, so there are no lamps and no shadow maps to pay for.
 
+`gorge.tune(step)` thins moss, small plants, light shafts and the river's mirror while you look, for a [governor](GAMES.md#hold-the-frame-rate): the example page uses it, and `?stats` shows the numbers.
+
 ## Moss on anything
 
 ```js

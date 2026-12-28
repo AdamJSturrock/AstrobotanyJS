@@ -136,6 +136,6 @@ The baked grounds take 14 MB of texture memory (five of 512 x 512, colour and re
 
 `budget` in `WORLD_QUALITY` is the most triangles all plants together may have (190,000, 480,000 and 1.4 million). Over it, the plants that show least for what they cost are drawn lighter first.
 
-The first picture needs the plan (0.2 to 0.5 s of processor time on one server core) and then under 0.05 s for the land round you; the rest of the land, the plants and the ground follow while you look. Walking costs the page about 6 ms of script a frame there. A phone's frame rate has not been measured: the page watches its own and draws fewer pixels when it falls behind.
+The first picture needs the plan (0.2 to 0.5 s of processor time on one server core) and then under 0.05 s for the land round you; the rest of the land, the plants and the ground follow while you look. Walking costs the page about 6 ms of script a frame there. A phone's frame rate has not been measured here, so the page measures itself: a [governor](GAMES.md#hold-the-frame-rate) gives up quality a step at a time and asks for it back. `world.tune(step)` takes its steps: `shadows`, `turf`, `plants`, `reach`, `ground` and `effects`, 0 to 1. Add `?stats` to [the page](../examples/world.html) for the numbers, `?step=6` to see the lowest.
 
 `node tools/world-shots.mjs` takes pictures of worlds and walks one with the thumb stick; it needs Chrome but no graphics card.
