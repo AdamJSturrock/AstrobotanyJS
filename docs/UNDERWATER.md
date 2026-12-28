@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/underwater.jpg" alt="A jelly-like plant adrift under water"></p>
+
 `studio/underwater.js` brings the under-water look from [Asteria](https://github.com/AdamJSturrock/asteria) (MIT) into AstrobotanyJS's Studio **Reef** view, ocean planets in Grow/Hybrid mode, and ocean worlds (or the Reef scene) in the **Field**.
 
 Everything runs in three.js WebGPU / TSL (`three/tsl`) with zero edits to `src/` plant shaders, zero new vertex outputs on `plantMaterial` (which sits at WebGPU's 16-output limit when instanced with `vary`), no animation faster than `0.25 Hz` (well below the 1 Hz photosensitive limit), and a GPU cost under 1 ms per frame at 1080p.

@@ -2,7 +2,11 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/studio.jpg" alt="The Studio on a wide screen: plants to choose on the left, the plant in the middle, its planet on the right"></p>
+
 The Studio grows plants in the browser: find a family, press **New plant** for a relative, change anything about it, and take it away as a picture, a link or a 3D file. Open it at [adamjsturrock.github.io/AstrobotanyJS](https://adamjsturrock.github.io/AstrobotanyJS/) in a current Chrome, Edge, Firefox or Safari, or run your own copy with `npm install` and `npm run dev` (then open `http://localhost:5190`).
+
+<p align="center"><img src="media/studio-phone.jpg" alt="The Studio on a phone: the plant, search, colours, planets and cutting, each with the plant in sight"></p>
 
 ## Where things are
 

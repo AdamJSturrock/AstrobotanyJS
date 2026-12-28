@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/night-garden.jpg" alt="The night garden, a small game with plants that react"></p>
+
 How to draw many plants, keep them light, and make them react to players. Every option is in the [API](API.md).
 
 ## Which one do I need?

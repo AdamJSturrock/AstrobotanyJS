@@ -23,6 +23,10 @@ These run in your browser, on a computer or a phone:
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/world/"><img src="docs/media/tile-world.jpg" width="49%" alt="An alien world: mushroom-shaped rocks and pink trees round a lake under a golden sky"></a>
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/holo/"><img src="docs/media/tile-holo.jpg" width="49%" alt="Holograms of a flower, a cut fruit and a shower of embers"></a>
 <a href="https://adamjsturrock.github.io/AstrobotanyJS/seeds/"><img src="docs/media/tile-seeds.jpg" width="49%" alt="Alien seeds: shells, pods, wings and lanterns"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/elements/"><img src="docs/media/tile-elements.jpg" width="49%" alt="The alien periodic table: rows of glowing invented elements"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/ground/"><img src="docs/media/tile-ground.jpg" width="49%" alt="Alien ground of red moss and rock, with trees whose roots carry light"></a>
+<a href="https://adamjsturrock.github.io/AstrobotanyJS/dimensions/"><img src="docs/media/tile-dimensions.jpg" width="49%" alt="Plants born with four or more dimensions"></a>
+<a href="docs/SURFACES.md"><img src="docs/media/tile-surfaces.jpg" width="49%" alt="Plants wearing cracked, scaled and pitted skins with real relief"></a>
 </p>
 
 ## Use it
@@ -79,7 +83,7 @@ Draw with three.js's `WebGPURenderer`, which uses WebGL 2 where there is no WebG
 | **Seeds:** hold one, watch it become its plant, or send its code to a friend | [Seed tray](https://adamjsturrock.github.io/AstrobotanyJS/seeds/) | [Seeds](docs/FEATURES.md#seeds) |
 | **Fruit on every plant:** pick it, cut it along any line, take out its real seed | [Slice](https://adamjsturrock.github.io/AstrobotanyJS/slice/) | [Harvest](docs/HARVEST.md) |
 | **Fruit to cut open:** 24 alien fruits with real chambers inside | [Glimquat](https://adamjsturrock.github.io/AstrobotanyJS/#family=glimquat&seed=101) | [Fruit](docs/LARDER.md) |
-| **Pith & Fury:** a one-finger game of slicing alien fruit | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
+| **Pith & Fury:** a one-finger game of slicing alien fruit, with guests from any plant in every run | [Play it](https://adamjsturrock.github.io/AstrobotanyJS/ninja/) | [The game](docs/FEATURES.md#pith--fury) |
 | **Sawing:** cut a plant through and see its alien wood | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Sawing](docs/FEATURES.md#sawing) |
 | **Switches:** turn any feature on or off, and see what each file format carries | [Studio](https://adamjsturrock.github.io/AstrobotanyJS/) | [Switches](docs/EXPORTS.md) |
 | **Engine plugins:** Godot and Blender, plus Unity and Unreal ones not yet run in their editors | None yet | [Engines](docs/ENGINES.md) |
