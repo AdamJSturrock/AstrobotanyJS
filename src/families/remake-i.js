@@ -39,7 +39,7 @@ remake('caudextree', { echo: 'balloons at their moorings', about: 'A bag of some
 
 // The second twelve are flesh (src/parts/remake-i-flesh.js): grown, wet and uneven, with the buds and scars that growing leaves.
 remake('scalecrown', { echo: 'nothing: a hide with nobody in it', about: 'A hide that keeps growing over itself in plates, round a hollow it never fills. The seams between the plates are wet and lit. Where a plate has dropped off there is a scar, and beside the scar a bud.',
-  poster: 102, build: E.scalecrown, height: [0.8, 2], genes: { hyper: pace(0.3, 0.6), plates: [6.5, 10, 8, 'Plates', 'shape'] } })
+  poster: 105, build: E.scalecrown, height: [0.8, 2], genes: { hyper: pace(0.3, 0.6), plates: [6.5, 10, 8, 'Plates', 'shape'] } })
 remake('knuckleflame', { echo: 'fire, if it could be touched', about: 'Fire that went cold and stayed. Each tongue licks up out of a knuckle in the ground, finds another, and they go on as one, thinner and brighter to the tip. It is soft, and just warm.',
   poster: 101, build: E.knuckleflame, height: [0.9, 2.6], genes: { hyper: pace(0.35, 0.7), tongues: [4, 7, 5, 'Tongues', 'shape'] } })
 remake('sporeshot', { echo: 'a bagpipe holding its breath', about: 'A bladder under pressure, with mouths all over it that hold it in. Now and then one lets go, and a string of lit spores comes out in an arc. The veins stand out when it is about to.',
