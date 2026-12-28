@@ -13,5 +13,6 @@ with sync_playwright() as p:
         def keep(name):
             r = g.evaluate('Promise.race([window.__gpu.read(),new Promise(r=>setTimeout(()=>r(null),120000))])'); print(name, 'range', r and r['range'], 'errors', g.evaluate('window.__gpu.errors'), flush=True)
             if r: open(f"{OUT}/gpu-{id.split('/')[0]}-{name}.jpg", 'wb').write(base64.b64decode(r['url'].split(',')[1]))
-        g.wait_for_timeout(4000); keep('whole'); g.evaluate('pantryPage.slice()'); g.wait_for_function("pantryPage.view.pieces.length === 2 && !pantryPage.view.busy"); g.wait_for_timeout(8000); keep('cut'); g.close()
+        g.wait_for_timeout(4000); keep('whole'); g.evaluate('window.__gpu.hold = false; requestAnimationFrame(pantryPage.frame); pantryPage.slice()') # reading a frame stops the page: start it again
+        g.wait_for_function("pantryPage.view.pieces.length === 2 && !pantryPage.view.busy"); g.wait_for_timeout(8000); keep('cut'); g.close()
     b.close()
