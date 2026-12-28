@@ -87,7 +87,7 @@ test('a slice shows only what lies in our space, closed and lit, and nothing off
   const e = D.still4(d, { amount: 0.6, view: 'slice', slice: 0.2 }); assert.ok(e.position.every(Number.isFinite)); assert.equal(e.index.length, e.solidCount + e.thinCount + e.glassCount); assert.ok(Math.max(...e.index) < e.count)
 })
 
-const OURS = [...FAMILIES.values()].filter(f => f.habitat === 'beyond')
+const OURS = [...FAMILIES.values()].filter(f => f.id.startsWith('dm'))
 test('the families: late, written up, whole at every moment, on the ground, alike each time', () => {
   assert.equal(OURS.length, 28); const bad = []
   for (const f of OURS) {

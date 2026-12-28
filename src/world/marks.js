@@ -22,9 +22,10 @@ class Shell {
 export function archMesh(a, b, h, thick, { seed = 1, green = 0.5, snow = 0, crack = 0 } = {}) {
   const m = new Shell(), rings = 84, sides = 26, r = new Rng('arch:' + seed), o = r.range(0, 90), dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), ax = -dz / L, az = dx / L, bow = L * r.range(-0.14, 0.14), peak = r.range(0.4, 0.6)
   for (let j = 0; j <= rings; j++) {
-    const t = j / rings, w = t < peak ? t / peak * 0.5 : 0.5 + (t - peak) / (1 - peak) * 0.5, up = Math.sin(w * Math.PI) ** 0.62, side = bow * Math.sin(t * Math.PI), x = a[0] + dx * t + ax * side, z = a[2] + dz * t + az * side, y = mix(a[1], b[1], t) + h * up - thick * 0.8 * (1 - up)
+    // The last rings of each foot go straight down, so it stands in the ground even where a river has cut the bank away.
+    const down = Math.max(0, 3 - j, j - rings + 3), t = clamp((j - 3) / (rings - 6)), w = t < peak ? t / peak * 0.5 : 0.5 + (t - peak) / (1 - peak) * 0.5, up = Math.sin(w * Math.PI) ** 0.62, side = bow * Math.sin(t * Math.PI), x = a[0] + dx * t + ax * side, z = a[2] + dz * t + az * side, y = mix(a[1], b[1], t) + h * up - thick * 0.8 * (1 - up) - down * 5
     // Direction of the arch there, so its rings stand across it.
-    const s = (w < 0.5 ? 1 : -1) * Math.min(4, h / L * Math.PI * 0.62 * Math.abs(Math.cos(w * Math.PI)) / Math.max(0.08, Math.sin(w * Math.PI) ** 0.38)), l = Math.hypot(1, s), tx = dx / L / l, tz = dz / L / l, ty = s / l, R = thick * mix(1.75, 0.78, up ** 1.5) * (1 + 0.24 * fbm(t * 5, o, 0, 3))
+    const s = (w < 0.5 ? 1 : -1) * Math.min(down ? 9 : 4, h / L * Math.PI * 0.62 * Math.abs(Math.cos(w * Math.PI)) / Math.max(0.08, Math.sin(w * Math.PI) ** 0.38)), l = Math.hypot(1, s), tx = dx / L / l, tz = dz / L / l, ty = s / l, R = thick * mix(1.75, 0.78, up ** 1.5) * (1 + 0.24 * fbm(t * 5, o, 0, 3))
     for (let i = 0; i <= sides; i++) {
       const q = i / sides * TAU, c = Math.cos(q), n = Math.sin(q), X = ax * c + -tx * ty * n, Y = n * (1 - ty * ty) ** 0.5, Z = az * c + -tz * ty * n, l2 = Math.hypot(X, Y, Z) || 1
       const px = x + X / l2 * R, py = y + Y / l2 * R, pz = z + Z / l2 * R, hard = fbm(3, (py + 2.5 * fbm(px / 15, py / 15, pz / 15 + o, 2)) / 3.4 + o, 0, 3), bump = 1 + 0.42 * fbm(px / 11 + o, py / 8, pz / 11, 5) + 0.2 * smooth(-0.12, 0.12, hard) - 0.1, k = R * bump, on = smooth(0.35, 0.8, Y / l2) * smooth(0.55, 0.95, up)

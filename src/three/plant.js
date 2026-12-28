@@ -3,6 +3,7 @@ import { grow } from '../grow.js'
 import { rootless, TEMPERAMENT } from '../motion.js'
 import { fineMaterials, plantMaterials } from './material.js'
 import { addFrames, fineFacts } from './surface.js'
+import { stoneMaterials, wearStone } from './gem.js'
 import { suitOf } from '../surface/choose.js'
 import { dress as frames } from '../surface/dress.js'
 import { attachLenses } from './lens.js'
@@ -55,6 +56,7 @@ export function createPlant(genome, options) {
   if (rootless(m.userData.plant)) m.frustumCulled = false // it wanders in the shader, out of any box we could give it
   if (d.lenses?.length) attachLenses(m, d.lenses)
   source.set(m, d); if (features) { calm(m, features); runFeatures(m, d, features) }
+  if (options?.gems !== false && features?.gems !== false && !suitOf(d.genome, options?.surface ?? d.genome.surface) && !m.userData.plant.fourth && wearStone(m, d)) { wardrobe.set(m.geometry, { of: growing => stoneMaterials(growing) }); return m }
   return wear(m, d, options?.surface)
 }
 /** 0 a sprout, 1 grown. Cheap enough to change every frame. */
