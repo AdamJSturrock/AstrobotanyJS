@@ -1,14 +1,15 @@
 // Crystals with true habits, growing from the rock that made them. The habits come from geology-kit.js.
 // How crystals crowd on a host (tallest in the middle, sunk a little, leaning out with the surface) follows the layouts of
 // ProcThreeTree's src/rocks/minerals/geometry.js, MIT, Copyright (c) 2026 SamG-Coder and contributors. See THIRD_PARTY.md.
-import { add, blend, block, clamp, crystal, cross, dot, facets, flake, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, tune, UP } from './geology-kit.js'
+import { add, blend, block, clamp, crystal, cross, dot, chips, facets, flake as flakes, frame, gem, gemLook, gemOf, GOLDEN, hostOf, len, mad, metalOf, mix, mul, n3, norm, oklch, ramp, rocky, rotate, scree, smax, smin, smooth, solid, spots, stone, sub, TAU, through, tie, tune, UP } from './geology-kit.js'
 
 /** The host rock of a specimen: a few broken blocks fused into one low mass, R wide, h high, with seams that may be lit. */
 export function matrix(ctx, m, { R, h, host, seams = ctx.g.seams ?? 0, blocks = 4, sharp = 0.75, tall = 0.6, cell = 0.03, c = [0, 0, 0], strata = 0, keep, look = {}, dig, own = null, box = null, low = 0.5 } = {}) {
   const rng = ctx.fork('matrix' + c[0].toFixed(3)).rng, H = ctx.height, a0 = rng.range(0, TAU), parts = [block(rng, [c[0], c[1] + h * 0.12, c[2]], [R * 0.72, h * 0.88, R * 0.66], { sharp })], o = rng.range(0, 40)
   for (let i = 1; i < blocks; i++) { const a = a0 + i * 2.2 + rng.range(-0.3, 0.3), q = R * rng.range(0.42, 0.62), s = rng.range(0.42, 0.62); parts.push(block(rng, [c[0] + Math.cos(a) * q, c[1] + h * tall * s * 0.3, c[2] + Math.sin(a) * q], [R * s, h * tall * rng.range(0.7, 1), R * s * rng.range(0.7, 1)], { sharp })) }
   if (own) parts.splice(0, parts.length, ...own)
-  const f = 1 / R, k = R * 0.05, w = R * (0.03 + 0.03 * (1 - sharp)), crack = (x, y, z) => Math.abs(n3(x * f * 1.7 + o, y * f * 1.1, z * f * 1.7) + 0.28 * n3(x * f * 6, y * f * 6 + o, z * f * 6))
+  const flake = ctx.mesh.gems ? (x, y, z) => chips(x, y, z) * 1.5 : flakes // stones are broken into edges; what element pieces stand in stays as it was
+  const f = 1 / R, k = R * (ctx.mesh.gems ? 0.02 : 0.05), w = R * (0.03 + 0.03 * (1 - sharp)) * (ctx.mesh.gems ? 0.45 : 1), crack = (x, y, z) => Math.abs(n3(x * f * 1.7 + o, y * f * 1.1, z * f * 1.7) + 0.28 * n3(x * f * 6, y * f * 6 + o, z * f * 6))
   const field = (x, y, z) => { let d = parts[0](x, y, z); for (let i = 1; i < parts.length; i++) d = smin(d, parts[i](x, y, z), k); if (d > R * 0.16 || d < -R * 0.16) return dig ? dig(d, x, y, z) : d; d += (n3(x * f * 1.6 + o, y * f * 1.6, z * f * 1.6) + n3(x * f * 14, y * f * 14, z * f * 14 + o) * 0.16) * w + flake(x * f * 3.1 + o, y * f * 3.6, z * f * 3.1) * R * mix(0.03, 0.075, sharp) + flake(x * f * 8 + o, y * f * 9, z * f * 8) * R * mix(0.006, 0.02, sharp); if (strata) d += Math.sin(y * f * 26 + n3(x * f * 2, y * f, z * f * 2) * 2) * R * 0.008 * strata; const q = crack(x, y, z); d += R * 0.035 * (1 - smooth(0, 0.075, q)); return dig ? dig(d, x, y, z) : d }
   const paint = rocky(ctx, host, { scale: H / R * 0.55, crack: p => (1 - smooth(0.008, 0.05, crack(...p))) * smooth(0.02, 0.4, seams), lit: seams * 1.1, ...look }), ext = R * 1.35
   const s = stone(ctx, m, field, { lo: box?.lo ?? [c[0] - ext, 0, c[2] - ext], hi: box?.hi ?? [c[0] + ext, c[1] + h * 1.25, c[2] + ext], cell: R * cell * 1.15, paint, lip: 1.9, low }); s.field = field; return s
@@ -95,12 +96,12 @@ export function pyritestack(ctx, m) {
   const { g, pal, height: H, rng } = ctx, R = H * 0.55, host = hostOf(ctx, ctx.once('host', r => r.pick(['lime', 'marl', 'slate']))), s = matrix(ctx, m, { R, h: H * 0.26, host, blocks: 5, seams: 0.2 }), k = fat(ctx)
   const metal = 0.25 + 0.75 * g.metal, gold = metalOf(ctx), list = []
   const cube = (c, S, ax, dent) => {
-    const from = m.n, rows = Math.max(3, Math.round((ctx.detail < 0.4 ? 6 : 30) * Math.sqrt(S / (H * 0.25))))
+    const from = m.n, rows = Math.max(3, Math.round((ctx.detail < 0.4 ? 6 : 38) * Math.sqrt(S / (H * 0.25)))), cut = [-1]; for (let i = 0; i < rows; i++) cut.push(cut[i] + 0.35 + (i * 0.618 % 1) ** 2 * 2); for (let i = 0; i <= rows; i++) cut[i] = (cut[i] + 1) / (cut[rows] + 1) * 2 - 1 // no two lands as wide
     for (let f = 0; f < 6; f++) {
       const a = f >> 1, n = mul(ax[a], f & 1 ? -1 : 1), u = ax[(a + 1) % 3], v = ax[(a + 2) % 3]; m.at().root(c, UP, false).flex(0); if (n[1] < -0.9 && c[1] < S * 1.2) continue
       for (let i = 0; i < rows; i++) {
         // A groove and a land: two strips a hair apart, leaning opposite ways.
-        const y0 = -1 + 2 * i / rows, y1 = -1 + 2 * (i + 1) / rows, lean = (i % 2 ? 1 : -1) * 0.13, nn = norm(add(n, mul(v, lean))), b = m.n, tone = 0.42 + 0.1 * ((i * 0.618) % 1) + 0.16 * ((f * 0.618) % 1) + 0.2 * n[1]
+        const y0 = cut[i], y1 = cut[i + 1], lean = (i % 2 ? 1 : -1) * (0.02 + 0.1 * (i * 0.755 % 1) ** 2), nn = norm(add(n, mul(v, lean))), b = m.n, tone = 0.5 + 0.05 * ((i * 0.618) % 1) + 0.16 * ((f * 0.618) % 1) + 0.2 * n[1]
         for (const [x, y] of [[-1, y0], [1, y0], [1, y1], [-1, y1]]) { const p = add(c, mul(add(n, add(mul(u, x), mul(v, y))), S)), low = 1 - smooth(0, S * 0.5, s.field(...p)), e = Math.max(Math.abs(y) > 0.99 ? 1 : 0, 0); let near = 0; for (const q of list) if (q.c !== c) { const w = sub(p, q.c), d = Math.max(...q.ax.map(t => Math.abs(dot(w, t)))) - q.s; near = Math.max(near, 1 - smooth(-S * 0.04, S * 0.16, d)) } m.ink(gold(clamp(tone + e * 0.2)).map(w => w * (1 - 0.45 * Math.max(near, low))), 1 - 0.5 * Math.max(near, low)).skin(0.03, 0.9, metal).glow(pal.glow2, near * (0.2 + 0.8 * g.seams) * ctx.lit); m.v(...p, ...nn) }
         const w = [0, 1, 2, 3].map(j => b + j), A = add(c, 0), P = m.posA, t = i2 => [P[i2 * 3], P[i2 * 3 + 1], P[i2 * 3 + 2]]; dot(cross(sub(t(b + 1), t(b)), sub(t(b + 2), t(b))), n) > 0 ? m.quad(...w) : m.quad(w[0], w[3], w[2], w[1])
       }
