@@ -30,6 +30,8 @@ const NICHES = {
   shore: { light: [0, 0.2, 1, 1.1], wet: [0.3, 0.6, 1.3, 1.5], slope: [-1, 0, 0.4, 0.7], shore: [-6, -2.5, 3.5, 8], stand: 'any', apart: 0.55, why: 'stands with its feet in the shallows' },
   stone: { light: [0, 0, 1, 1.1], wet: [-1, -1, 2, 2], slope: [-1, 0, 1.2, 1.8], shore: [-3, 0, 1e9, 1e9], stand: 'any', apart: 0.8, why: 'fell from the slopes above or was left when softer ground washed away' },
 }
+/** Thickest just outside a foot f metres wide, gone a stride or two further out. */
+export const ring = (f, d) => smooth(f + 0.7 + f * 0.8, f + 0.1, d)
 const fit = ([a, b, c, d], x) => x <= a || x >= d ? 0 : x < b ? smooth(a, b, x) : x > c ? 1 - smooth(c, d, x) : 1
 
 /** The climate a world casts by. */
@@ -82,6 +84,17 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
   const stage = (k, a) => k === 'old' ? smooth(0.32, 0.62, a) : k === 'edge' ? smooth(0.1, 0.35, a) * (1 - 0.75 * smooth(0.6, 0.9, a)) : k === 'young' ? smooth(0.03, 0.2, a) * (1 - smooth(0.38, 0.66, a)) + 0.12 : k === 'open' ? 1 - 0.8 * smooth(0.45, 0.75, a) : 0.75
   const top = (x, z) => { for (const q of islands) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r * 0.8) return q } return null }
 
+  const path = (x, z) => land.inside(x, z) ? land.grid(land.trail, x, z) : 0
+  /**
+   * How much small things gather at a point, 0..1: in the lee of stones, between the roots of trees, along wet edges, and on hummocks of their own in between.
+   * Trails stay bare. Herbs, turf, pebbles and the green of the ground all ask this, so they thicken in the same places.
+   */
+  function gather(x, z) {
+    let g = 0.8 * smooth(0.12, 0.42, 0.6 * noise2(x / 4.3, z / 4.3, S + 60) + 0.4 * noise2(x / 1.9, z / 1.9, S + 61) + 0.25 * noise2(x / 31, z / 31, S + 62))
+    for (const L of [0, 3]) { const c = LAYERS[L].cell, I = Math.floor(x / c), J = Math.floor(z / c); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const q = place(L, I + a, J + b); if (q) g = Math.max(g, ring(q.foot * (L ? 1.3 : 1.8), Math.hypot(q.x - x, q.z - z))) } }
+    return Math.max(g, 0.85 * smooth(3.4, 0.8, Math.abs(shoreAt(x, z) - 0.9))) * (1 - smooth(0.12, 0.5, path(x, z)))
+  }
+
   /** What would stand at a place if it had no neighbours. */
   function draw(L, i, j) {
     const m = first[L], k = key(i, j); let p = m.get(k); if (p !== undefined) return p; bound(m)
@@ -96,7 +109,7 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
         f *= q.share * smooth(-0.35, 0.3, noise2(x / (C * 5.5) + q.id * 7.7, z / (C * 5.5), S + 50 + q.id)); all = Math.max(all, f); const g = f * mix(0.55, 1, rand2(i, j, s + 10 + q.id)); if (g > best) { best = g; who = q }
       }
       // Stones gather under steep ground and along water, and are rare in the open.
-      const thick = L === 3 ? clamp(0.1 + 0.75 * smooth(0.25, 0.8, sl) + 0.25 * smooth(12, 2, Math.abs(sh))) * 0.7 : LAYERS[L].dense * mix(0.4, 1, lush) * clamp(all * 1.35)
+      const thick = L === 3 ? clamp(0.1 + 0.75 * smooth(0.25, 0.8, sl) + 0.25 * smooth(12, 2, Math.abs(sh))) * 0.7 : LAYERS[L].dense * mix(0.4, 1, lush) * clamp(all * 1.35) * (L === 2 ? 0.22 + 1.5 * gather(x, z) : 1)
       if (who && rand2(i, j, s + 2) < thick) {
         const u = rand2(i, j, s + 3), size = L === 3 ? 0.35 + 1.5 * u ** 4 : L === 0 ? mix(0.62, 1.18, u) * mix(0.7, 1, smooth(0.3, 0.8, a)) : mix(0.7, 1.25, u)
         p = { x, z, y: 0, i, j, species: who.id, scale: who.scale * size, r: who.radius * size, foot: who.foot * size, yaw: rand2(i, j, s + 4) * TAU, vary: rand2(i, j, s + 5), rank: rand2(i, j, s + 6) + (L === 0 ? size * 0.3 : 0), age: a, isle }
@@ -125,5 +138,5 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
   function within(L, x0, z0, x1, z1) {
     const C = LAYERS[L].cell, out = []; for (let j = Math.floor(z0 / C) - 1; j <= Math.floor(z1 / C) + 1; j++) for (let i = Math.floor(x0 / C) - 1; i <= Math.floor(x1 / C) + 1; i++) { const p = place(L, i, j); if (p && p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1) out.push(p) } return out
   }
-  return { place, within, light: lightAt, stand, top }
+  return { place, within, light: lightAt, stand, top, gather }
 }

@@ -6,7 +6,7 @@ import '../index.js' // so the families are registered
 import { attachLenses } from './lens.js'
 import { facts, toGeometry } from './plant.js'
 import { bakeImpostor, impostorMaterial, whyNotImpostor } from './impostor.js'
-import { attribute, cameraViewMatrix, cos, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraViewMatrix, cos, Fn, mat4, mix, normalGeometry, normalViewGeometry, positionGeometry, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import { noiseMaps } from './world-air.js'
 import { farMaterial, plantMaterial, world as flora } from './material.js'
 import { rand2 } from '../world/noise2.js'
@@ -14,6 +14,8 @@ import { LAYERS, ROW } from '../world/index.js'
 import { smooth } from '../core/math.js'
 
 // Triangles of the near and middle mesh of a tree, understorey, herb and stone; and metres each layer is drawn to, all times the quality's own numbers.
+/** Triangles of a plant of the front row, those set at your feet: it takes the place of the near mesh within FRONT metres. */
+const FRONT = 9, FINE = [0, 6500, 4200, 0]
 const NEAR = [7000, 2600, 900, 2200], MIDDLE = [1100, 420, 170, 420], FAR = [620, 130, 46, 260], TILE = [96, 80, 80, 64]
 /** Room for copies: near, middle, card. */
 const ROOM = [[80, 600, 5200], [140, 800, 2600], [420, 900, 2400], [70, 300, 1400]]
@@ -21,13 +23,14 @@ const SQUARE = 32
 
 /** Where a copy stands, from the two rows of numbers it brings: place and size, and its turn. */
 const rise = uniform(1).onObjectUpdate(({ object }) => object?.userData.rise ?? 1)
-function placeOf() {
+export function placeOf() {
   const p = attribute('stand', 'vec4'), q = attribute('spin', 'vec4'), s = p.w.mul(rise), x = q.x, y = q.y, z = q.z, w = q.w
   return mat4(vec4(y.mul(y).add(z.mul(z)).mul(-2).add(1).mul(s), x.mul(y).add(z.mul(w)).mul(2).mul(s), x.mul(z).sub(y.mul(w)).mul(2).mul(s), 0), vec4(x.mul(y).sub(z.mul(w)).mul(2).mul(s), x.mul(x).add(z.mul(z)).mul(-2).add(1).mul(s), y.mul(z).add(x.mul(w)).mul(2).mul(s), 0), vec4(x.mul(z).add(y.mul(w)).mul(2).mul(s), y.mul(z).sub(x.mul(w)).mul(2).mul(s), x.mul(x).add(y.mul(y)).mul(-2).add(1).mul(s), 0), vec4(p.xyz, 1))
 }
 /** Rain darkens and polishes a plant, snow settles on what faces up. Works on any of the plant materials. */
 function weathered(m, air) {
-  const { wet, snowed } = air.uniforms, up = normalViewGeometry.dot(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), white = smoothstep(0.2, 0.72, up).mul(snowed).toVar(), ink = vec4(m.colorNode); m.colorNode = vec4(mix(ink.xyz.mul(wet.mul(0.3).oneMinus()), vec3(0.86, 0.91, 0.95), white), ink.w)
+  // Darker where it leaves the ground: light does not get in between a foot and the earth.
+  const { wet, snowed } = air.uniforms, low = varying(mix(0.38, 1, smoothstep(-0.02, 0.42, positionGeometry.y.mul(attribute('stand', 'vec4').w))), 'vLow'), up = normalViewGeometry.dot(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), white = smoothstep(0.2, 0.72, up).mul(snowed).toVar(), ink = vec4(m.colorNode).mul(vec4(low, low, low, 1)); m.colorNode = vec4(mix(ink.xyz.mul(wet.mul(0.3).oneMinus()), vec3(0.86, 0.91, 0.95), white), ink.w)
   if (m.roughnessNode) m.roughnessNode = mix(m.roughnessNode.mul(wet.mul(0.5).oneMinus()), 0.8, white); return m
 }
 
@@ -48,13 +51,14 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function holesOf(d, most) {
     const o = new THREE.Object3D(); Object.assign(o, { isInstancedMesh: true, instanceMatrix: { array: new Float32Array(most * 16) }, count: 0, most, name: 'lenses' }); o.userData.plant = facts(d); attachLenses(o, d.lenses, Array.from({ length: most }, () => new THREE.Matrix4().makeScale(0, 0, 0))); return o
   }
+  const staged = new Set(plan.elders.filter(e => e.staged).map(e => e.species).filter(i => FINE[plan.species[i].layer]))
   /** What the crew is asked to grow for a species. */
-  const jobOf = s => ({ job: 'plant', genome: s.genome, detail: s.layer === 0 ? 0.22 : 0.16, near: Math.round(NEAR[s.layer] * quality.mesh), middle: Math.round(MIDDLE[s.layer] * quality.mesh), great: plan.elders.some(e => e.species === s.id && !e.isle && !e.staged) ? Math.round(26000 * quality.mesh) : 0 })
+  const jobOf = s => ({ job: 'plant', genome: s.genome, detail: s.layer === 0 ? 0.22 : 0.16, near: Math.round(NEAR[s.layer] * quality.mesh), middle: Math.round(MIDDLE[s.layer] * quality.mesh), great: plan.elders.some(e => e.species === s.id && !e.isle && !e.staged) ? Math.round(26000 * quality.mesh) : staged.has(s.id) ? Math.round(FINE[s.layer] * Math.max(0.8, quality.mesh)) : 0, fine: s.layer === 0 || s.layer === 3 ? 0.4 : 0.26 })
   /** Takes a grown species in and makes its weights. live: it rises out of the ground instead of being there at once. */
   function add(s, { raw, near, middle, full: great }, live = false) {
     const from = performance.now(), L = s.layer, group = L === 3 ? rocks : plants, q = quality, own = ROOM[L][2], real = raw?.top ?? (near.max[1] > 0.02 ? near.max[1] : near.height)
     // It stands in the plan by the height it was cast with, whatever its genes made of it.
-    const k = { s, data: near, fix: Math.min(2, Math.max(0.5, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, 4), lists: [[], [], [], []] }
+    const k = { s, data: near, fix: Math.min(2, Math.max(0.5, s.height / s.scale / real)), height: s.height, hand: middle.triangles > MIDDLE[L] * 3 ? 0.13 : 0.1, lens: near.lenses?.length && q.lenses ? holesOf(near, q.lenses) : null, age: live ? 0 : 1, near: crowd(near, full, ROOM[L][0]), middle: crowd(middle, light, ROOM[L][1]), card: null, great: great && crowd(great, full, staged.has(s.id) ? 14 : 4), front: staged.has(s.id), lists: [[], [], [], []] }
     if (own && renderer && q.cards && !whyNotImpostor(near)) { const pic = bakeImpostor(renderer, near, { views: q.views, tile: Math.max(32, Math.round(TILE[L] * q.cards / 16) * 16), supersample: 2, blend: q.blend, depth: q.deep, edges: 'cut' }); k.card = crowd(pic.geometry, impostorMaterial(pic, copy), own); k.card.mesh.userData.plant = facts(near); k.pic = pic }
     k.all = [k.near, k.middle, k.card, k.great]; k.all.forEach((c, w) => { if (!c) return; c.mesh.name = `${s.genome.name?.common ?? s.family} ${['near', 'middle', 'far', 'great'][w]}`; c.mesh.castShadow = w === 0 || w === 3 ? q.shadows > 0 : w === 1 && q.shadows > 1 && L !== 2; c.mesh.userData.rise = live ? 0.02 : 1; group.add(c.mesh) }); if (k.lens) group.add(k.lens)
     kinds.push(k); grown++; ms += performance.now() - from; dirty = true; for (const h of listeners) h(k.near.mesh, s, k); return k
@@ -71,7 +75,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function thin(lens) {
     let sum = 0; const list = []; for (const k of kinds) k.lists.forEach((l, w) => { const c = k.all[w]; if (!c) return; sum += l.length * c.triangles; if (w > 1 || !k.all[w + 1]) return; const saves = c.triangles - k.all[w + 1].triangles; if (saves > 60) for (const q of l) { const big = k.height * q[1][q[2] + 4] / k.s.scale * lens / Math.max(0.5, q[0]); if (w === 0 || big < 0.17) list.push([big / saves, k, w, q, saves]) } })
     if (sum <= quality.budget) return; list.sort((a, b) => a[0] - b[0]); const moved = new Map()
-    for (const [, k, w, q, saves] of list) { if (sum <= quality.budget) break; if (w === 0 && q[0] < 3) continue; sum -= saves; const key = k.lists[w]; (moved.get(key) ?? moved.set(key, new Set()).get(key)).add(q); k.lists[w + 1].push(q) }
+    for (const [, k, w, q, saves] of list) { if (sum <= quality.budget) break; if (w === 0 && q[0] < (k.front ? 7 : 3)) continue; sum -= saves; const key = k.lists[w]; (moved.get(key) ?? moved.set(key, new Set()).get(key)).add(q); k.lists[w + 1].push(q) }
     for (const k of kinds) for (let w = 0; w < 2; w++) { const gone = moved.get(k.lists[w]); if (gone) k.lists[w] = k.lists[w].filter(q => !gone.has(q)) }
   }
   function place(camera) {
@@ -86,10 +90,12 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
         for (let o = 0; o < W.length; o += ROW) {
           const k = by[W[o + 7]]; if (!k) continue; const dx = W[o] - x, dz = W[o + 2] - z, dy = W[o + 1] - y, tall = k.height * W[o + 4] / k.s.scale, d = Math.hypot(dx, dz, dy), edge = r * (tall > k.height * 1.6 ? 1.5 : 1); if (d > edge) continue
           ball.center.set(W[o], W[o + 1] + tall * 0.5, W[o + 2]); ball.radius = tall * 1.1 + 4 + d * 0.05; if (d > 14 && !frustum.intersectsSphere(ball)) continue // a margin, so turning a little shows no gaps
-          const big = tall * lens / Math.max(0.5, d); k.lists[k.great && tall > k.height * 1.6 && big > 0.16 ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2].push([d, W, o])
+          const big = tall * lens / Math.max(0.5, d); k.lists[k.great && (k.front ? d < FRONT * quality.near && big > 0.1 : tall > k.height * 1.6 && big > 0.16) ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2].push([d, W, o])
         }
       }
     }
+    // The front row has room for so many: the nearest get it, the rest are near ones.
+    for (const k of kinds) if (k.great && k.lists[3].length > k.great.room) { k.lists[3].sort((a, b) => a[0] - b[0]); k.lists[0].push(...k.lists[3].splice(k.great.room)) }
     thin(lens)
     for (const k of kinds) {
       const L = k.s.layer, r = FAR[L] * quality.reach
@@ -115,7 +121,9 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   /** The nearest plants of the given kinds: [{ k, row, at, d }], for effects that need to know where one stands. */
   function nearest(ok, x, z, reach, most) { const out = []; for (let L = 0; L < 4; L++) { const R = Math.ceil(reach / SQUARE), I = Math.floor(x / SQUARE), J = Math.floor(z / SQUARE); for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const W = squares.get(`${L},${I + a},${J + b}`)?.rows; if (W) for (let o = 0; o < W.length; o += ROW) { const k = kinds.find(k => k.s.id === W[o + 7]); if (!k || !ok(k)) continue; const d = Math.hypot(W[o] - x, W[o + 2] - z); if (d < reach) out.push({ k, d, key: `${W[o]},${W[o + 2]}`, row: W.subarray(o, o + ROW) }) } } } return out.sort((a, b) => a.d - b.d).slice(0, most) }
   return {
-    plants, rocks, kinds, add, jobOf, crowd: (d, room) => crowd(d, light, room), update, nearest, materials: [...new Set([...full, ...light])], touch: () => { dirty = true }, on: f => { listeners.push(f); for (const k of kinds) f(k.near.mesh, k.s, k) },
+    plants, rocks, kinds, add, jobOf, crowd: (d, room, material = light) => crowd(d, material, room), update, asked: () => squares.size + kinds.length * 1e6, busy: () => kinds.length < plan.species.length,
+    /** Tells of everything that stands in a rectangle, as far as it has been asked for: each(k, row, at). */
+    each(x0, z0, x1, z1, tell) { const by = []; for (const k of kinds) by[k.s.id] = k; for (let L = 0; L < 4; L++) for (let j = Math.floor(z0 / SQUARE); j * SQUARE < z1; j++) for (let i = Math.floor(x0 / SQUARE); i * SQUARE < x1; i++) { const W = squares.get(`${L},${i},${j}`)?.rows; if (W) for (let o = 0; o < W.length; o += ROW) if (by[W[o + 7]] && W[o] > x0 && W[o] < x1 && W[o + 2] > z0 && W[o + 2] < z1) tell(by[W[o + 7]], W, o) } }, nearest, materials: [...new Set([...full, ...light])], touch: () => { dirty = true }, on: f => { listeners.push(f); for (const k of kinds) f(k.near.mesh, k.s, k) },
     stats: () => { let triangles = 0, copies = 0, draws = 0; for (const k of kinds) k.all.forEach(c => { if (!c?.count || !c.mesh.parent?.visible) return; triangles += c.count * c.triangles; copies += c.count; draws += Math.max(1, c.mesh.geometry.groups.length) }); return { species: grown, copies, triangles, draws, ms: Math.round(ms) } },
     dispose() { for (const k of kinds) { for (const c of k.all) c?.dispose(); k.card?.mesh.material.dispose(); k.pic?.dispose(); k.lens?.children.forEach(m => m.geometry.dispose()); k.lens?.removeFromParent() } for (const m of new Set([...full, ...light])) m.dispose() },
   }
@@ -167,7 +175,7 @@ export function createWorldTurf(plan, { quality, air }) {
     const n = Math.round(SIDE / r.cell), s = SIDE / n, out = [], S = plan.land.seed + 700 + rings.indexOf(r)
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const I = i * n + a, J = j * n + b, x = (I + rand2(I, J, S)) * s, z = (J + rand2(I, J, S + 1)) * s, h = plan.height(x, z), l = plan.water(x, z); if (l !== null && l > h - 0.05) continue
-      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] * (1 - g[3]) * (1 - g[2]) * (1 - 0.9 * g[5] ** 1.5); if (lush < 0.18 + 0.5 * v) continue
+      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] * (1 - g[3]) * (1 - g[2]) * (1 - 0.9 * g[5] ** 1.5) * (0.3 + 0.95 * plan.gather(x, z)); if (lush < 0.18 + 0.5 * v) continue
       out.push(x, h - 0.02 - sl * 0.05, z, v, tall * (0.5 + 0.75 * rand2(I, J, S + 3)) * (0.45 + 0.6 * lush) * (1.35 - 0.35 * g[7]), 0.62 + 0.38 * g[7])
     }
     const q = { rows: new Float32Array(out), used: clock }; tiles.set(`${r.cell},${i},${j}`, q); return q
