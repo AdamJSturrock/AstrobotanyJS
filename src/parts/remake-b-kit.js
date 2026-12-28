@@ -49,9 +49,9 @@ export function cords(ctx, m, pts, { n = 2, r = 0.01, w = r * 0.9, turns = 6, si
   m.glow().flex(0); return F
 }
 /** A round tube as one soft part: feelers, threads, stalks of heads. pts in the plant's space, first point its root. */
-export function feeler(ctx, m, pts, { r = 0.004, tip = 0.3, sides = 5, ink, lit = null, glow = ctx.pal.glow, on = still, amount = null, phase = 0, from = 0, club = 0, skin = [0.5, 0.6, 0], cap = 'round', glass = false, role = null, root = null, mid = 0.5 } = {}) {
+export function feeler(ctx, m, pts, { r = 0.004, tip = 0.3, sides = 5, ink, lit = null, glow = ctx.pal.glow, on = still, amount = null, phase = 0, from = 0, to = 1, club = 0, skin = [0.5, 0.6, 0], cap = 'round', glass = false, role = null, root = null, mid = 0.5 } = {}) {
   const F = frames(pts), L = F.length_, A = amount ?? L * 0.12, s = m.n; m.at().bind(on.flex, on.phase).skin(...skin)
-  tube(m, F, { keepRoot: true, sides: ctx.sides(sides), cap, glass, square: 0, facets: 0, radius: t => r * mix(1, tip, t ** (0.5 / mid)) * (1 + club * exp(-(((t - 0.97) / 0.06) ** 2))), paint: t => { m.root(root ?? pts[0], F[0].y, true).flex(A, mix(from, 1, t), phase).ink(ink(t), 0.6 + 0.4 * t); const g = lit ? lit(t) : 0; m.glow(glow, clamp(g) * ctx.lit) } })
+  tube(m, F, { keepRoot: true, sides: ctx.sides(sides), cap, glass, square: 0, facets: 0, radius: t => r * mix(1, tip, t ** (0.5 / mid)) * (1 + club * exp(-(((t - 0.97) / 0.06) ** 2))), paint: t => { m.root(root ?? pts[0], F[0].y, true).flex(A, mix(from, to, t), phase).ink(ink(t), 0.6 + 0.4 * t); const g = lit ? lit(t) : 0; m.glow(glow, clamp(g) * ctx.lit) } })
   if (role !== null) m.markRole(s, role); m.flex(0).glow(); return F
 }
 /** Points from p along d for L metres, bent by gravity (fall > 0 down, < 0 up) and rolled by curl at the end. */
