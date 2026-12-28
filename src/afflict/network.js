@@ -48,8 +48,10 @@ function build(d) {
   const up = Int32Array.from({ length: N }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, cells3 = new Map(), cellOf = k => [0, 1, 2].map(a => floor(pos[k * 3 + a] / cell / 1.5)), name = (x, y, z) => (x * 4099 + y) * 4099 + z
   for (const k of links.keys()) up[find(floor(k / N))] = find(k % N)
   const weight = new Float64Array(N); let main = 0; for (let k = 0; k < N; k++) { const f = find(k); weight[f] += mass[k] * (role[k] === ROLE.STEM ? 3 : 1); if (weight[f] > weight[main]) main = f; const q = name(...cellOf(k)), l = cells3.get(q); l ? l.push(k) : cells3.set(q, [k]) }
-  const loose = new Map(); for (let k = 0; k < N; k++) { const f = find(k); if (f === find(main)) continue; const [x, y, z] = cellOf(k); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (let c = -2; c < 3; c++) for (const j of cells3.get(name(x + a, y + b, z + c)) ?? []) { if (find(j) === f) continue; const s = (pos[k * 3] - pos[j * 3]) ** 2 + (pos[k * 3 + 1] - pos[j * 3 + 1]) ** 2 + (pos[k * 3 + 2] - pos[j * 3 + 2]) ** 2, was = loose.get(f); if (!was || s < was[0]) loose.set(f, [s, k, j]) } }
-  for (const [, k, j] of loose.values()) link(k, j)
+  for (let pass = 0; pass < 6; pass++) { // two loose groups may find each other first: again, until they hang on the plant
+    const loose = new Map(); for (let k = 0; k < N; k++) { const f = find(k); if (f === find(main)) continue; const [x, y, z] = cellOf(k); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (let c = -2; c < 3; c++) for (const j of cells3.get(name(x + a, y + b, z + c)) ?? []) { if (find(j) === f) continue; const s = (pos[k * 3] - pos[j * 3]) ** 2 + (pos[k * 3 + 1] - pos[j * 3 + 1]) ** 2 + (pos[k * 3 + 2] - pos[j * 3 + 2]) ** 2, was = loose.get(f); if (!was || s < was[0]) loose.set(f, [s, k, j]) } }
+    if (!loose.size) break; for (const [, k, j] of loose.values()) { link(k, j); up[find(k)] = find(j) }
+  }
   const ends = [...links.keys()].sort((a, b) => a - b), first = new Int32Array(N + 1); for (const k of ends) { first[floor(k / N) + 1]++; first[k % N + 1]++ } for (let k = 0; k < N; k++) first[k + 1] += first[k]
   const to = new Int32Array(first[N]), long = new Float32Array(first[N]), fill = first.slice(0, N)
   for (const k of ends) { const a = floor(k / N), b = k % N, l = hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]) / cell; long[fill[a]] = l; to[fill[a]++] = b; long[fill[b]] = l; to[fill[b]++] = a }

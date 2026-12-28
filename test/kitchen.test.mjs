@@ -6,7 +6,7 @@ import { DISHES, dishParts, forgetBits, growDish, itemOf, resolveDish, SCHEMES }
 import { VESSELS } from '../src/kitchen/vessels.js'
 
 test('a recipe is plain data, the same from the same seed, and says what it is served on', () => {
-  for (let seed = 1; seed <= 60; seed++) { const a = resolveDish(seed); assert.deepEqual(JSON.parse(JSON.stringify(a)), a); assert.deepEqual(resolveDish(seed), a); assert.ok(a.name && a.menu.length === 2 && a.menu.every(Boolean), `${a.form} says nothing`); assert.ok(!/undefined|NaN/.test(JSON.stringify(a))); assert.ok(DISHES[a.form]); assert.ok(SCHEMES[a.scheme]); assert.ok(a.vessel.name, `${a.form} has no vessel`); if (a.vessel.id) assert.ok(VESSELS.some(v => v.id === a.vessel.id)); for (const id of Object.values(a.slots)) assert.ok(itemOf(id).name) }
+  for (let seed = 1; seed <= 60; seed++) { const a = resolveDish(seed); assert.deepEqual(JSON.parse(JSON.stringify(a)), a); assert.deepEqual(resolveDish(seed), a); assert.ok(a.name && a.menu.length === 2 && a.menu.every(Boolean), `${a.form} says nothing`); assert.ok(!/undefined|NaN/.test(JSON.stringify(a))); assert.ok(DISHES[a.form]); assert.ok(SCHEMES[a.scheme]); assert.ok(a.vessel.name, `${a.form} has no vessel`); if (a.vessel.id) assert.ok(VESSELS.some(v => v.id === a.vessel.id)); for (const id of Object.values(a.slots)) { assert.ok(itemOf(id).name); assert.notEqual(itemOf(id).safe, 'never', `${id} is not safe to eat`) } }
 })
 test('you can ask for a form, a course and what goes in', () => {
   const a = resolveDish({ seed: 3, form: 'noodles' }); assert.equal(a.form, 'noodles'); assert.equal(resolveDish(a), a)

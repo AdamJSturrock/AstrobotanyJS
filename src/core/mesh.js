@@ -717,6 +717,6 @@ export class PlantMesh {
       if (packed.length > 256) packed.sort((x, y) => x.depth - y.depth || (y.length * y.r0) - (x.length * x.r0)).length = 256
       if (packed.length) skeleton = packed
     }
-    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, root, ride, rise, hyper, eye: this.hyped ? this.eye4 || height : 0, box, index, solidCount: a, thinCount: b, glassCount: this.clear.length, min: lo, max: hi, height, reach, triangles: index.length / 3, skeleton }
+    return { count: n, position: this.posA.slice(0, n * 3), normal: this.norA.slice(0, n * 3), ink: u8(ink, n * 4), glow: u8(glow, n * 4), skin: u8(this.skinA, n * 4), bind, root, ride, rise, hyper, ...(this.folds ? { folds: true } : {}), eye: this.hyped ? this.eye4 || height : 0, box, index, solidCount: a, thinCount: b, glassCount: this.clear.length, min: lo, max: hi, height, reach, triangles: index.length / 3, skeleton }
   }
 }

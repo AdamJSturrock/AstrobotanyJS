@@ -35,15 +35,15 @@ food('breadpuff', 'Bread puffs', breadPuff, ['boule', 'sheaf', 'plait', 'buns'],
   pantry: { kind: 'mushroom', taste: { umami: 0.5, sweet: 0.4, salt: 0.3 }, texture: 'crumbly', scent: 'a bakery before dawn', heat: 0.35, poison: 0, colours: { skin: '#c1732a', flesh: '#f3dcae', juice: '#f7e2b4' }, cooking: 'It toasts, and sings a little as it cools.' },
   genes: { gauze: [0.95, 1], goo: [0, 0], rise: [0.8, 1.3, 1, 'Rise', 'shape'], arms: [3, 8, 5, 'Loaves', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.3], breath: [0.05, 0.25], restless: [0.1, 0.3], shy: [0.1, 0.6] },
 })
-food('cheesewheel', 'Cheese wheels', cheeseWheel, ['lungs', 'nautilus', 'gape', 'crest'], { what: 'spores', inside: 'caves', noun: 'Cheese', group: 'spores' }, {
-  poster: 104, echo: 'sponges and snails, and a dairy cellar', height: [0.5, 2.2], nouns: ['wheel', 'truckle', 'rind', 'round', 'wedge'], flesh: { wood: 'comb', heart: 'well' },
-  about: 'It breathes with its whole rind. The caves are its lungs: air goes in cold and comes out ripe, and small lodgers with lamps keep them clean. Now and then it lets something bite off a wedge, which is how it is carried away and planted.',
+food('cheesewheel', 'Cheese wheels', cheeseWheel, ['lungs', 'sponge', 'bloom', 'helix'], { what: 'spores', inside: 'caves', noun: 'Cheese', group: 'spores' }, {
+  poster: 104, echo: 'sponges and bracket fungi, and a dairy cellar', height: [0.5, 2.2], nouns: ['wheel', 'truckle', 'rind', 'round', 'wedge'], flesh: { wood: 'comb', heart: 'well' },
+  about: 'It breathes with its whole rind. The caves are its lungs: air goes in cold and comes out ripe, and small lamps on stalks keep them clean. Now and then it opens and lets something take a wedge, which is how it is carried away and planted.',
   pantry: { kind: 'mushroom', taste: { umami: 1, salt: 0.6, bitter: 0.2 }, texture: 'waxy', scent: 'a cellar with the door open', heat: 0, poison: 0, colours: { skin: '#c4702a', flesh: '#ffd069', juice: '#ef9a2a' }, cooking: 'It melts in one long pull.' },
   genes: { caves: [0.2, 1, 0.6, 'Caves', 'shape'], veins2: [0, 1, 0.4, 'Blue veins', 'shape'], arms: [3, 8, 5, 'Wheels', 'shape'], spread: [0.1, 1], run: [0.3, 0.8], signal: [0.1, 0.35], restless: [0, 0.2], shy: [0, 0.5] },
 })
-food('dumplingbud', 'Dumpling buds', dumplingBud, ['throats', 'brooder', 'drift', 'ribs'], { what: 'bud', inside: 'filling', noun: 'Dumpling', group: 'cuttings' }, {
-  poster: 104, echo: 'pitcher plants and mouthbrooding fish', height: [0.6, 2.4], nouns: ['dumpling', 'parcel', 'bao', 'purse', 'pleat'], flesh: { wood: 'citrus', heart: 'lotus' },
-  about: 'It carries its young in the throat, each folded shut round a hot supper of seeds, and stretches up its necks to show them. A finder eats the supper and drops the twist, and the twist takes root.',
+food('dumplingbud', 'Dumpling buds', dumplingBud, ['throats', 'clones', 'drift', 'ribs'], { what: 'bud', inside: 'filling', noun: 'Dumpling', group: 'cuttings' }, {
+  poster: 104, echo: 'pitcher plants and budding cacti', height: [0.6, 2.4], nouns: ['dumpling', 'parcel', 'bao', 'purse', 'pleat'], flesh: { wood: 'citrus', heart: 'lotus' },
+  about: 'It buds, and every bud buds again, each folded shut round a hot supper of seeds. Some it holds up in ribbed throats, to be seen. A finder eats the supper and drops the twist, and the twist takes root.',
   pantry: { kind: 'vegetable', taste: { umami: 0.9, salt: 0.4, sour: 0.2 }, texture: 'juicy', scent: 'ginger and steam', heat: 0.6, poison: 0, colours: { skin: '#f7ecd6', flesh: '#e8815a', juice: '#e9a03a' }, cutting: 'It gives a sigh, and the broth runs out.', cooking: 'It has cooked itself. Eat it.' },
   genes: { gauze: [0.95, 1], plump: [0, 1, 0.5, 'Plumpness', 'tips'], arms: [4, 10, 7, 'Buds', 'shape'], spread: [0.1, 1], run: [0.3, 0.7], signal: [0.15, 0.4], throb: [0.05, 0.3], restless: [0.1, 0.4], shy: [0.3, 1], shut: [0.1, 0.4] },
 })
@@ -71,15 +71,15 @@ food('sausagegourd', 'Sausage gourds', sausageGourd, ['garland', 'coil', 'bunch'
   pantry: { kind: 'vegetable', taste: { umami: 1, salt: 0.6, hum: 0.3 }, texture: 'juicy', scent: 'wood smoke and fennel', heat: 0.3, poison: 0, colours: { skin: '#8f2a10', flesh: '#cf4030', juice: '#ffb27a' }, cutting: 'The skin snaps, and there is a star in it.', cooking: 'It spits, splits and browns.' },
   genes: { gauze: [0.9, 1], plump: [0, 1, 0.5, 'Plumpness', 'tips'], sear: [0.2, 1, 0.6, 'Seared', 'tips'], arms: [4, 9, 6, 'Links', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [0.1, 0.3], restless: [0.1, 0.5], shy: [0.2, 0.8] },
 })
-food('doughnutfungus', 'Doughnut fungi', doughnutFungus, ['budding', 'hydra', 'worm', 'orbit'], { own: false, what: 'bud', inside: 'jam', noun: 'Ring', group: 'spores' }, {
-  poster: 104, echo: 'hydras and fairy rings', height: [0.5, 2], nouns: ['ring', 'glaze', 'hoop', 'quoit', 'torus'], flesh: { wood: 'rings', heart: 'pool' },
-  about: 'Rings that bud from rings, each born through the one before. It sweats a glaze against the rain, and its spores are the sprinkles: they stick to whoever takes the first bite. The oldest rings have teeth.',
+food('doughnutfungus', 'Doughnut fungi', doughnutFungus, ['budding', 'hydra', 'dome', 'orbit'], { own: false, what: 'bud', inside: 'jam', noun: 'Ring', group: 'spores' }, {
+  poster: 104, echo: 'fairy rings and budding yeast', height: [0.5, 2], nouns: ['ring', 'glaze', 'hoop', 'quoit', 'torus'], flesh: { wood: 'rings', heart: 'pool' },
+  about: 'Rings that bud from rings, each born through the one before. It sweats a glaze against the rain, and its spores are the sprinkles: they stick to whoever takes the first bite. No two agree where the plant begins.',
   pantry: { kind: 'mushroom', taste: { sweet: 1, umami: 0.2, sour: 0.3 }, texture: 'foamy', scent: 'warm sugar', heat: 0.2, poison: 0, colours: { skin: '#ff9ac2', flesh: '#f8dfae', juice: '#c3102f' }, cooking: 'The glaze runs and the hole closes.' },
   genes: { sprinkles: [0.4, 1.4, 1, 'Sprinkles', 'cover'], arms: [4, 9, 6, 'Rings', 'shape'], spread: [0.1, 1], ring: [0.4, 1], run: [0.1, 0.5], signal: [0.2, 0.5], restless: [0, 0.2], shy: [0.1, 0.6] },
 })
-food('pancakelichen', 'Pancake lichens', pancakeLichen, ['pour', 'tongues', 'sails', 'swarm'], { what: 'spores', inside: 'crumb', noun: 'Pancake', group: 'spores' }, {
-  poster: 102, echo: 'sea slugs and shield lichens', height: [0.4, 1.7], nouns: ['pancake', 'griddle', 'stack', 'crepe', 'flapjack'], flesh: { wood: 'rings', heart: 'pool' },
-  about: 'A lichen with a hot organ of its own. Batter wells up over it, sets, browns and is pushed out as a tongue, a sail or a kite, and does the breathing until something eats it. The syrup is what it could not use.',
+food('pancakelichen', 'Pancake lichens', pancakeLichen, ['pour', 'tongues', 'rose', 'swarm'], { what: 'spores', inside: 'crumb', noun: 'Pancake', group: 'spores' }, {
+  poster: 102, echo: 'shield lichens and cabbage roses', height: [0.4, 1.7], nouns: ['pancake', 'griddle', 'stack', 'crepe', 'flapjack'], flesh: { wood: 'rings', heart: 'pool' },
+  about: 'A lichen with a hot organ of its own. Batter wells up over it, sets, browns and is pushed out as a tongue, a petal or a kite, and does the breathing until something eats it. The syrup is what it could not use.',
   pantry: { kind: 'mushroom', taste: { sweet: 0.9, umami: 0.3, bitter: 0.15 }, texture: 'layered', scent: 'Sunday, and butter', heat: 0.35, poison: 0, colours: { skin: '#c98436', flesh: '#f3dcae', juice: '#d9831a' }, cooking: 'It browns on one side. Turn it.' },
   genes: { goo: [0.7, 0.85], arms: [4, 9, 6, 'Rounds', 'shape'], spread: [0.1, 1], run: [0.2, 0.6], signal: [-0.4, -0.12], restless: [0.1, 0.3], shy: [0.1, 0.6] },
 })
