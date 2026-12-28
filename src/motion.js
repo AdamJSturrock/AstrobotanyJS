@@ -7,6 +7,8 @@
 //         the colony, and tendrils follow late, tip last, the way an anemone's arms do. In air the push is one-sided, quicker, smaller.
 import { PALETTES, paint } from './core/palette.js'
 import { fourthIn, warpAll } from './dim/warp.js'
+import { movesOf, stir } from './moves.js'
+import './moves-live.js'
 
 const { sin, cos, pow, max, min, PI } = Math, ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, fract = x => x - Math.floor(x)
 export const AIR = { water: 0, strength: 1, dir: 0.4, speed: 1 }
@@ -417,7 +419,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
   const folds = night > 0 ? g.leafFold ?? 0 : 0, curls = felt ? g.leafCurl ?? 0 : 0
   const still = !felt && !folds && !turns && !hasFall && effAge === 1 && yr.bloom === 1 && !who.breath && !who.beat && !who.wave && !who.throb, shy = min(1, max(0, who.shy)), H = m.height
   const liveWho = alive < 1 ? { ...who, restless: who.restless * alive, wave: who.wave * alive } : who
-  const boxK = m.box / 32767
+  const boxK = m.box / 32767, own2 = time ? movesOf(m.genome) : null, N = own2 && m.normal, shift = [0, 0, 0] // the movement its kind has of its own (moves.js)
   for (let i = 0; i < m.count; i++) {
     const rest = [m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]], f = b[i * 4] * q, h0 = b[i * 4 + 1] * q, al = m.skin[i * 4 + 3] / 255, amp = b[i * 4 + 2] * q; let p = rest, axis, own = 0, ampScale = 1
     const fl = m.rise ? riseFlags(m.rise[i * 4 + 3]) : { still: 0, quiet: 0, role: 0, birth: f, extra: 0 }
@@ -452,6 +454,7 @@ export function pose(m, { time = 0, age = 1, season: s = 1, env = m.water ? WATE
     }
     const d = sway(p, f, h0, amp * m.reach * effAge * ampScale, al, b[i * 4 + 3] * q, time, H, env, liveWho, axis, own * Math.abs(who.shy) * 0.8); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
     if (felt) { const k = flick(rest, felt.T, amp * m.reach * own, al, who, H); p = cower([p[0] + k[0], p[1] + k[1], p[2] + k[2]], f, felt.body(f), felt.T, who, H) }
+    if (own2) { const e = alive * effAge; const v = pivot(m, i); stir(rest, N ? [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]] : null, v.part ? null : v.r, own2, H, time, shift); p = [p[0] + shift[0] * e, p[1] + shift[1] * e, p[2] + shift[2] * e] }
     if (soft && time) p = wobble(p, soft * alive, H, time, touch, touch?.feel)
     if (free && !four) p = carry(p, al, time, liveWho, B.c, B.r, B.s, follow); P.set(p, i * 3)
   }
