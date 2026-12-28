@@ -5,6 +5,7 @@ import { blend, hex, lin2lab, tune } from '../core/color.js'
 import { fbm, noise } from '../core/noise.js'
 import { growItem } from '../pantry/grow.js'
 import { itemOf } from '../pantry/index.js'
+import { clearBoard } from '../parts/larder.js'
 
 const { min, max, abs, hypot, sin, cos, PI, floor, round } = Math
 export const S = 11
@@ -44,7 +45,7 @@ const turned = (b, up) => { const f = TO[up], T = A => { const o = new Float32Ar
 function fitted(b, size, by = 'level') { const { size: s, mid } = boundsOf(b.P), k = size / (by === 'tall' ? s[1] : by === 'any' ? max(...s) : max(s[0], s[2])), P = new Float32Array(b.P.length); for (let i = 0; i < P.length; i++) P[i] = (b.P[i] - mid[i % 3]) * k; return { ...b, P, scale: k } }
 
 const store = new Map(), keep = (key, make) => { if (store.has(key)) return store.get(key); const v = make(); store.set(key, v); if (store.size > 60) store.delete(store.keys().next().value); return v }
-export const forgetBits = () => store.clear()
+export const forgetBits = () => { store.clear(); clearBoard() }
 /** The body of a whole item: where its flesh lies, without stalk and leaves. */
 const bodyOf = item => keep('whole/' + item.id, () => { const d = growItem(item, { detail: 0.1 }), b = boundsOf(bitOf(d).P); return { ...b, mid: d.piece?.middle ?? b.mid } })
 /**

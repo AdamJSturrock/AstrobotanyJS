@@ -2,6 +2,7 @@
 // src/climb.js works out where the stems go; dress() writes them, through PlantMesh, so they move, glow and grow like any plant:
 // a stem that holds the wall never sways, one that hangs free swings more towards its end, and all that sits on it goes with it.
 import { FAMILIES } from './families/registry.js'
+import { rootOf } from './families/editions.js'
 import { genesOf } from './genome.js'
 import { ROLE } from './motion.js'
 import { Rng } from './core/rng.js'
@@ -40,9 +41,9 @@ export const CLIMBERS = Object.keys(HABITS)
 
 /** The way one species climbs, in metres, for a vine of this height and spread. The species comes from the genome's own seed. */
 export function habitOf(genome, height, spread) {
-  const family = FAMILIES.get(genome.family), r = new Rng(`habit:${genome.family}:${genome.seed}`), G = genesOf(family), g = genome.genes
+  const family = FAMILIES.get(genome.family), r = new Rng(`habit:${rootOf(genome.family)}:${genome.seed}`), G = genesOf(family), g = genome.genes
   const gene = (k, lo, hi) => { const q = G[k]; return q?.set && q.max > q.min && Number.isFinite(g[k]) ? mix(lo, hi, clamp((g[k] - q.min) / (q.max - q.min), -0.5, 1.5)) : r.fork(k).range(lo, hi) }
-  const own = HABITS[genome.family] ?? { ...BASE, mains: [1, 3], stem: r.fork('stem').pick(['cord', 'rope', 'cane', 'wood']), wander: r.fork('wander').range(0.25, 0.8), hang: r.fork('hang').range(0.15, 0.6), fuse: r.fork('fuse').range(0, 0.9), wears: { head: 0.25, bud: 1.5, ...(r.fork('extra').chance(0.5) ? { spring: 0.5 } : { thread: 0.6 }) } }
+  const own = HABITS[genome.family] ?? HABITS[rootOf(genome.family)] ?? { ...BASE, mains: [1, 3], stem: r.fork('stem').pick(['cord', 'rope', 'cane', 'wood']), wander: r.fork('wander').range(0.25, 0.8), hang: r.fork('hang').range(0.15, 0.6), fuse: r.fork('fuse').range(0, 0.9), wears: { head: 0.25, bud: 1.5, ...(r.fork('extra').chance(0.5) ? { spring: 0.5 } : { thread: 0.6 }) } }
   const h = { ...BASE, ...own }, size = 0.105 * clamp(height / 2.5, 0.25, 6) ** 0.45 * h.size * gene('leafSize', 0.82, 1.2), step = size * 0.38
   return { ...h, size, step, gap: size * h.gap * r.fork('gap').range(0.9, 1.15), mains: Math.max(1, Math.round(r.fork('mains').range(...h.mains) * clamp(spread / height * 1.3, 0.5, 1.8))), leaf: h.leaf.length ? r.fork('leaf').pick(h.leaf) : null,
     girth: h.girth * gene('girth', 0.85, 1.2), hang: clamp(h.hang * r.fork('hanging').range(0.7, 1.4)), strand: height * h.strand, reach: size * 3.4, under: size * 8, flat: size * r.fork('flat').range(4, 9), every: h.every / gene('coverDensity', 0.8, 1.25) }

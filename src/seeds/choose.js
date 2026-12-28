@@ -2,6 +2,7 @@
 // how it behaves. Scores add up; the best few share the family, so a species keeps to its own kind and a family is not all alike.
 import { FAMILY_TAGS } from '../earth/tags.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 import { Rng } from '../core/rng.js'
 
 /** The sixteen kinds, with how each gets about, in a few words. */
@@ -40,5 +41,5 @@ export function seedOdds(genome) {
 }
 /** The kind this plant sets. Drawn from the family and seed, so it never changes. */
 export function seedBody(genome) {
-  const o = seedOdds(genome), best = Math.max(...Object.values(o)), w = Object.fromEntries(Object.entries(o).filter(([, v]) => v > best * 0.38).map(([k, v]) => [k, v ** 2.4])); return new Rng(`seed:${genome.family}:${genome.seed}`).fork('body').weighted(w)
+  const o = seedOdds(genome), best = Math.max(...Object.values(o)), w = Object.fromEntries(Object.entries(o).filter(([, v]) => v > best * 0.38).map(([k, v]) => [k, v ** 2.4])); return new Rng(`seed:${rootOf(genome.family)}:${genome.seed}`).fork('body').weighted(w)
 }

@@ -30,6 +30,10 @@ export function growRock(plan, { cell = 0.2 } = {}) {
     const j = i * 3, x = position[j], y = position[j + 1], z = position[j + 2], ny = normal[j + 1], g = mossAt(plan, x, y, z, ny), grain = noise(x * 2.3, y * 6.5, z * 2.3), band = noise(x * 0.3, y * 1.7 + 5, z * 0.3), seam = lobes(x * 1.75, y * 1.9, z * 1.75), sand = smooth(0.62, 0.05, y) * smooth(0.35, 0.75, ny) * (under ? 1 : smooth(-0.9, -0.1, y))
     moss[i] = g * (1 - sand); wet[i] = under ? 0.3 : clamp(max(smooth(0.55, 0.02, y), drip(z) * smooth(0.6, 0, abs(ny)) + 0.35 * smooth(-0.2, -0.8, ny)))
     let k = blend(c.rock, c.rock2, clamp(0.45 + 0.6 * band + 0.3 * grain)); k = blend(k, c.sand, sand * 0.9); const mo = blend(c.moss2, c.moss, clamp(0.25 + 0.75 * seam + 0.35 * noise(x * 0.8, y, z * 0.8)))
+    if (plan.under) { // stone that keeps quiet, and crusts on what faces the light, in broad patches with soft borders: whoever paints it knows their colours
+      const patch = noise(x * 0.42 + 7, y * 0.42, z * 0.42 + plan.seed % 41) + 0.35 * noise(x * 1.3, y * 1.3 + 5, z * 1.3); moss[i] = smooth(-0.1, 0.62, patch * 0.95 + 0.5 * ny - 0.12) * (1 - sand); k = blend(blend(c.rock, c.rock2, clamp(0.4 + 0.45 * band + 0.12 * grain)), c.sand, sand * 0.92); const dim = 0.78 + 0.22 * smooth(0, 0.5, seam); for (let q = 0; q < 3; q++) ink[j + q] = k[q] * dim; glow[i] = 0
+      for (const v of plan.vents) { const q = Math.hypot(x - v.x, z - v.z); if (q < v.r * 1.6 && y > -0.2 && y < v.h + 0.7) { const t = clamp(y / v.h); moss[i] = max(moss[i] * (1 - t), 0.85 * smooth(0.02, 0.4, noise(x * 1.1 + 3, y * 1.7, z * 1.1))); glow[i] = smooth(0.45, 1.05, t) * smooth(v.r * 1.6, v.r * 0.6, q) * 0.8 } } continue
+    }
     k = blend(k, mo, moss[i] * 0.92); const dark = (1 - 0.42 * wet[i] * (1 - moss[i])) * (0.62 + 0.38 * smooth(0, 0.5, seam + (1 - moss[i]))); for (let q = 0; q < 3; q++) ink[j + q] = k[q] * dark
     // Where seams hold light: the thin threads themselves are drawn finer than the mesh, by whoever paints the stone.
     glow[i] = (1 - moss[i]) * smooth(0.05, 0.4, noise(x * 0.23, y * 0.2, z * 0.23 + plan.seed % 13)) * smooth(0.1, 0.8, y)

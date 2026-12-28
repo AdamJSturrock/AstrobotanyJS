@@ -2,7 +2,8 @@
 // about a tenth of it. Nothing in src/ knows about this: node, bundlers and the dev server go on importing everything.
 //
 //   studio/grow-<hash>/table.js   what every family is (names, genes, words; no code), for the page and the workers
-//   studio/grow-<hash>/words.js   what each family looks like, in a sentence or two: a third of the table, and no plant needs it to be drawn first
+//   studio/grow-<hash>/words.js   what each family looks like, in a sentence or two: a third of the table, and no plant needs it to be drawn first.
+//                                 For the families no seed lands on unasked (`late`) also what they answer to on Earth (echo), by the same rules
 //   studio/grow-<hash>/core.js    what every plant uses, and studio/load-split.js, which fetches the rest
 //   studio/grow-<hash>/<file>.js  the code of the families in src/families/<file>.js, and chunks they share
 //
@@ -64,13 +65,15 @@ export async function splitPlants(root, common = {}) {
   // The table in place of the family files.
   const missFile = abs('studio/load-miss.js'), wordsFile = abs('studio/load-words.js'), index = (build, whole) => `export * from './registry.js'
 import { FAMILIES, GENES } from './registry.js'
-import { REMADE } from './editions.js'
+import { OWN, REMADE } from './editions.js'
 import { TABLE } from 'split:table'
 ${build ? `import { lack } from ${js(missFile)}` : `const lack = () => { throw new Error('Plants grow in the worker') }`}
 ${whole ? `import { ABOUT } from 'split:words'` : ''}
-export const said = new Map(${whole ? 'ABOUT' : ''}), early = new Set() // descriptions that have come; families asked for theirs before it had
-const late = (f, at) => Object.defineProperty(f, 'about', { enumerable: true, configurable: true, get: () => ${build ? 'lack(at)' : `said.get(f.id) ?? (early.add(f.id), '')`} })
-for (const [f, at] of TABLE.families) FAMILIES.set(f.id, at < 0 ? f : late({ ...f, build: () => lack(at) }, at))
+export const said = new Map(${whole ? 'ABOUT.map(([id, ...w]) => [id, w])' : ''}), early = new Set() // descriptions that have come, [about, echo]; families asked for theirs before it had
+const later = (f, k, i, at) => Object.defineProperty(f, k, { enumerable: true, configurable: true, get: () => ${build ? 'lack(at)' : `said.get(f.id)?.[i] ?? (early.add(f.id), '')`} }), late = (f, at) => { later(f, 'about', 0, at); if (f.late && !('echo' in f)) later(f, 'echo', 1, at); return f }
+// What a drawing with a name of its own has in common with the plant it was drawn on is only in the table once.
+const full = f => { const old = f.was && FAMILIES.get(f.was); if (old) for (const k of Object.keys(old)) if (!(k in f) && k !== 'about' && k !== 'echo' && !OWN.has(k)) f[k] = old[k]; return f }
+for (const [f, at] of TABLE.families) FAMILIES.set(f.id, at < 0 ? full(f) : late(full({ ...f, build: () => lack(at) }), at))
 for (const [id, f, at] of TABLE.remade) REMADE.set(id, { ...f, build: () => lack(at) })
 Object.assign(GENES, TABLE.genes)
 ${build ? '' : `import { FORMS } from '../core/skeleton.js'
@@ -135,7 +138,8 @@ for (const n of ${js(Object.keys(regs.FORMS))}) FORMS[n] ??= lack // hybrids ask
   const chunks = entries.map(f => [...needs(entryOf[f])].map(name))
 
   const drawn = modules['src/parts/fruits-pass.js'], bodies = drawn.FRUIT_KINDS.map(k => number.get(ON_CALL.find(f => Object.values(modules[f]).includes(drawn.FRUIT_BODIES[k]))) ?? -1) // which file draws each kind of fruit
-  const about = [], families = [...regs.FAMILIES.values()].map(({ build: made, ...f }) => { const at = made ? number.get(homeOf(f.id)) : -1; if (at >= 0) { about.push([f.id, f.about ?? '']); delete f.about } return [f, at] })
+  const about = [], families = [...regs.FAMILIES.values()].map(({ build: made, ...f }) => { const at = made ? number.get(homeOf(f.id)) : -1; if (at >= 0) { about.push([f.id, f.about ?? '', ...(f.late && f.echo ? [f.echo] : [])]); delete f.about; if (f.late && f.echo) delete f.echo }
+    const old = f.was && regs.FAMILIES.get(f.was); if (old) for (const k of Object.keys(f)) if (k !== 'id' && !modules['src/families/editions.js'].OWN.has(k) && isDeepStrictEqual(f[k], old[k])) delete f[k]; return [f, at] })
   const tableText = `export const TABLE = ${parse(plain({ families, remade: again.map(([id, f]) => { const { build: made, ...over } = regs.REMADE.get(id); return [id, over, number.get(f)] }), genes: modules[REGISTRIES.FAMILIES].GENES, parts, chunks, bodies, called: Object.fromEntries(ON_CALL.map(f => [f, number.get(f)])) }, 'the family table'))}\n`
 
   const by = {}; for (const t of taken) { const [m, ...n] = t.split('$'); (by[files[+m.slice(1)]] ??= []).push(n.join('$')) }

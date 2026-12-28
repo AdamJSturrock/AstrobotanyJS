@@ -141,13 +141,13 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/neighbours.jpg" alt="Pairs of plants: each older one, a palm, a cactus, a poppy, a rose, beside the stranger plant that was first drawn on it"></p>
 
-The 147 plainest plants have been drawn again, and the new drawing is what grows; add `edition: 1` to a genome to have the old one back. Another 72 new drawings were plants in their own right, and are families of their own now, beside the ones they were first drawn on: Lacebells, Marrowlaces, Sunloops, Skyhulls. Most of them really fold, carried through the fourth dimension and home again. Details: [API](API.md#second-editions).
+The 48 plainest plants have been drawn again, and the new drawing is what grows; add `edition: 1` to a genome to have the old one back. Another 170 new drawings were plants in their own right, and are families of their own now, beside the ones they were first drawn on: Lacebells, Marrowlaces, Sunloops, Skyhulls, Springnests, Seamlanterns, Bellbridges. Many of them really fold, carried through the fourth dimension and home again. Details: [API](API.md#second-editions).
 
 ## Life
 
 <p align="center"><img src="media/moves.jpg" alt="Three plants at six moments: a glass coil winds, planet rings tip, lichen shelves lift in turn"></p>
 
-149 families that stood still have a movement of their own, even with no wind: a swallow climbs a vine, a coil winds and lets go, rings lift one after another.
+152 families that stood still have a movement of their own, even with no wind: a swallow climbs a vine, a coil winds and lets go, rings lift one after another.
 
 <p align="center"><img src="media/life.jpg" alt="Three strips: a tree growing from a sprout, the same tree through four seasons, and a plant beating and breathing under water"></p>
 
@@ -356,6 +356,10 @@ A canyon from a seed: joints and arches in the rock, moss in thousands of tufts,
 <p align="center"><img src="media/reef.jpg" alt="An alien reef: crusted pink rock, polyps, glass flowers and a stone arch under shafts of light"></p>
 
 Below the water it is a reef: living crusts on the rock, polyps and turf thickest where you swim, about 22 kinds of our own plants, light shafts and bubbles. [Dive in](https://adamjsturrock.github.io/AstrobotanyJS/gorge/?place=reef).
+
+<p align="center"><img src="media/dive.jpg" alt="Four views of the reef below the river: pale tube corals, an amber jelly, a purple coral on a pillar, and a giant clam holding an eye"></p>
+
+The river has a reef of its own below it. Tap **Dive** in the [gorge](https://adamjsturrock.github.io/AstrobotanyJS/gorge/), or let the flight take you through the surface; **Come up** brings you back.
 
 ## Plants that grow food
 

@@ -6,6 +6,7 @@ import { hex, toHex, tune } from '../core/color.js'
 import { inventPalette, PALETTES } from '../core/palette.js'
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 import { cross, genesOf, resolve } from '../genome.js'
 import { recipeOf, splice } from './chimera.js'
 import { distance, measure } from './novelty.js'
@@ -184,7 +185,7 @@ export function createLineage({ seed = 1, limit = 0.3, save = null } = {}) {
   }
   function found(genome, { id = next } = {}) {
     const g = resolve(genome), kinds = kindsOf(g); if (!kinds) throw new Error('A lineage starts from a plant of a family, or from two spliced. Named and grammar plants have no parents to take after.')
-    const at = stock.length, gt = { kind: [at, at], paint: [at, at], size: [r3(Math.log2(g.height)), r3(Math.log2(g.height))], traits: founderGenes(g, new Rng(`founder:${seed}:${at}:${g.family}:${g.seed}`)) }
+    const at = stock.length, gt = { kind: [at, at], paint: [at, at], size: [r3(Math.log2(g.height)), r3(Math.log2(g.height))], traits: founderGenes(g, new Rng(`founder:${seed}:${at}:${rootOf(g.family)}:${g.seed}`)) }
     // A spliced founder brings two kinds, but one coat of colours: its own.
     stock.push(kinds[0].genes ? kinds[0] : { ...resolve(kinds[0]), palette: g.palette, hue: g.hue })
     if (kinds[0].family !== kinds[1].family) { stock.push({ ...resolve(kinds[1]), palette: g.palette, hue: g.hue }); gt.kind = [at, at + 1] }

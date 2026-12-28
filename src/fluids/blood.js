@@ -6,6 +6,7 @@ import { clamp, mix, smooth } from '../core/math.js'
 import { PALETTES } from '../core/palette.js'
 import { Rng } from '../core/rng.js'
 import { FAMILIES } from '../families/registry.js'
+import { rootOf } from '../families/editions.js'
 import { pigmentsOf, worldOf } from '../planet.js'
 import { LIQUIDS, liquidOf } from './liquids.js'
 
@@ -67,7 +68,7 @@ export function bloodScores(genome, { planet = null } = {}) {
  * and you get this plant's version of it. genome.world.blood = { liquid, color } settles it for good.
  */
 export function bloodOf(genome, { planet = null, liquid = genome.world?.blood?.liquid ?? null } = {}) {
-  const r = new Rng(`blood:${genome.family}:${genome.seed}`), rolls = Object.fromEntries(Object.keys(LIQUIDS).map(k => [k, r.next()])), { score, why } = bloodScores(genome, { planet }), own = Object.keys(score).sort((a, b) => score[b] * (0.8 + rolls[b] * 0.4) - score[a] * (0.8 + rolls[a] * 0.4))[0], id = typeof liquid === 'string' ? liquid : liquid?.id ?? own, l = liquid ? liquidOf(liquid) : LIQUIDS[id], g = genome.genes ?? {}
+  const r = new Rng(`blood:${rootOf(genome.family)}:${genome.seed}`), rolls = Object.fromEntries(Object.keys(LIQUIDS).map(k => [k, r.next()])), { score, why } = bloodScores(genome, { planet }), own = Object.keys(score).sort((a, b) => score[b] * (0.8 + rolls[b] * 0.4) - score[a] * (0.8 + rolls[a] * 0.4))[0], id = typeof liquid === 'string' ? liquid : liquid?.id ?? own, l = liquid ? liquidOf(liquid) : LIQUIDS[id], g = genome.genes ?? {}
   const pal = typeof genome.palette === 'string' ? PALETTES[genome.palette] ?? PALETTES['Deep lagoon'] : genome.palette ?? PALETTES['Deep lagoon'], shift = genome.hue ?? 0, inks = ['glow', 'disc', 'throat', 'top', 'glow2', 'rim', 'stem'].filter(k => pal[k]).map(k => { const c = lch(hex(pal[k])); c.h = (c.h + shift + 360) % 360; return c }), rich = inks.slice().sort((a, b) => b.C - a.C), skin = inks.find((_, i) => i === 3) ?? inks[0]
   const { L: [L0, L1], C: [C0, C1], h, pull } = l.colour; let hue, L = mix(L0, L1, r.next()), C = mix(C0, C1, r.next()), say = why[id]
   // The plant's strongest colour that is not simply its skin's, so blood shows on it.

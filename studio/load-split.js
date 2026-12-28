@@ -31,11 +31,11 @@ for (const k in TABLE.parts) for (const name in TABLE.parts[k]) { const at = TAB
 const cutter = TABLE.called['src/parts/harvest-call.js']
 const home = new Map(TABLE.families.map(([f, at]) => [f.id, at])), again = new Map(TABLE.remade.map(([id, , at]) => [id, at]))
 
-/** [family, its description], for the page, which has not got them all yet. */
-export function aboutOf(genome) { const id = genome?.family, text = id && Object.getOwnPropertyDescriptor(FAMILIES.get(id) ?? {}, 'about')?.value; return text ? [id, text] : null }
+/** [family, its description, what it answers to], for the page, which has not got them all yet. */
+export function aboutOf(genome) { const id = genome?.family, own = k => id && Object.getOwnPropertyDescriptor(FAMILIES.get(id) ?? {}, k)?.value, text = own('about'); return text ? [id, text, own('echo') ?? ''] : null }
 /** Every description at once, for a look through the whole pantry: without this each family read would fetch its code. */
 let words = null
-const allWords = () => words ??= fetched('words.js').then(() => import('split:words')).then(({ ABOUT }) => { for (const [id, text] of ABOUT) { const f = FAMILIES.get(id); if (f && !('value' in (Object.getOwnPropertyDescriptor(f, 'about') ?? {}))) Object.defineProperty(f, 'about', { value: text, enumerable: true, configurable: true, writable: true }) } }).catch(e => { words = null; throw e })
+const allWords = () => words ??= fetched('words.js').then(() => import('split:words')).then(({ ABOUT }) => { for (const [id, ...said] of ABOUT) { const f = FAMILIES.get(id); if (f) ['about', 'echo'].forEach((k, i) => { if (said[i] !== undefined && !('value' in (Object.getOwnPropertyDescriptor(f, k) ?? {}))) Object.defineProperty(f, k, { value: said[i], enumerable: true, configurable: true, writable: true }) }) } }).catch(e => { words = null; throw e })
 
 const wait = ms => new Promise(ok => setTimeout(ok, ms))
 const failed = gone => Object.assign(new Error(gone ? 'The Studio has changed since this page was opened. Reload the page to go on.' : 'This plant did not load. Check the connection and try again.'), { load: true })

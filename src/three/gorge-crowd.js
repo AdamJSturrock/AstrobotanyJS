@@ -115,7 +115,7 @@ export function createCrowd(g, { group, geometryOf, leaves, glassy, tufts, carpe
       eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(look); const old = whole; if (ask(eye)) dirty = mirrorOld = true; if (whole && !old) dirty = mirrorOld = true; if (!dirty && eye.distanceTo(last.eye) < 0.25 && look.dot(last.look) > 0.997 && last.tall === tall && Math.abs(last.budget - budget) < budget * 0.02) return false
       dirty = false; last.eye.copy(eye); last.look.copy(look); last.tall = tall; last.budget = budget; last.fixed = fixed; last.rock = budget < 200000 ? 1 : 0.42; choose(camera, tall); return true
     },
-    touch() { dirty = true }, stats: () => ({ triangles: Math.round(total), scale: +scale.toFixed(2), rock: near.n, river: far?.n ?? 0, cards: parts.reduce((n, p) => n + p.cards.n, 0), things: things.n, tufts: carpets.reduce((n, c) => n + c.n, 0), handfuls: carpets.reduce((n, c) => n + c.far.n, 0), meshes: sets.reduce((n, k) => n + k.levels.reduce((a, l) => a + l.n, 0), 0) }),
+    touch() { dirty = all = true }, stats: () => ({ triangles: Math.round(total), scale: +scale.toFixed(2), rock: near.n, river: far?.n ?? 0, cards: parts.reduce((n, p) => n + p.cards.n, 0), things: things.n, tufts: carpets.reduce((n, c) => n + c.n, 0), handfuls: carpets.reduce((n, c) => n + c.far.n, 0), meshes: sets.reduce((n, k) => n + k.levels.reduce((a, l) => a + l.n, 0), 0) }),
     dispose() { for (const t of held) t.dispose() },
   }
 }

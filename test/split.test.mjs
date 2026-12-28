@@ -37,7 +37,8 @@ test('descriptions come after the first plant, and nothing the page does before 
   for (let s = 1; s <= 60; s++) { like(m => m.resolve({ seed: s }), 'resolve'); like(m => m.speciesOf(m.worldOf(planets[s % planets.length]), s), 'speciesOf'); like(m => m.vary(m.resolve({ family: ids[s * 31 % ids.length], seed: s }), s + 1), 'vary'); like(m => m.resolve({ family: [...whole.REMADE.keys()][s % whole.REMADE.size], seed: s, edition: 2 }), 'second edition') }
   assert.deepEqual([...page.early], [], 'read before it came')
   assert.equal(page.FAMILIES.get(cold).about, ''); await core.growWhenLoaded({ family: cold, seed: 1 }, { detail: 0.05 }); page.tell(core.aboutOf({ family: cold })); assert.equal(page.FAMILIES.get(cold).about, whole.FAMILIES.get(cold).about, 'a plant brings its own')
-  await page.words(); for (const id of ids) assert.equal(page.FAMILIES.get(id).about, whole.FAMILIES.get(id).about, id)
+  const far = ids.find(id => whole.FAMILIES.get(id).was); assert.equal(page.FAMILIES.get(far).echo, ''); await core.growWhenLoaded({ family: far, seed: 1 }, { detail: 0.05 }); page.tell(core.aboutOf({ family: far })); assert.equal(page.FAMILIES.get(far).echo, whole.FAMILIES.get(far).echo, 'and what it answers to')
+  await page.words(); for (const id of ids) for (const k of ['about', 'echo']) assert.equal(page.FAMILIES.get(id)[k], whole.FAMILIES.get(id)[k], `${id} ${k}`)
 })
 test('the kitchen cooks the same dish from its pieces', async () => {
   for (const job of [{ into: 'bloodmango/fruit/7' }, { menu: true }, { order: { form: 'soup', seed: 12, from: ['vegtomato/fruit/4'] } }]) assert.deepEqual(JSON.parse(JSON.stringify(await core.orderWhenLoaded(job))), JSON.parse(JSON.stringify(dishJob(job))))
