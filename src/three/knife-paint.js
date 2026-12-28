@@ -1,7 +1,7 @@
 // What each matter looks like, outside and in. A paint is asked about a point of the loaf before anything bent it, so a cut face always shows
 // what was really there, and it may look past the surface: down a honey cell, through glass to the core. TSL, one material a matter.
 import * as THREE from 'three/webgpu'
-import { abs, color, cos, dot, exp, float, floor, Fn, fract, If, Loop, max, min, mix, mod, normalize, pow, sin, smoothstep, sqrt, step, texture3D, time, vec2, vec3, vec4 } from 'three/tsl'
+import { abs, attribute, color, cos, dot, exp, float, floor, Fn, fract, If, Loop, max, min, mix, mod, normalize, pow, sin, smoothstep, sqrt, step, texture3D, time, vec2, vec3, vec4 } from 'three/tsl'
 
 /** Noise that repeats, baked once: r soft, g soft in three sizes, b distance to the nearest of scattered points, a a random number per cell. */
 let baked = null
@@ -28,6 +28,14 @@ const caves = (p, d, f, wide, reach) => { const o = Fn(() => { const deep = floa
  * e distance to the skin, v the way to the eye in the loaf's own frame, C the matter's five colours.
  */
 export const PAINTS = {
+  /** A real thing: its own colours, light and gloss, point by point, and on the fresh face what its way of answering adds close up (k: `close` in src/knife/foods.js). glass: its clear parts. */
+  real({ p, face, v, n, C, k, glass }) {
+    const ink = attribute('ink', 'vec4'), lit = attribute('glow', 'vec4'), skin = attribute('skin', 'vec4'), base = ink.xyz.mul(ink.xyz).toVar(), cut = face, a = N(p.mul(1.9)), b = N(p.mul(5.3).add(0.4)), K = x => k[x] ?? 0
+    const thread = N(vec3(p.x.mul(0.7), p.y.mul(0.9), p.z.mul(8)).add(a.r.mul(0.25))).g.sub(0.5), pore = ss(0.34, 0.16, N(p.mul(1.35)).b).add(ss(0.4, 0.2, N(p.mul(3.4).add(0.2)).b).mul(0.6)).min(1), r = vec2(p.y.sub(0.5), p.z).length(), line = bell(fract(r.mul(15).add(a.g.mul(2.6))).sub(0.5), 0.07), spark = glint(p, v, 4.6, 0.02)
+    const tone = float(1).add(cut.mul(b.g.sub(0.5).mul(0.55 * K('grain')).add(thread.mul(0.6 * K('fibre'))))).sub(pore.mul(cut).mul(0.42 * K('pores'))).add(line.mul(cut).mul(0.4 * K('rings'))), c = base.mul(tone).mul(1.08), wet = cut.mul(K('wet')), edge = pow(abs(dot(n, v)).clamp(0, 1).oneMinus().max(0.0001), 2)
+    return { color: c, rough: mix(mix(float(0.8), float(0.16), skin.y), float(0.07), wet.mul(0.85)).add(b.g.sub(0.5).mul(0.12)).clamp(0.05, 1), metal: skin.z.mul(0.35), glow: lit.xyz.mul(lit.xyz).mul(lit.w).mul(1.5).add(c.mul(cut.mul(K('glow') + 0.05).add(0.05))).add(C[4].mul(line).mul(cut).mul(0.35 * K('rings'))).add(vec3(1, 0.97, 0.9).mul(spark).mul(cut).mul(1.4 * K('sparkle'))),
+      bump: a.g.mul(0.006).add(cut.mul(b.g.mul(0.012 * K('grain')).add(thread.mul(0.012 * K('fibre'))).sub(pore.mul(0.016 * K('pores'))).add(line.mul(0.005 * K('rings'))))), coat: skin.y.mul(0.5).max(wet), soft: skin.x.mul(1.1), ao: ink.w, sheen: K('sheen') * 0.7, ...(glass ? { alpha: mix(float(0.26), float(0.86), edge).add(lit.w.mul(0.2)).min(0.94) } : {}) }
+  },
   soap({ p, face, v, C }) {
     const w = N(p.mul(vec3(0.16, 0.3, 0.22))).g, w2 = N(p.mul(vec3(0.5, 0.9, 0.7)).add(w)).g, t = p.y.mul(5.6).add(w.sub(0.5).mul(3.4)).add(w2.sub(0.5).mul(0.8)), base = wheel(t, C.slice(0, 4), 0.09).toVar()
     const seam = bell(fract(t).sub(0.5).abs().sub(0.5), 0.05), gold = bell(N(p.mul(vec3(0.22, 0.4, 0.3)).add(3)).r.sub(0.5), 0.012), cut = face.min(1)

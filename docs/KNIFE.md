@@ -4,7 +4,7 @@
 
 One thing on a board, close up, and a slow blade. Draw a finger down and the matter answers: it dents before it gives, curls, snaps, strings, pours, shivers or crumbles. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/cut/).
 
-![Six matters under the knife: soap that curls, honeycomb with strings, glass over a molten core, jelly with creatures in it, kinetic sand, and chocolate over a blue liquid](media/knife.jpg)
+![Six matters under the knife: soap that curls, honeycomb with strings, glass over a molten core, jelly with small fruit hung in it, kinetic sand, and chocolate over a blue liquid](media/knife.jpg)
 
 ```js
 import { createCutting } from 'astrobotanyjs/three/knife'
@@ -17,6 +17,24 @@ c.auto = true       // cuts by itself
 c.on('give', ({ force }) => {})
 ```
 
+## Real things
+
+Anything in [the pantry](https://adamjsturrock.github.io/AstrobotanyJS/pantry/) can lie on the board: its own shape, its own inside, true slices.
+
+![Twelve real things under the knife: caviar, soda, honey, a dumpling, a scoop, sherbet and more, each with its own inside](media/knife-things.jpg)
+
+```js
+import { itemOf } from 'astrobotanyjs'
+await c.set(itemOf('vegtomato/fruit/4'))      // or c.set('taffy'), one of FOODS
+const c2 = createCutting({ matter: item, grow })   // grow(job): one job of src/parts/harvest-call.js, best in a worker
+```
+
+- **Links.** `/cut/?i=family/organ/seed` opens one thing, `?surprise` any thing, `?matter=taffy` a food. The pantry's card has "Cut it slowly", and the page has "Cook with it".
+- **A slice ahead.** `layThing()` in `src/three/knife-thing.js` turns the thing so that the knife crosses its length and cuts the next slice while you are still in this one. If it is late, the edge waits over the skin.
+- **How it answers.** `wayOf(item)` in `src/knife/foods.js`: 21 foods have a way of their own (marshmallow sinks, taffy stretches, caviar pops, sherbet fizzes, a scoop curls, a waffle snaps in two). Everything else answers by what it is and how it feels, in 11 ways: crisp, juicy, stringy, crumbly, molten, waxy, grainy, silky, crystal, husk, leaf.
+- **A way** is a line of data: `answer`, `ends`, `breaks` (into how many pieces a slice goes when it lands), `close` (what the fresh face shows near by), `crumbs`, `strings`, `flow` and `sound`.
+- **Weight.** A quick hand is heavier: it dents less, sinks harder, throws more crumbs and is louder. `blade.quick` is how quick.
+
 ## How it works
 
 - **The cut is true.** `bodyOf({ shape, long, high, deep })` in `src/knife/body.js` is a loaf whose section is one closed line. `slab(x0, x1)` is the exact solid between two places and `shards(x0, x1, n, rng)` is that slab in pieces. Two slabs always add up to the whole.
@@ -27,7 +45,7 @@ c.on('give', ({ force }) => {})
 
 ## Matters
 
-`MATTERS` in `src/knife/matters.js` holds thirty. The page opens with six; `?all` shows the rest, which are still being worked on.
+`MATTERS` in `src/knife/matters.js` holds thirty that are made up whole, body and all. The page opens with six; `?all` shows the rest, which are still being worked on.
 
 | | |
 | --- | --- |
@@ -35,8 +53,8 @@ c.on('give', ({ force }) => {})
 | `ends` | What a free slice does: `fall`, `roll`, `shatter`, `crumble`, `flop`, `drift`, `close` |
 | `crumbs`, `strings`, `flow` | What comes off, what holds on, what runs out |
 
-`matterOf({ texture, inside, kind, id })` picks the matter of any thing by rule: its texture words first, then what lives inside it, then its kind. `matterFor(item)` gives a whole matter in a pantry item's own name and colours, ready for `createCutting({ matter })`; the page does the same with `?item=vegtomato/fruit/4`.
+`matterOf({ texture, inside, kind, id })` picks the matter of any thing by rule: its texture words first, then what lives inside it, then its kind. For a real thing use `matterFor(item)`, which is `thingFor(item)`: its way of answering, in its own colours and name.
 
 ## On a phone
 
-`few: true` makes lighter meshes. The page lowers its own resolution when frames are late. `?webgl` draws with WebGL2, `?bloom=0` leaves the glow out.
+One finger is the knife. Where the phone allows it, a small tap in the hand says when the skin gives, when a layer goes and when the edge is through. The page holds fifty frames a second with the [governor](GAMES.md): pixels go first, then every other shadow, then the glow. `?stats` writes the numbers along the foot, `?step=1..5` keeps one step. `few: true` makes lighter meshes, `?webgl` draws with WebGL2, `?bloom=0` leaves the glow out.
