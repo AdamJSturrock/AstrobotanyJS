@@ -63,3 +63,8 @@ test('createLOD: a card level fades in as the mesh hands over, and nothing chang
     l.setAge(0.5); assert.equal(from(0.05), only(n - 1), 'a growing plant stays a mesh'); l.setAge(1); assert.equal(from(0.05), only(n))
   }
 })
+
+test('impostor: whatever its edges, a card is cut to the plant and never a solid square', { skip }, async () => {
+  const three = await import('three/webgpu'), { impostorMaterial } = await import('../src/three/impostor.js'), t = new three.DataTexture(new Uint8Array(4), 1, 1)
+  for (const edges of ['dither', 'blend', 'cut']) { const m = impostorMaterial({ edges, views: 5, tile: 64, size: 320, textures: [t, t, t], centre: [0, 1, 0], r: 1, h: 1, height: 2, deep: 1, soft: 0, pearl: 0, beat: 1, phase: 0, blend: 3, depth: true, plant: { genome: { genes: {} } } }); assert.ok(m.maskNode, `${edges}: nothing cuts it out`) }
+})
