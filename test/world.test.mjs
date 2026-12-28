@@ -191,3 +191,8 @@ test('water lies level up to its banks: no lake breaks off or plunges beside dry
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Z = z + dz, h = p.height(X, Z), v = p.water(X, Z); if (h > w) continue; if (v === null) off++; else if (Math.abs(v - w) > 0.6) plunge++ } } } }
   assert.ok(looked > 300, `${looked} places on lakes`); assert.ok(plunge + off < looked * 0.02, `${plunge} plunges and ${off} breaks at ${looked} places`)
 })
+
+test('a seed keeps its world: people have sent links to these arrivals', () => {
+  const known = {"8":[-244.2,-48.6,4.42,"arch"],"15":[87.9,181.1,4.81,"arch"],"16":[-200.5,-79.5,2.46,"columns"],"22":[42.5,28.8,2.46,"ring"]}
+  for (const s in known) { const p = createWorldPlan({ seed: +s }), [x, z, yaw, mark] = known[s]; assert.ok(Math.hypot(p.spawn.x - x, p.spawn.z - z) < 0.2 && Math.abs(p.spawn.yaw - yaw) < 0.02, `world ${s} now begins at ${p.spawn.x.toFixed(1)}, ${p.spawn.z.toFixed(1)}`); assert.equal(p.landmarks.find(m => m.first)?.kind ?? null, mark) }
+})

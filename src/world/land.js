@@ -136,6 +136,8 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
     }
   }
   // Water a little way into its banks, so its surface meets the ground instead of stopping short of it.
+  // Where to arrive and what to see there is chosen by an older, rougher map of the water, which let the sea lie under all dry land: another map would choose other places, and a seed must keep its world.
+  const charted = level.slice(); if (sea) for (let k = 0; k < M; k++) if (wet[k] !== 2 && !(charted[k] > 0)) charted[k] = 0
   for (let n = 0; n < 2; n++) { const old = level.slice(); for (let k = N; k < M - N; k++) if (Number.isNaN(old[k])) { let s = 0, c = 0; for (const d of [1, -1, N, -N]) if (!Number.isNaN(old[k + d]) && old[k + d] < H[k] - 0.05) { s += old[k + d]; c++ } if (c) level[k] = s / c } }
   // The sea comes last and only to low ground: a lake up in the hills runs out under its own banks, and does not fall to the sea's level one step from its shore.
   if (sea) for (let k = 0; k < M; k++) if (wet[k] !== 2 && !(level[k] > 0) && (H[k] < 3 || level[k] <= 0)) level[k] = 0
@@ -170,6 +172,7 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
   }
   /** The liquid's surface there, or null where none reaches. */
   const water_ = (x, z) => levelIn(level, x, z)
+  const charted_ = (x, z) => levelIn(sea ? charted : level, x, z)
   /** The height water stands at, or would under the ground: null far from any. */
   const under = (x, z) => levelIn(table, x, z)
   function levelIn(level, x, z) {
@@ -178,5 +181,5 @@ export function makeLand({ seed, climate, size, cell, gravity = 1 }) {
     for (const [q, w] of [[k, (1 - f) * (1 - g)], [k + 1, f * (1 - g)], [k + N, (1 - f) * g], [k + N + 1, f * g]]) if (!Number.isNaN(level[q])) { s += level[q] * (w + 1e-6); c += w + 1e-6 }
     return c ? s / c : null
   }
-  return { raw, height, water: water_, under, inside, grid, along, slopes, idx, at, H, before, level, wet, flow, shore, trail, rocky, N, cell, half, size, sea, sky, rivers, lakes, falls, giants, pits, seed: S }
+  return { raw, height, water: water_, under, charted: charted_, inside, grid, along, slopes, idx, at, H, before, level, wet, flow, shore, trail, rocky, N, cell, half, size, sea, sky, rivers, lakes, falls, giants, pits, seed: S }
 }

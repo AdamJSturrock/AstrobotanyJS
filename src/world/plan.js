@@ -36,7 +36,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
   const temperature = (x, z) => w.planet.temperature - 0.035 * w.planet.gravity ** 0.5 * height(x, z) * 3 + 2 * noise2(x / 200, z / 200, S + 81)
 
   // ---------------------------------------------------------------- where to stand, and what to see
-  const wetAt = (x, z) => { const l = land.water(x, z); return l !== null && l > height(x, z) + 0.02 }
+  const wetAt = (x, z) => { const l = land.charted(x, z); return l !== null && l > height(x, z) + 0.02 }
   const marks = [], islands = []
   const open = (x, z) => land.inside(x, z) && !wetAt(x, z) && slope(x, z) < 0.35
   const look = { green: climate.lush * 0.9, snow: climate.snow, crack: climate.glowing * 0.8 }
@@ -56,7 +56,7 @@ export function createWorldPlan({ seed = 1, planet, size = 1024, detail = 1, var
         for (const s of SIDE) {
           const dx = Math.cos(b + s), dz = Math.sin(b + s); let top = -1, seen = 0
           for (const q of REACH) {
-            const X = x + dx * q, Z = z + dz * q, l = land.water(X, Z), g = height(X, Z), h = Math.max(g, l ?? -1e9), e = (h - eye) / q, W = l !== null && l > g + 0.02; if (q <= 24) wall = Math.max(wall, e)
+            const X = x + dx * q, Z = z + dz * q, l = land.charted(X, Z), g = height(X, Z), h = Math.max(g, l ?? -1e9), e = (h - eye) / q, W = l !== null && l > g + 0.02; if (q <= 24) wall = Math.max(wall, e)
             if (q <= 11) { if (W) wet++; else floor++ } else if (q <= 160 && e >= top - 0.015) { seen++; if (W) lead++ }
             if (e > top) { if (q > 60 && e > top + 0.02) folds++; top = e; if (s === 0) { up = e; far = q } }
           }
