@@ -12,8 +12,8 @@ import { createAffliction, networkOf, susceptible } from '../src/afflict/index.j
 import { STATES, tears } from '../tools/tears.mjs'
 
 /** The first editions at seed 7, detail 0.2, as they were before this file (main at 0f821029), printed on Node 22: other versions round a sine now and then. */
-const WAS = { fleeceboll: 'c2179c217651', cherrybush: '800ff34d07db', jewelrind: '45b466993e15', glimmercane: 'd9e315f4903b', runnerberry: '379247020ff4', rufflehead: '7655b9c7430f', tuberlode: 'a42876bc689d', bulbdrift: '34ee6c1f80e1', vaultpad: '78b82d6ef233', bmsargassum: 'da35991ee64f', bmironjaw: 'c52d763064c0', bmscaletree: '91d9da5183af' }
-const IDS = 'fleeceboll cherrybush jewelrind glimmercane runnerberry rufflehead tuberlode bulbdrift vaultpad bmsargassum bmironjaw bmscaletree'.split(' ')
+const WAS = { fleeceboll: 'c2179c217651', cherrybush: '800ff34d07db', jewelrind: '45b466993e15', glimmercane: 'd9e315f4903b', runnerberry: '379247020ff4', rufflehead: '7655b9c7430f', tuberlode: 'a42876bc689d', bulbdrift: '34ee6c1f80e1', vaultpad: '78b82d6ef233', bmsargassum: 'da35991ee64f', bmironjaw: 'c52d763064c0', bmscaletree: '91d9da5183af', shellfan: 'c71304a2e6fd', teadaisy: '958ead62dc00', arilwood: 'ae95c4593aad', lanternreed: '49c83cd9176b', columnbloom: '38358ac6e95c', inkpalm: '873ddc1e3067', caudextree: 'eac2d35dc923', wooltuft: '95416b7bc96d', waxbloom: '0991d785a7d8', sunwheel: 'c3bfa8133b8a', runnerweed: '1dc901a2942f', lilytower: '500b3b19b194' }
+const IDS = 'fleeceboll cherrybush jewelrind glimmercane runnerberry rufflehead tuberlode bulbdrift vaultpad bmsargassum bmironjaw bmscaletree shellfan teadaisy arilwood lanternreed columnbloom inkpalm caudextree wooltuft waxbloom sunwheel runnerweed lilytower'.split(' ')
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 /** The furthest any corner moves between two looks while a seed becomes the plant, as a share of its size then. */
 function jump(family, seed0) {

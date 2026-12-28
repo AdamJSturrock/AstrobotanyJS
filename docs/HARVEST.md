@@ -3,24 +3,24 @@
 [Back to the README](../README.md)
 
 Made by `node tools/harvest.mjs` from src/parts/harvest-table.js: do not edit by hand. 1157 families, and the larder's 24 fruit and 16 vegetables besides.
-A plant that was drawn again is listed as it grows now; its first edition bears what it always did. Everybody has a way to make more of itself; not everybody has a fruit. 552 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
+A plant that was drawn again is listed as it grows now; its first edition bears what it always did. Everybody has a way to make more of itself; not everybody has a fruit. 559 families bear none and carry spores, eggs, polyps, cuttings or crystals instead.
 
 | Class | Families |
 |---|---|
-| pod | 213 |
-| spores | 193 |
-| fruit | 159 |
-| crystals | 145 |
-| eggs | 122 |
+| pod | 209 |
+| spores | 197 |
+| fruit | 157 |
+| crystals | 146 |
+| eggs | 123 |
 | cone | 63 |
 | vegetable | 60 |
-| polyps | 56 |
-| seed head | 52 |
+| polyps | 57 |
+| seed head | 51 |
 | cuttings | 36 |
 | nut | 32 |
 | grain | 26 |
 
-Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outside 43.
+Seeds inside: not a seed plant 559, many 228, few 165, one 86, seedless 78, outside 41.
 99 families show their fruit on the plant by default: that very fruit is measured, picked and cut. The others show theirs with `bearing`.
 
 ## To look at again
@@ -183,7 +183,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | bottlewood | baobabs and bottle trees | Fruit (pearpod) | drupe | one | half | tag baobabs-bottle-trees |
 | helixwood | nothing on Earth; strangler vines at most | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | wyrmroot | nothing: colossal roots with no tree | Egg (eggs) | embryo |  | half | tag organs-flesh |
-| inkpalm | by-the-wind sailors and Portuguese men-of-war | Fruit (drupe) | drupe | one | half | tag fan-palms |
+| inkpalm | a hand of cards, dealt by the wind | Float (float) | embryo |  | half | hand |
 | paddlefire | nothing: a hull with no ends | Spark (spark) | core |  | half | hand |
 | stiltcrown | screw pines and mangroves | Pod (horn) | embryo | few | half | tag mangroves |
 | conebloom | magnolias and elephant apples | Cone (cone) | scales | many | half | hand |
@@ -275,7 +275,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | rimewood | hoarfrost trees and rime-encrusted pines | Cone (cone) | scales | many | half | tag pines-spruces-firs |
 | oneleaf | elephant ears and giant rhubarb | Berry (berry) | roe | many | across | tag broadleaf-foliage-bushes |
 | floatstrut | nothing: a skeleton held aloft purely by tension | Crystal (crystal) | geode |  | half | tag polyhedra-solids |
-| arilwood | Hilbert’s curve, which visits every place once | Berry (berry) | drupe | one | half | tag yews-junipers |
+| arilwood | nothing: a ball of string with a secret | Berry (berry) | drupe | one | half | tag yews-junipers |
 | splitvine | Monstera and split-leaf Swiss-cheese climbers | Cob (cob) | cob | many | across | tag fenestrated-climbers |
 | fruitavocado | avocado | Fruit (drupe) | drupe | one | half | hand, on the plant |
 | fruitpeach | peach, plum and apricot | Fruit (drupe) | drupe | one | half | hand, on the plant |
@@ -376,7 +376,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | vegcassava | cassava | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
 | vegaubergine | aubergine | Vegetable (squash) | locules | many | across | hand, on the plant |
 | briarrose | nothing: thorns that never touch | Pod (lamp) | lantern | few | half | hand |
-| waxbloom | nothing: warm wax that is alive | Seed pod (capsule) | comb | few | across | tag camellias-gardenias |
+| waxbloom | a stone in a pond, that very moment | Cutting (bud) | core |  | half | hand |
 | jewelrind | a full house, from the stage | Hip (hip) | roe | many | across | hand |
 | glimmercane | the northern lights | Spark (spark) | storm |  | half | hand |
 | cherrybush | nothing: a vessel that swallowed a necklace | Fruit (drupe) | drupe | one | half | hand, on the plant |
@@ -410,7 +410,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | pipereed | horsetails and bamboo | Spore case (spores) | scales |  | half | tag horsetails |
 | coilfern | the spring out of a clock | Spore case (spores) | roe |  | across | hand |
 | cushionmoss | mosses, liverworts and lichens | Spore case (spores) | gleba |  | half | tag cushion-carpet-mosses |
-| lanternreed | fish bladders, hung to dry | Pod (lamp) | lantern | few | half | hand |
+| lanternreed | soap bubbles on a hair | Pod (lamp) | lantern | few | half | hand |
 | silkpoppy | poppies and columbines | Seed pod (capsule) | chambers | many | across | tag poppies |
 | fractalhead | romanesco and cauliflower | Head (cabbage) | labyrinth | none: it splits underground | across | tag brassicas-heads |
 | cranebill | cranesbills and storksbills | Seed pod (capsule) | chambers | many | across | tag poppies |
@@ -437,9 +437,9 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | opalfern | precious opal, and the crooks of ferns | Spore case (spores) | gleba |  | half | tag woodland-ferns |
 | ironfern | ostrich ferns and wrought-iron scrolls | Spore case (spores) | gleba |  | half | tag woodland-ferns |
 | starburst | ornamental alliums and exploding fireworks | Seed head (head) | rays | outside | half | tag pompoms |
-| sunwheel | giant sunflowers and heliotropes | Seed pod (capsule) | comb | few | across | tag rainforest-emergents |
+| sunwheel | the edge of the sun, in an eclipse | Spark (spark) | core |  | half | hand |
 | mosscarpet | cushion mosses and stonecrop mats | Spore case (spores) | gleba |  | half | hand |
-| runnerweed | strawberry runners and spider plants | Berry (berry) | rays | outside | half | tag strawberries |
+| runnerweed | a delta, from a great height | Float (float) | world |  | half | hand |
 | leafhand | cradles | Pod (lamp) | world | few | half | hand |
 | vegpotato | potato | Vegetable (tuber) | rings | none: it splits underground | across | hand, on the plant |
 | vegcarrot | carrot | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
@@ -466,7 +466,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | rufflehead | a long thought in a small room | Spore case (spores) | labyrinth |  | across | hand |
 | spearplume | nothing: a wound that grew hair | Cutting (bud) | helix |  | half | hand |
 | emberpod | a coal in a wet glove | Pod (pod) | core | few | half | hand, on the plant |
-| teadaisy | daisy chains, taken at their word | Seed head (head) | rays | outside | half | tag chamomile-tea-herbs |
+| teadaisy | a crowd that joined hands | Polyp (polyp) | arms |  | half | hand |
 | fleeceboll | dough that found the lid | Spore case (spores) | gyroid |  | across | hand |
 | sweetcane | candle wax and boiled sugar | Float (float) | embryo |  | half | hand |
 | ribbonsteppe | helical prairie grass | Grain (grain) | grains | one | half | tag meadow-grasses |
@@ -537,7 +537,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | jellybell | fuchsias, medusa bells and hanging lanterns | Seed pod (capsule) | chambers | many | across | tag bell-flowers |
 | eyebloom | peacock ocelli and watching blossoms | Pod (pod) | peas | few | half | tag flowering-trees |
 | orchidmask | luna moths and spurred orchids | Seed pod (capsule) | gleba | few | half | tag orchids |
-| lilytower | giant Himalayan lilies and pagoda spires | Seed pod (capsule) | chambers | many | across | tag rainforest-emergents |
+| lilytower | nothing: a stair that breathes | Spore case (spores) | gills |  | half | hand |
 | veilpoppy | washing on a line in another gravity | Float (float) | lantern |  | half | hand |
 | fringebloom | fringed pinks and sea anemones in air | Seed pod (capsule) | roe | many | across | tag snap-traps |
 | cupcluster | hydrangeas and nectar chalices | Berry (berry) | roe | many | across | tag flowering-shrubs |
@@ -545,7 +545,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | anemoneflower | windflowers and sea anemones | Seed head (head) | rays | outside | half | tag pompoms |
 | vegartichoke | artichoke | Vegetable (cabbage) | layers | none: it splits underground | half | hand, on the plant |
 | velvetface | foam, and the packing of oranges | Seed pod (capsule) | comb | few | across | tag violets-pansies |
-| columnbloom | bone, under a glass | Seed pod (capsule) | chambers | many | across | tag hibiscus-mallows |
+| columnbloom | bone, from the inside | Egg (eggs) | heart |  | half | hand |
 | knuckleflame | fire, if it could be touched | Spark (spark) | core |  | half | hand |
 | chordbloom | the figure Venus draws round the Earth in eight years | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
 | octaveharp | nothing on Earth (overtone harp plant) | Seed pod (capsule) | helix | few | half | tag spirals-grids-tessellations |
@@ -668,7 +668,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | nightbloom | desert roses and queen-of-the-night | Fruit (dragon) | galaxy | few | half | tag night-climbing-cacti |
 | vegchilli | chilli | Vegetable (horn) | locules | many | across | hand, on the plant |
 | padcactus | Descartes’ kissing circles | Fruit (dragon) | galaxy | few | half | hand, on the plant |
-| caudextree | balloons at their moorings | Cutting (bud) | layers |  | half | tag jade-caudex-succulents |
+| caudextree | nothing: rain, kept by someone who worries | Float (float) | arms |  | half | hand |
 | crystalturf | diamond, atom by atom | Crystal (crystal) | geode |  | half | hand |
 | herbrosemary | rosemary and thyme | Seed head (head) | chambers | many | across | hand |
 | cycadcrown | cycad and sago palm | Cone (cone) | scales | many | half | hand |
@@ -835,7 +835,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | spawnwillow | weeping willows draped in frogspawn | Seed pod (capsule) | chambers | many | across | tag willows-weepers |
 | crownlotus | sacred lotuses and stained-glass chalices | Seed head (head) | chambers | many | across | tag water-lilies-lotuses |
 | vegginger | ginger | Vegetable (root) | rings | none: it splits underground | across | hand, on the plant |
-| wooltuft | balls of wool, and stockings | Seed head (head) | rays | outside | half | tag cotton-grasses |
+| wooltuft | combs, never cleaned | Seed head (head) | rays | outside | half | tag cotton-grasses |
 | veilfern | filmy waterfall ferns and twining climbing ferns | Spore case (spores) | gills |  | half | tag filmy-climbing-ferns |
 | forkwhisk | whisk ferns, adder-tongues and moonworts | Spore case (spores) | gleba |  | half | tag whisk-adders-tongue-ferns |
 | starpeat | sphagnum and peat bog mosses | Spore case (spores) | gills |  | half | tag peat-sphagnum-mosses |
@@ -959,7 +959,7 @@ Seeds inside: not a seed plant 552, many 230, few 167, one 87, seedless 78, outs
 | ringfairy | fairy ring mushrooms | Spore case (spores) | gills |  | half | tag gilled-mushrooms |
 | petalfungus | cauliflower fungus and rosette polypores | Head (cabbage) | labyrinth | none: it splits underground | across | tag brassicas-heads |
 | pathmold | plasmodial slime moulds | Spore case (spores) | gyroid |  | across | tag slime-moulds |
-| shellfan | oyster mushrooms | Spore case (spores) | gills |  | half | tag oyster-mushrooms |
+| shellfan | surf, stopped by a noise | Spore case (spores) | roe |  | across | hand |
 | rindveil | crust fungi and parchment fungi | Spore case (spores) | geode |  | half | tag crust-fungi |
 | sporeshot | a bagpipe holding its breath | Spore case (spores) | roe |  | across | hand |
 | gallstar | cedar-apple rust and corn smut | Spore case (spores) | core |  | half | tag rusts-smuts |

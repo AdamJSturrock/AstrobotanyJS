@@ -60,7 +60,8 @@ const BY_ID = new Map([...parse(OWN, true), ...parse(HAND, false)])
 const AGAIN = `
 plumepalm polyp/arms | paddlefire spark/core | fanwood eggs/maw | wheelwood bud/helix | crystalturf crystal/geode | coilfern spores/roe | bladefan lamp/lantern | glassgrass crystal/storm | sporeglobe spores/gleba | starbloom spark/core | veilpoppy float/lantern | spiralrose bud/roll | leafhand lamp/world | skyvine float/embryo | beetleleaf capsule/lantern
 trumpetcrown bud/nested | briarrose lamp/lantern | greaseleaf spores/gyroid | scalecrown bud/scales | knuckleflame spark/core | sporeshot spores/roe | sweetcane float/embryo | spearplume bud/helix | spongecactus bud/gyroid | bmcupfungus eggs/embryo | bmdillumbel spores/arms | bmsporemint spores/labyrinth | bmcapmoss spores/core | bmharpoonsnare eggs/roe
-fleeceboll spores/gyroid | jewelrind hip/roe | glimmercane spark/storm | rufflehead spores/labyrinth | tuberlode bud/nested | bulbdrift float/embryo | vaultpad float/world | bmsargassum crystal/arms | bmironjaw crystal/core | bmscaletree bud/layers`
+fleeceboll spores/gyroid | jewelrind hip/roe | glimmercane spark/storm | rufflehead spores/labyrinth | tuberlode bud/nested | bulbdrift float/embryo | vaultpad float/world | bmsargassum crystal/arms | bmironjaw crystal/core | bmscaletree bud/layers
+shellfan spores/roe | teadaisy polyp/arms | columnbloom eggs/heart | inkpalm float/embryo | caudextree float/arms | waxbloom bud/core | sunwheel spark/core | runnerweed float/world | lilytower spores/gills`
 const NOW = new Map(parse(AGAIN, false))
 
 // How many seeds an inside holds: one stone, a few, many, or on the skin. Fruit not named here have a few round the core.
