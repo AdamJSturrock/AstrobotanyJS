@@ -928,6 +928,11 @@ export const FAMILY_TAGS = {
   dmmeadow: ['daisies', 'turf-lawns', 'polyhedra-solids'],
   dmcross: ['prickly-pears', 'polyhedra-solids'],
   dmwillow: ['willows-weepers', 'polyhedra-solids'],
+  // shadows from 8 to 32 dimensions (src/families/fold.js)
+  forose: ['daisies', 'polyhedra-solids'],
+  folantern: ['lantern-pod-flowers', 'polyhedra-solids'],
+  fofan: ['sea-fans-whips', 'polyhedra-solids'],
+  fomandala: ['cushion-scrub', 'spirals-grids-tessellations'],
 }
 
 /** Families whose tags live strictly in the alien-only groups, with no Earth botanical cousin. */

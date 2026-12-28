@@ -74,6 +74,10 @@ Some shapes are adapted from ProcThreeTree (MIT). No world grows them by itself 
 
 Each of the 37 kinds grows in seven or eight habits: one great blade, a fan, a ball, a curtain, a wreck. `form` picks one: `grow({ family: 'swordspar', form: 'ball' })`. The seed also draws the crystal, from clear to smoky, metal or opal, and the rock it stands on.
 
+<p align="center"><img src="media/gems.jpg" alt="Six stones close by: smoky quartz on lava rock, a geode, a silver spiral, blue blades, bismuth stairs and layered pillars"></p>
+
+You can see into the crystals: veils, needles, bubbles and younger crystals inside, with the light bent at every facet. `createPlant(genome, { features: { gems: false } })` gives the plain look. Details: [Surfaces](SURFACES.md).
+
 ## Magic plants
 
 <p align="center"><img src="media/magic.jpg" alt="Magic plants: a tree with a doorway to another world, a book tree, a potion vine, a staircase vine and more"></p>
@@ -195,6 +199,10 @@ One number makes a planet you can walk: its star, sky, rivers, stone arches, wea
 <p align="center"><img src="media/dimensions.jpg" alt="28 plants born with four, five, six or eight dimensions"></p>
 
 Turn any plant through a direction you cannot point in, or see only the slice of it that lies in our space. 28 families are born that way. [Try it](https://adamjsturrock.github.io/AstrobotanyJS/dimensions/). Details: [Dimensions](DIMENSIONS.md).
+
+<p align="center"><img src="media/fold.jpg" alt="Mirror roses, coral fans and root mandalas, four seeds of each, grown on shadows of 8 to 32 dimensions"></p>
+
+Four more kinds grow on the shadow of a body in 8 to 32 dimensions: one point, mirrored again and again. Every seed folds a body of its own, so no two share an outline. `foldShape({ seed, dims })` gives the bare shape as plain data. Look for Mirror roses and their kin in the [Studio](https://adamjsturrock.github.io/AstrobotanyJS/#family=forose&seed=3).
 
 ## Holograms
 
