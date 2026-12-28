@@ -21,7 +21,7 @@ export const ANSWERS = {
   glassshingle: a('Glass tips over glass, and every edge catches the light.', { path: 'cracks', sink: 0.024, rim: 0.55, wall: 1.2, edge: 0.6, plate: 0.075, tone: 1, glow: 0.35, light: 'gem', fade: 2.2, spark: 1, run: 3, crumble: 0.6, firm: false, voice: 'chime' }),
   // Crusts: plates that crack and tip.
   glowclay: a('The baked crust cracks into plates that tip, and the heat looks out between them.', { path: 'cracks', sink: 0.042, rim: 0.3, wall: 4, edge: 0.6, plate: 0.105, tone: 0.8, glow: 1.1, light: 'lava', fade: 10, run: 0.5, crumble: 0.7, voice: 'crack' }),
-  saltpolygon: a('Thin salt snaps underfoot, and brine stains the break.', { path: 'cracks', sink: 0.026, rim: 0.4, wall: 4, edge: 0.6, plate: 0.075, tone: 0.8, bare: 0.4, under: 'pig', wet: 0.5, crumble: 0.8, firm: true, voice: 'crack' }),
+  saltpolygon: a('Thin salt snaps underfoot, and brine stains the break.', { path: 'cracks', sink: 0.026, rim: 0.4, wall: 4, edge: 0.6, plate: 0.1, tone: 0.8, bare: 0.4, under: 'pig', wet: 0.5, crumble: 0.8, firm: true, voice: 'crack' }),
   saltpan: a('Curled plates of salt give way and stand on edge, brine shining under them.', { path: 'cracks', sink: 0.04, rim: 0.4, wall: 4, edge: 0.5, plate: 0.13, tone: 0.8, bare: 0.3, under: 'pig', wet: 0.5, crumble: 0.7, firm: true, voice: 'crack' }),
   combcrust: a('The wax skin breaks cell by cell, and lets out what light was in it.', { path: 'cracks', sink: 0.042, rim: 0.2, wall: 4, edge: 0.4, plate: 0.055, tone: 0.6, glow: 0.85, light: 'glow', fade: 6, crumble: 0.6, voice: 'crack' }),
   // Cold.
@@ -48,9 +48,9 @@ export const ANSWERS = {
   // Hard: nothing sinks. Damp soles, dust, and a sound.
   crystalscree: a('It does not give. It chimes, and sparks run through the cracks.', { path: 'cracks', tone: 1.1, heal: 5, glow: 1.3, light: 'gem', fade: 2.6, run: 2.6, spark: 1.2, crumble: 0.35, voice: 'chime' }),
   obsidian: a('Black glass rings under you, and light flickers in its breaks.', { path: 'cracks', tone: 1.5, heal: 7, wet: 0.2, glow: 0.8, light: 'lava', fade: 1.8, run: 3.4, spark: 0.9, voice: 'chime' }),
-  agatefloor: a('Polished stone keeps only the damp of your soles, and hums along its rings.', { path: 'rings', tone: 0.7, heal: 9, wet: 0.7, glow: 0.55, light: 'pig2', fade: 2.4, run: 1.8, voice: 'chime' }),
-  rimpools: a('Warm water jumps from your foot and dries on the stone.', { path: 'rings', tone: 0.62, heal: 11, wet: 1, glow: 0.25, light: 'glow2', fade: 2, run: 1, crumble: 0.3, voice: 'splash' }),
-  basalttiles: a('Rock. It keeps the wet of your soles for a moment, and nothing else.', { path: 'cracks', tone: 0.5, heal: 8, wet: 0.7, crumble: 0.12, voice: 'stone' }),
+  agatefloor: a('Polished stone keeps only the damp of your soles, and hums along its rings.', { path: 'rings', tone: 0.48, heal: 9, wet: 0.7, glow: 0.55, light: 'pig2', fade: 2.4, run: 1.8, voice: 'chime' }),
+  rimpools: a('Warm water jumps from your foot and dries on the stone.', { path: 'rings', tone: 0.62, heal: 11, wet: 1, glow: 0.25, light: 'glow2', fade: 2, run: 1, crumble: 0.3, firm: true, voice: 'splash' }),
+  basalttiles: a('Rock. It keeps the wet of your soles for a moment, and nothing else.', { path: 'cracks', tone: 0.42, heal: 8, wet: 0.7, crumble: 0.12, voice: 'stone' }),
   lichenpave: a('Rock takes nothing. The lichen bruises pale where you trod.', { tone: 1.15, heal: 60, bare: 0.4, under: 'leafPale', crumble: 0.2, voice: 'stone' }),
 }
 /** The answer for a kind of ground, or your own numbers over it: answerOf('goo', { heal: 9 }). A kind nobody has described takes a shallow plain print. */

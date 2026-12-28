@@ -24,20 +24,21 @@ function send(renderer, t, rects) {
  * Give it to groundMaterial(set, { press }).
  */
 export function createPress(options = {}) {
-  const field = createPressField(options), { size, res } = field, map = plainTexture(field.map, res, THREE.RGBAFormat, THREE.HalfFloatType, THREE.LinearFilter), far = plainTexture(field.trace, 512, THREE.RGFormat, THREE.UnsignedByteType, THREE.LinearFilter), bits = Array.from({ length: field.near.length / 4 }, () => new THREE.Vector4()), near = uniformArray(bits, 'uvec4')
-  const centre = uniform(new THREE.Vector2(field.x, field.z)), reach = uniform(new THREE.Vector2(field.deep, field.tall)), time = uniform(0), echoes = uniformArray(Array.from({ length: ECHOES }, () => new THREE.Vector4(0, 0, NEVER, 0)), 'vec4'), latest = uniform(NEVER), heard = []; let next = 0, whole = true, sent = 0, frames = 0
+  const field = createPressField(options), { size, res } = field, map = plainTexture(field.map, res, THREE.RGBAFormat, THREE.HalfFloatType, THREE.LinearFilter), far = plainTexture(field.trace, 512, THREE.RGFormat, THREE.UnsignedByteType, THREE.LinearFilter)
+  // A card allows twelve lists of numbers for one material, and the ground has many: so the last marks and the bits that say where anything is pressed share one, 16 bits to a number.
+  const centre = uniform(new THREE.Vector2(field.x, field.z)), reach = uniform(new THREE.Vector2(field.deep, field.tall)), time = uniform(0), book = Array.from({ length: ECHOES + field.near.length / 2 }, (_, i) => new THREE.Vector4(0, 0, i < ECHOES ? NEVER : 0, 0)), echoes = book.slice(0, ECHOES), table = uniformArray(book, 'vec4'), latest = uniform(NEVER), heard = []; let next = 0, whole = true, sent = 0, frames = 0
   const press = {
-    field, map, far, near, centre, size, res, wide: field.wide, cell: field.cell, reach, time, echoes, latest,
-    stamp(mark) { const r = field.stamp(mark); if (!r) return null; if (r.answer.run) { echoes.array[next].set(r.x, r.z, field.time, Math.min(1, (mark.pressure ?? 1) * (mark.echo ?? 1))); latest.value = field.time; next = (next + 1) % ECHOES } for (const f of heard) f(r, mark); return r },
+    field, map, far, table, centre, size, res, wide: field.wide, cell: field.cell, reach, time, latest,
+    stamp(mark) { const r = field.stamp(mark); if (!r) return null; if (r.answer.run) { echoes[next].set(r.x, r.z, field.time, Math.min(1, (mark.pressure ?? 1) * (mark.echo ?? 1))); latest.value = field.time; next = (next + 1) % ECHOES } for (const f of heard) f(r, mark); return r },
     step(dt) { const n = field.step(dt); time.value = field.time; return n },
     move(x, z) { const moved = field.move(x, z); if (moved) centre.value.set(field.x, field.z); return moved },
     at: field.at, on(f) { heard.push(f); return press },
     /** Sends what changed. -> bytes sent. */
     update(renderer) {
-      const a = [], b = [], c = field.take((...r) => a.push(r), (...r) => b.push(r)); reach.value.set(field.deep, field.tall); sent = 0; frames++; if (c) { for (let i = 0; i < bits.length; i++) bits[i].set(field.near[i * 4], field.near[i * 4 + 1], field.near[i * 4 + 2], field.near[i * 4 + 3]); sent += field.near.byteLength }
+      const a = [], b = [], c = field.take((...r) => a.push(r), (...r) => b.push(r)); reach.value.set(field.deep, field.tall); sent = 0; frames++; if (c) { for (let i = 0; i < field.near.length; i += 2) { const a = field.near[i], b = field.near[i + 1]; book[ECHOES + i / 2].set(a & 65535, a >>> 16, b & 65535, b >>> 16) } sent += field.near.byteLength }
       for (const [t, rects, bytes] of [[map, a, 8], [far, b, 2]]) if (rects.length) { if (!whole && send(renderer, t, rects)) for (const r of rects) sent += r[2] * r[3] * bytes; else { t.needsUpdate = true; sent += t.image.data.byteLength } } whole = !renderer?.backend?.has?.(map); return sent
     },
-    clear() { field.clear(); for (const e of echoes.array) e.z = NEVER; latest.value = NEVER },
+    clear() { field.clear(); for (const e of echoes) e.z = NEVER; latest.value = NEVER },
     /** Bytes in memory and on the card. */ get bytes() { return field.bytes + field.map.byteLength + field.trace.byteLength + field.near.byteLength }, get sent() { return sent }, get frames() { return frames },
     stats: field.stats, dispose() { map.dispose(); far.dispose(); field.dispose(); heard.length = 0 },
   }
@@ -48,10 +49,11 @@ export function createPress(options = {}) {
 let lines = null
 const threadTexture = () => { if (lines) return lines; const { n, data } = threadNoise(); lines = new THREE.DataTexture(data, n, n); lines.wrapS = lines.wrapT = THREE.RepeatWrapping; lines.minFilter = THREE.LinearMipmapLinearFilter; lines.magFilter = THREE.LinearFilter; lines.generateMipmaps = true; lines.anisotropy = 4; lines.needsUpdate = true; return lines }
 
-/** What a material keeps of each of its grounds: how it answers, and in which colours. list: baked maps, or [{ kind, colours }]. */
+/** What a material keeps of each of its grounds: how it answers, and in which colours. list: baked maps, or [{ kind, colours }]. -> facts(which: int node) -> { look, way, under, light, path }, vec4 each. */
 export function pressFacts(list, own = {}) {
-  const of = q => { const kind = q.recipe?.kind ?? q.kind, c = q.recipe?.colours ?? q.colours, a = answerOf(kind, own[kind]); return { a, under: hex(c[a.under] ?? c.rockDark), light: hex(c[a.light] ?? c.glow) } }, all = list.map(of), arr = f => uniformArray(all.map(q => new THREE.Vector4(...f(q))), 'vec4')
-  return { look: arr(({ a }) => [a.wet, a.shine, a.glow, a.spark]), way: arr(({ a }) => [a.bare, a.run, a.tone, a.plate > 0 ? 1 : 0]), under: arr(({ a, under }) => [...under, a.sink]), light: arr(({ a, light }) => [...light, a.fade]), path: arr(({ a }) => ['threads', 'cracks', 'points', 'rings'].map(k => a.path === k ? 1 : 0)) }
+  const of = q => { const kind = q.recipe?.kind ?? q.kind, c = q.recipe?.colours ?? q.colours, a = answerOf(kind, own[kind]); return { a, under: hex(c[a.under] ?? c.rockDark), light: hex(c[a.light] ?? c.glow) } }, all = list.map(of)
+  const rows = { look: ({ a }) => [a.wet, a.shine, a.glow, a.spark], way: ({ a }) => [a.bare, a.run, a.tone, a.plate > 0 ? 1 : 0], under: ({ a, under }) => [...under, a.sink], light: ({ a, light }) => [...light, a.fade], path: ({ a }) => ['threads', 'cracks', 'points', 'rings'].map(k => a.path === k ? 1 : 0) }, names = Object.keys(rows), all5 = uniformArray(all.flatMap(q => names.map(k => new THREE.Vector4(...rows[k](q)))), 'vec4')
+  return l => Object.fromEntries(names.map((k, i) => [k, all5.element(l.mul(names.length).add(i))]))
 }
 
 /**
@@ -60,13 +62,13 @@ export function pressFacts(list, own = {}) {
  *      pack, fresh, dark (0..1 sun shut out), sky (0..1 of the sky that reaches it), here (0..1: 0 where nothing was ever pressed) }
  */
 export function pressNodes(press, { P, N, view, away, sun, quality = 'high' }) {
-  const { map, far, near, centre, size, wide, cell, reach } = press, fast = quality === 'low', steps = fast ? 8 : 13, looks = fast ? 4 : 6
+  const { map, far, table, centre, size, wide, cell, reach } = press, fast = quality === 'low', steps = fast ? 8 : 13, looks = fast ? 4 : 6
   const slide = vec2(0).toVar(), slope = vec2(0).toVar(), depth = float(0).toVar(), pack = float(0).toVar(), fresh = float(0).toVar(), dark = float(0).toVar(), sky = float(1).toVar(), here = float(0).toVar()
   const read = q => texture(map, q.div(size)).level(0), high = q => { const s = read(q); return s.y.sub(s.x) }, off = P.xz.sub(centre).abs(), edge = smoothstep(size * 0.485, size * 0.41, off.x.max(off.y)).mul(smoothstep(0.35, 0.6, N.y)).toVar()
   const sunward = sun.xz.div(sun.y.max(0.14)).toVar()
   // One bit says whether anything is pressed near here at all, so untouched ground costs next to nothing.
-  const W = press.res / 16, B = P.xz.div(size).fract().mul(W).floor().clamp(0, W - 1).toVar(), bit = B.y.mul(W).add(B.x).toUint().toVar(), word = near.element(bit.shiftRight(uint(7))).toVar(), part = bit.shiftRight(uint(5)).bitAnd(uint(3)).toVar(), row = part.equal(uint(0)).select(word.x, part.equal(uint(1)).select(word.y, part.equal(uint(2)).select(word.z, word.w)))
-  If(edge.greaterThan(0.001).and(row.shiftRight(bit.bitAnd(uint(31))).bitAnd(uint(1)).equal(uint(1))), () => {
+  const W = press.res / 16, B = P.xz.div(size).fract().mul(W).floor().clamp(0, W - 1).toVar(), bit = B.y.mul(W).add(B.x).toUint().toVar(), word = table.element(bit.shiftRight(uint(6)).add(uint(ECHOES))).toVar(), part = bit.shiftRight(uint(4)).bitAnd(uint(3)).toVar(), row = part.equal(uint(0)).select(word.x, part.equal(uint(1)).select(word.y, part.equal(uint(2)).select(word.z, word.w)))
+  If(edge.greaterThan(0.001).and(row.toUint().shiftRight(bit.bitAnd(uint(15))).bitAnd(uint(1)).equal(uint(1))), () => {
     // Down the line of sight from the top of the rims, until it is under the ground; then back to where it went in.
     const up = view.dot(N).max(0.2).toVar(), run = view.sub(N.mul(view.dot(N))).xz.div(up).toVar(), top = reach.y.add(0.002).toVar(), low = reach.x.mul(-1.02).sub(0.002).toVar(), y = top.toVar(), was = top.toVar(), over = float(1).toVar(), hit = float(0).toVar()
     Loop(steps, ({ i }) => { const t = float(i).add(1).div(steps), Y = mix(top, low, t).toVar(), h = high(P.xz.add(run.mul(Y))).toVar(), above = Y.sub(h).toVar(); If(above.lessThanEqual(0), () => { hit.assign(mix(was, Y, over.div(over.sub(above).max(1e-5)))); y.assign(Y); Break() }); was.assign(Y); over.assign(above) })
@@ -93,7 +95,7 @@ export function pressNodes(press, { P, N, view, away, sun, quality = 'high' }) {
 
 /** Light that runs from the last eight marks outward at `run` metres a second, at xz: x a front with a tail behind it, y narrow rings. 0..1. */
 export function echoNode(press, xz, run, fade) {
-  const sum = vec2(0).toVar(); If(run.greaterThan(0.01).and(press.time.sub(press.latest).lessThan(fade.mul(1.2))), () => { Loop(ECHOES, ({ i }) => { const e = press.echoes.element(i), age = press.time.sub(e.z).toVar(), d = xz.sub(e.xy).length().toVar(), front = run.mul(age).sub(d).toVar(); const alive = smoothstep(fade, 0, age).mul(smoothstep(run.mul(fade).mul(0.75).min(3.2), 0.1, d)).mul(e.w), wide = run.mul(0.05).add(0.028), wave = x => x.div(wide).pow(2).negate().exp(); sum.addAssign(vec2(smoothstep(0, 0.1, front).mul(front.div(run.mul(0.42).add(0.18)).negate().exp()), wave(front).add(wave(front.sub(wide.mul(4.5))).mul(0.55)).add(wave(front.sub(wide.mul(9))).mul(0.25))).mul(alive)) }) }); return sum.min(1.2)
+  const sum = vec2(0).toVar(); If(run.greaterThan(0.01).and(press.time.sub(press.latest).lessThan(fade.mul(1.2))), () => { Loop(ECHOES, ({ i }) => { const e = press.table.element(i), age = press.time.sub(e.z).toVar(), d = xz.sub(e.xy).length().toVar(), front = run.mul(age).sub(d).toVar(); const alive = smoothstep(fade, 0, age).mul(smoothstep(run.mul(fade).mul(0.75).min(3.2), 0.1, d)).mul(e.w), wide = run.mul(0.05).add(0.028), wave = x => x.div(wide).pow(2).negate().exp(); sum.addAssign(vec2(smoothstep(0, 0.1, front).mul(front.div(run.mul(0.42).add(0.18)).negate().exp()), wave(front).add(wave(front.sub(wide.mul(4.5))).mul(0.55)).add(wave(front.sub(wide.mul(9))).mul(0.25))).mul(alive)) }) }); return sum.min(1.2)
 }
 
 /**
@@ -121,7 +123,7 @@ export function pressOver(press, mark, { P, N, col, rough, shade, n, lit, metal 
     const net = texture(threadTexture(), xz.div(THREADS)).toVar(), beat = sin(press.time.mul(4.1).add(net.z.mul(43))).mul(0.5).add(0.5).toVar(), line = smoothstep(0.7, 0.9, net.x).add(net.x.pow(4).mul(0.35)).toVar(), spark = smoothstep(0.62, 0.9, net.y).mul(smoothstep(0.35, 0.9, beat)).toVar(), ember = smoothstep(0.3, 0.75, net.w.add(grit.z.sub(0.5).mul(0.7)).add(beat.sub(0.5).mul(0.16))).toVar(), fine = texture(threadTexture(), vec2(xz.x.mul(0.8).sub(xz.y.mul(0.6)), xz.x.mul(0.6).add(xz.y.mul(0.8))).div(THREADS * 0.31)).toVar(), glint = sin(press.time.mul(fine.z.mul(3).add(2)).add(fine.z.mul(91))).mul(0.5).add(0.5).toVar(), dots = smoothstep(fine.z.mul(-0.5).add(0.86), fine.z.mul(-0.5).add(1.02), fine.y).mul(glint.mul(glint).mul(1.5).add(0.2)).add(smoothstep(0.35, 0.8, net.w.add(fine.w.sub(0.5).mul(0.5))).mul(0.07)).add(line.mul(0.16)).toVar()
     // On each ground light keeps to something of its own: threads, joints, single grains, or it goes in rings.
     const along = line.mul(path.x).add(crack.add(line.mul(0.42)).mul(path.y)).add(dots.mul(path.z)).add(path.w.mul(0.3)).toVar(), keeps = mix(along.add(0.12), gap.mul(1.7).add(0.03), plates).toVar(); keeps.assign(mix(keeps, ember.mul(0.85).add(0.12), look.w.min(1).mul(plates.oneMinus()).mul(hard.oneMinus()).mul(path.z.oneMinus()).mul(0.85)))
-    const went = ring.x.mul(along).mul(path.w.oneMinus()).add(ring.y.mul(path.w).mul(0.5)).toVar(); lit.addAssign(mix(light.xyz, light.xyz.add(0.3), look.w.min(1).mul(hard).mul(0.6)).mul(fresh.pow(1.3).mul(keeps).add(went.mul(0.8)).add(spark.mul(look.w).mul(fresh.add(went.mul(0.6))))).mul(look.z).mul(0.6))
+    const went = ring.x.mul(along).mul(path.w.oneMinus()).add(ring.y.mul(path.w).mul(1.5)).toVar(); lit.addAssign(mix(light.xyz, light.xyz.add(0.3), look.w.min(1).mul(hard).mul(0.6)).mul(fresh.pow(1.3).mul(keeps).add(went.mul(0.8)).add(spark.mul(look.w).mul(fresh.add(went.mul(0.6))))).mul(look.z).mul(0.6))
     if (metal) metal.mulAssign(open.max(damp).oneMinus())
   })
 }
@@ -141,14 +143,14 @@ export function pressWhere(maps, lay = null, { height = () => 0, steep = null } 
  */
 export function createCrumbs(press, { count = 180, look, shadows = false } = {}) {
   const g = new THREE.InstancedBufferGeometry(), base = new THREE.TetrahedronGeometry(1, 1); { const p = base.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.72 + 0.4 * Math.abs(Math.sin(x * 7.1 + y * 5.3 + z * 9.7)); p.setXYZ(i, x * k, y * k * 0.7, z * k) } base.computeVertexNormals() } g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); g.instanceCount = count
-  const make = (name, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(count * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a }, from = make('from', 4), go = make('go', 4), ink = make('ink', 4), glow = make('glow', 3); for (let i = 0; i < count; i++) from.array[i * 4 + 3] = NEVER
+  const make = (name, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(count * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a }, from = make('crumbFrom', 4), go = make('crumbGo', 4), ink = make('crumbInk', 4), glow = make('crumbGlow', 3); for (let i = 0; i < count; i++) from.array[i * 4 + 3] = NEVER
   let next = 0, n = 1, frame = -1; const rnd = () => { n = Math.imul(n ^ n >>> 15, 1 | n) + 0x6D2B79F5 | 0; let t = n; t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: false }), a = attribute('from', 'vec4'), v = attribute('go', 'vec4'), c = attribute('ink', 'vec4'), age = press.time.sub(a.w)
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: false }), a = attribute('crumbFrom', 'vec4'), v = attribute('crumbGo', 'vec4'), c = attribute('crumbInk', 'vec4'), age = press.time.sub(a.w)
   // How a crumb flies: up and out, down again, one small hop, and it lies there until it sinks in. What floats rises slowly and drifts.
   const floats = v.w.lessThan(0), size = v.w.abs(), up = v.y, flight = up.div(4.9), t = age.min(flight), hop = age.sub(flight).clamp(0, 0.16), fall = up.mul(t).sub(t.mul(t).mul(4.9)).add(hop.mul(0.8).sub(hop.mul(hop).mul(5))).max(0), along = t.add(hop.mul(0.35)), life = floats.select(smoothstep(2.6, 0.3, age), smoothstep(9, 6, age)).mul(smoothstep(-0.001, 0.03, age)).mul(age.lessThan(20).select(1, 0))
   const spin = age.min(floats.select(float(9), flight.add(0.16))).mul(c.w), S = sin(spin), C = cos(spin), turn = p => { const q = vec3(p.x, p.y.mul(C).sub(p.z.mul(S)), p.y.mul(S).add(p.z.mul(C))); return vec3(q.x.mul(C).sub(q.y.mul(S)), q.x.mul(S).add(q.y.mul(C)), q.z) }, soft = age.mul(-2.2).exp().oneMinus().div(2.2)
   m.positionNode = Fn(() => a.xyz.add(turn(positionGeometry).mul(size).mul(life)).add(floats.select(vec3(v.x.mul(soft).add(sin(age.mul(1.7).add(c.w)).mul(0.02)), up.mul(soft).mul(0.8), v.z.mul(soft)), vec3(v.x.mul(along), fall.add(size.mul(0.35)), v.z.mul(along)))))()
-  m.normalNode = varying(cameraViewMatrix.mul(vec4(turn(normalGeometry), 0)).xyz).normalize(); m.colorNode = vec4(c.xyz, 1); m.emissiveNode = varying(attribute('glow', 'vec3').mul(floats.select(smoothstep(2.4, 0, age), age.mul(-1.1).exp())))
+  m.normalNode = varying(cameraViewMatrix.mul(vec4(turn(normalGeometry), 0)).xyz).normalize(); m.colorNode = vec4(c.xyz, 1); m.emissiveNode = varying(attribute('crumbGlow', 'vec3').mul(floats.select(smoothstep(2.4, 0, age), age.mul(-1.1).exp())))
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.castShadow = shadows; mesh.receiveShadow = true; mesh.name = 'crumbs'
   press.on((r, mark) => {
     const A = r.answer, much = A.crumble * Math.min(1.2, mark.pressure ?? 1) * (mark.crumbs ?? 1), many = Math.min(18, Math.round(much * 11 * Math.sqrt(r.contact / 0.03) + rnd() * 0.8)); if (many < 1) return; const seen = look?.(r.x, r.z) ?? { ink: [0.3, 0.27, 0.24], light: [0, 0, 0], y: 0 }, first = next, sx = -r.dz, sz = r.dx

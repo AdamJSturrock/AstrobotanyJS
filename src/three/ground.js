@@ -112,8 +112,8 @@ export function groundMaterial(set, { mask = null, roots = null, stains = null, 
       return { C, G, S, n, f, dark }
     }
     const A = layerAt(L.a, true), n = A.n, C = A.C, G = A.G, S = A.S, pulse = A.f.z.toVar(), soft = A.f.w.toVar(), touch = feel.element(L.a).toVar(), plain = farInk.element(L.a).toVar(), hum = farLit.element(L.a).xyz.toVar(), air = airs.element(L.a).toVar()
-    const fact = press ? Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, v.element(L.a).toVar()])) : null
-    If(L.wb.greaterThan(0.01), () => { const B = layerAt(L.b, false), k = won(L.wa, C.w, L.wb, B.C.w).toVar(); C.assign(mix(C, B.C, k)); G.assign(mix(G, B.G, k)); S.assign(mix(S, B.S, k)); n.assign(mix(n, B.n, k)); A.dark.mulAssign(k.oneMinus()); pulse.assign(mix(pulse, B.f.z, k)); soft.assign(mix(soft, B.f.w, k)); touch.assign(mix(touch, feel.element(L.b), k)); plain.assign(mix(plain, farInk.element(L.b), L.wb)); hum.assign(mix(hum, farLit.element(L.b).xyz, L.wb)); air.assign(mix(air, airs.element(L.b), k)); if (press) for (const q in fact) fact[q].assign(mix(fact[q], answers[q].element(L.b), k)) })
+    const fact = press ? Object.fromEntries(Object.entries(answers(L.a)).map(([k, v]) => [k, v.toVar()])) : null
+    If(L.wb.greaterThan(0.01), () => { const B = layerAt(L.b, false), k = won(L.wa, C.w, L.wb, B.C.w).toVar(); C.assign(mix(C, B.C, k)); G.assign(mix(G, B.G, k)); S.assign(mix(S, B.S, k)); n.assign(mix(n, B.n, k)); A.dark.mulAssign(k.oneMinus()); pulse.assign(mix(pulse, B.f.z, k)); soft.assign(mix(soft, B.f.w, k)); touch.assign(mix(touch, feel.element(L.b), k)); plain.assign(mix(plain, farInk.element(L.b), L.wb)); hum.assign(mix(hum, farLit.element(L.b).xyz, L.wb)); air.assign(mix(air, airs.element(L.b), k)); if (press) { const other = answers(L.b); for (const q in fact) fact[q].assign(mix(fact[q], other[q], k)) } })
     const col = C.xyz.toVar(), rough = S.x.toVar(), shade = S.y.toVar()
 
     // Up close: sand, fibre, crackle or pores finer than the map, as this ground asks, at two sizes: one for a stride away, one for a hand. Still water has none.
