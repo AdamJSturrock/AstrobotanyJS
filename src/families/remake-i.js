@@ -5,6 +5,7 @@ import * as A from '../parts/remake-i-1.js'
 import * as B from '../parts/remake-i-2.js'
 import * as C from '../parts/remake-i-3.js'
 import * as D from '../parts/remake-i-4.js'
+import * as E from '../parts/remake-i-5.js'
 
 const calm = { fruit: [0, 0], thorns: [0, 0], plating: [0, 0], crystal: [0, 0], bubbly: [0, 0], molten: [0, 0], wet: [0, 0], frost: [0, 0], beat: [0, 0], throb: [0, 0], breath: [0, 0], run: [0.4, 0.9], signal: [0.4, 0.9], train: [1.5, 3], spark: [0.2, 0.6], ring: [0, 0.4], restless: [0.4, 1], shy: [0.3, 1] }
 const remake = (id, over) => again(id, { ...over, genes: { ...calm, ...over.genes } }), pace = (a, b) => [a, b, (a + b) / 2, 'Pace of its folding', 'move']
@@ -33,3 +34,13 @@ remake('teadaisy', { echo: 'daisy chains, taken at their word', about: 'Chains t
   poster: 102, build: D.teadaisy, height: [0.6, 1.8], genes: { hyper: pace(0.35, 0.7), studs: [9, 14, 11, 'Studs round a link', 'shape'] } })
 remake('caudextree', { echo: 'balloons at their moorings', about: 'A bag of something lighter than air, in a net, tied down. It keeps a small fire under its mouth, and all its weight is in the stone that reminds it where it lives.',
   poster: 102, build: D.caudextree, height: [1, 3.6], genes: { hyper: pace(0.3, 0.6), gores: [9, 14, 11, 'Gores', 'shape'] } })
+
+// The second twelve are flesh (src/parts/remake-i-flesh.js): grown, wet and uneven, with the buds and scars that growing leaves.
+remake('scalecrown', { echo: 'nothing: a hide with nobody in it', about: 'A hide that keeps growing over itself in plates, round a hollow it never fills. The seams between the plates are wet and lit. Where a plate has dropped off there is a scar, and beside the scar a bud.',
+  poster: 101, build: E.scalecrown, height: [0.8, 2], genes: { hyper: pace(0.3, 0.6), plates: [6.5, 10, 8, 'Plates', 'shape'] } })
+remake('knuckleflame', { echo: 'fire, if it could be touched', about: 'Fire that went cold and stayed. Each tongue licks up out of a knuckle in the ground, finds another, and they go on as one, thinner and brighter to the tip. It is soft, and just warm.',
+  poster: 101, build: E.knuckleflame, height: [0.9, 2.6], genes: { hyper: pace(0.35, 0.7), tongues: [4, 7, 5, 'Tongues', 'shape'] } })
+remake('sporeshot', { echo: 'a bagpipe holding its breath', about: 'A bladder under pressure, with mouths all over it that hold it in. Now and then one lets go, and a string of lit spores comes out in an arc. The veins stand out when it is about to.',
+  poster: 101, build: E.sporeshot, height: [0.4, 1.5], genes: { hyper: pace(0.4, 0.8), mouths: [9, 15, 12, 'Mouths', 'shape'] } })
+remake('emberpod', { echo: 'a coal in a wet glove', about: 'A husk that tore when what was in it caught fire. The outside has cooled to plates with light in the cracks; inside, a clutch of embers grows on. Wet strings still hold the two sides together.',
+  poster: 101, build: E.emberpod, height: [0.7, 2], genes: { hyper: pace(0.35, 0.7) } })
