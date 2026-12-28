@@ -15,7 +15,7 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 | Glow (`glow`) | yes | yes | yes | yes | yes | baked (1) | no (2) | yes | yes |
 | See-through parts (`glass`) | yes | yes | yes | yes | yes | no (3) | no (2) | yes | yes |
 | Pearly sheen (`pearl`) | baked (4) | baked (4) | baked (5) | baked (5) | baked (6) | no (3) | no (2) | baked (6) | baked (4) |
-| Crystals you see into (`gems`) | no (7) | no (7) | no (7) | no (7) | no (7) | no (7) | no (2) | no (7) | no (7) |
+| Crystals you see into (`gems`) | baked (7) | baked (7) | baked (7) | baked (7) | baked (7) | baked (7) | no (2) | baked (7) | baked (7) |
 | Rich materials (`finish`) | yes | yes | no (8) | no (8) | baked (9) | no (3) | no (2) | yes | yes |
 | Painted textures (`textures`) | yes | yes | yes | yes | no (10) | no (3) | no (2) | yes | yes |
 | Fine surfaces (`surface`) | baked (11) | baked (11) | baked (11) | baked (11) | no (12) | no (3) | no (2) | baked (11) | baked (11) |
@@ -50,7 +50,7 @@ Made by `node tools/exports-table.mjs` from `src/features.js`; do not edit it by
 4. A metal sheen; Rich materials makes it real.
 5. A metal sheen in the ORM picture and the material.
 6. A metal sheen.
-7. It is worked out on the graphics card; the colours of the facets come along.
+7. In its colours: facets, worn edges, growth bands and grain; the depth itself needs our shaders.
 8. Its materials are too old for this.
 9. Only the wet shine.
 10. Its colours come as up to 12 plain materials.

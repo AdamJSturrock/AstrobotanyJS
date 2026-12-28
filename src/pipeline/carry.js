@@ -8,6 +8,7 @@
 //
 // Hooks run only for features that are switched on. docs/EXPORTS.md is made from what they do, and test/exports-matrix.test.mjs checks it.
 import { standing } from '../dim/warp.js'
+import { stoneInk } from '../gem.js'
 import { asked, carriedBy, dress, FEATURES, FORMATS } from '../features.js'
 import { afflictMesh } from '../afflict/bake.js'
 import { emittersOf } from '../fx/anatomy.js'
@@ -48,6 +49,7 @@ export function placer(d, rig = null) {
 /** Lays every switched-on feature's `mesh` hook, and what is switched off, over the plant. */
 export function shaped(d, features) {
   d = standing(d, asked(features, 'fourth') === false ? false : features?.fourth) // a plant turned or sliced in 4D leaves as it looks
+  if (asked(features, 'gems') !== false) d = stoneInk(d) // what our shaders would show of a stone goes into its colours
   if (!features) return d; let o = dress(d, features); for (const [id, h] of HOOKS) if (h.mesh && asked(features, id) && has(id, o)) o = h.mesh(o, optionsOf(features[id])) ?? o; return o
 }
 /** Formats that have no place of their own for the capsules: the others keep them in extras or in colliders.json. */
