@@ -198,6 +198,8 @@ export const HABITS = {
   needle: (r, l) => [...ring(4, 90, 0.8, 'side', 90 * r.next()), ...point(r, 4, 70, l), foot()],
   /** Tetragonal prism under a pyramid. */
   spire: (r, l) => [...uneven(r, ring(4, 90, 1, 'side'), 0.1), ...ring(4, 90, 1.22, 'side', 45), ...point(r, 4, 62, l, 45, 0.04), foot()],
+  /** A splinter struck off: thin, with a sharp edge all round. */
+  splinter: r => { const n = r.int(4, 6), a0 = r.range(0, 6.283); return [unit(r.range(-0.12, 0.12), 1, r.range(-0.12, 0.12), r.range(0.07, 0.16)), unit(r.range(-0.3, 0.3), -1, r.range(-0.3, 0.3), 0.05), ...Array.from({ length: n }, (_, i) => { const a = a0 + (i + r.range(-0.3, 0.3)) / n * 6.283; return unit(Math.cos(a), r.range(0.4, 1.1), Math.sin(a), r.range(0.28, 0.75)) })] },
   /** A broken stone chip. */
   chip: r => { const n = r.int(9, 13), a0 = r.range(0, 360), flat = r.range(0.55, 0.9); return Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + 0.5) / n, a = (a0 + i * 137.5) * RAD + r.range(-0.35, 0.35), s = Math.sqrt(1 - y * y); const v = norm([Math.cos(a) * s, y + r.range(-0.2, 0.2), Math.sin(a) * s]), w = [v[0], v[1] / flat, v[2]]; return unit(...w, r.range(0.68, 1) / len(w)) }) },
 }
@@ -326,5 +328,7 @@ export function scree(ctx, m, host, { R, n = 34, size = 0.05, c = [0, 0, 0], tin
     const p = [c[0] + Math.cos(a) * q, s * rng.range(...sit), c[2] + Math.sin(a) * q], tone = rng.range(0.15, 0.85), gemmy = tint && rng.chance(0.22), col = gemmy ? tint : host.at(tone), F = frame(p, norm([rng.range(-0.5, 0.5), 1, rng.range(-0.5, 0.5)])), faces = solid(HABITS.chip(rng))
     facets(m, faces, F, s, (t, e, f) => { const up = f.n[1], k = coat && up > 0.35 ? coat.k * 0.8 : 0, v = (0.72 + 0.36 * ((f.i * 0.618 + tone) % 1)) * (0.45 + 0.55 * smooth(-0.4, 0.5, up)); m.ink([0, 1, 2].map(j => mix(mix(col[j] * v, host.pale[j], e * 0.3), k ? coat.at(0.5)[j] : 0, k)), 0.45 + 0.55 * t).skin(gemmy ? 0.5 : 0.04, gemmy ? 1 : gloss, 0).glow(ctx.pal.glow, (gemmy ? 0.35 : lit * (1 - t)) * ctx.lit) }, { bevel: s > H * 0.018 && ctx.detail > 0.4 ? 0.07 : 0, skip: '' })
   }
+  if (!m.gems || size > 0.12) return; const r = ctx.fork('splinters' + c[0].toFixed(2)).rng, flakes = Math.round(N * 1.5 * mix(0.25, 1, clamp(ctx.detail))) // and what the hammer struck off it: splinters, most of them close by
+  for (let i = 0; i < flakes; i++) { const a = r.range(0, TAU), q = R * mix(0.72, reach * 0.72, r.next() ** 1.5), s = H * size * mix(0.75, 0.2, Math.sqrt(i / flakes)) * r.range(0.8, 1.3), tone = r.range(0.25, 0.95), F = frame([c[0] + Math.cos(a) * q, s * 0.05, c[2] + Math.sin(a) * q], norm([r.range(-0.22, 0.22), 1, r.range(-0.22, 0.22)]), r.dir()); facets(m, solid(HABITS.splinter(r)), F, s, (t, e, f) => m.ink(host.at(clamp(tone + 0.25 * ((f.i * 0.618) % 1) - 0.1)).map((v, j) => mix(v, host.pale[j], 0.18)), 0.75 + 0.25 * t).skin(0.03, gloss, 0).glow(), { bevel: 0, grain: 0, skip: '' }) }
 }
 export { oklch, add, clamp, cross, dot, frame, GOLDEN, len, mad, mix, mul, norm, rotate, smooth, sub, TAU, hex, tune, blend, ramp }

@@ -82,7 +82,7 @@ Object.assign(PROBES, {
 const sides = o => { let n = 0; o.scene.traverse(m => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 }); return n }
 PROBES.afflict = Object.fromEntries(FORMATS.map(k => [k, (o, off) => sides(o) > sides(off) * 1.1 && o.data?.afflict?.strain === 'blight' && 'baked'])) // crystals grown right through it, in the mesh itself
 for (const p of Object.values(PROBES)) { p.gltf ??= p.glb; p.lods ??= p.glb; p.kit ??= p.glb }
-PROBES.gems = {} // only a scene has it: files of a stone are the same with it and without
+PROBES.gems = Object.fromEntries(FORMATS.map(k => [k, (o, off) => o.bytes.length > 0 && !same(o, off) && 'baked'])) // the look is worked into its colours, on the very same triangles
 PROBES.hologram = Object.fromEntries(FORMATS.map(k => [k, o => o.data?.hologram?.look === 'voxel' && [...o.files.keys()].some(n => n.endsWith('_hologram.glsl')) && 'baked']))
 const WITH = { impostor: { tile: 64 }, hologram: { look: 'voxel' }, afflict: { kind: 'blight', amount: 1 }, litter: { size: 64 } }, BASE = { fbx: { wind: { bones: true } } }, LOOKS = { glow: true, glass: true, pearl: true }
 

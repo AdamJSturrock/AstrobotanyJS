@@ -53,6 +53,7 @@ function fruitOf(ctx, kind, faces) {
   const mine = (kind.relief ?? []).map(l => ({ ...l, h: l.h * (rind.keep ?? 1) })), rel = reliefOf(shape, [...mine, ...(rind.relief ?? [])], { wrinkle: rot * 0.8 + (kind.wrinkle ?? 0), lump: kind.lump ?? 0.03, seed: plan.seed }); F.pattern = rel.pattern; const rindOf = rind.relief?.length ? reliefOf(shape, rind.relief).pattern : F.pattern
   shape.relief = rind.vessels ? (u, t) => { const p = shape.at(u, t, 1, 0); return rel.relief(u, t) + rind.vessels * F.U * vessels(F, ...p) } : rind.crust ? (u, t) => { const p = shape.at(u, t, 1, 0), c = crust(F, ...p); return rel.relief(u, t) + (c > 0 ? rind.crust * F.U * (0.45 * smooth(0, 0.03, c) + 0.8 * smooth(0.02, 0.3, c) * (0.75 + 0.5 * noise(p[0] * 13 / F.U, p[1] * 13 / F.U, p[2] * 13 / F.U))) : 0) } : rel.relief
   const inside = INSIDES[name](F); { const skin = kind.paintSkin?.(F) ?? skinOf(F, kind.skin ?? {}), wear = wearOf(F); inside.skin = (q, o) => { skin(q, o); if (!q.bare) rind.paint?.(F, q, o, rindOf(q.u, q.t)); wear?.(q, o) } }
+  if ('juice' in inside) { F.dry = !inside.juice; if (inside.juice) T.juice = inside.juice } // an inside may say what runs out of it, or that nothing does
   stuff(F, inside, pulp, ctx); inside.lipInk = (q, o) => o.set(T.blend(T.under, T.pith, 0.25), 0.5, 0.8).glow(T.glow, 0.1)
   // A flat face that shines all at once is a white face: keep its gloss down and its surface a little uneven.
   { const flesh = inside.flesh; inside.flesh = (q, o) => { flesh(q, o); o.gloss = min(o.gloss, 0.55); o.h += 0.004 * F.U * noise(q.x * 24 / F.U, q.y * 24 / F.U, q.z * 24 / F.U) } }
@@ -227,7 +228,7 @@ function dewdrops(ctx, m, F, outs, put) {
 
 /** Juice: a lit puddle under what was cut, beads thrown about it, and drips hanging from the lowest edge of the cut. */
 function juice(ctx, m, F, outs, body, fr, S, pivot, hold, far, top, way) {
-  const g = ctx.g.juice, { T, U, D } = F, r = ctx.fork('juice' + (body.x ?? 0).toFixed(2) + (body.i ?? 0)).rng, lips = outs.map(o => o.lips).filter(Boolean); if (g < 0.02 || !lips.length) return
+  const g = ctx.g.juice, { T, U, D } = F, r = ctx.fork('juice' + (body.x ?? 0).toFixed(2) + (body.i ?? 0)).rng, lips = outs.map(o => o.lips).filter(Boolean); if (g < 0.02 || F.dry || !lips.length) return
   const world = (s, i) => toFrame(fr, [s.a[i * W], s.a[i * W + 1], s.a[i * W + 2]], S), c = T.juice, floating = body.float !== undefined
   // Drips.
   let low = 1e9; for (const s of lips) for (let i = 0; i < s.n; i += 5) low = min(low, world(s, i)[1]); const spots = []; for (const s of lips) for (let i = 2; i < s.n; i += 5) { const p = world(s, i); if (p[1] < low + 0.34 * U * S) spots.push(p) }

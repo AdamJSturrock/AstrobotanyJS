@@ -8,6 +8,8 @@ The first release.
 
 ### What it has
 
+- **Plants that grow food**: twelve new families, from noodle vines to candyfloss, with nine new insides. A gene `keeps` holds a plant's fruit open in every season.
+- **Stones**: brighter bismuth, phantoms you can see inside a crystal, cleaner faces, splinters round broken rock.
 - **The alien gorge**: a canyon you can walk, thick with moss and with plants that look back, lean and light up as you come near. Its moss, gusts of wind and light work in any scene. Built with ideas from Ravine (MIT). Try `/gorge/`.
 - **The kitchen**: 21 kinds of alien meal from a seed, made of what the plants bear, on 28 kinds of living plate and bowl. Try `/kitchen/`.
 - **Better stones**: 17 weaker shapes drawn again, geodes lined with real crystals, and no more straight cuts across the host rock. Rocks change shape a little.

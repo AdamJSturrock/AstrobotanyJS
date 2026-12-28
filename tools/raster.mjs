@@ -1,4 +1,5 @@
 // Offline renderer: z-buffer, sun shadows, light through soft tissue, glow with bloom. No browser, no GPU.
+import { stoneInk } from '../src/gem.js'
 import { deflateSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 import { fineBaker, finish } from '../src/surface/bake.js'
@@ -34,8 +35,8 @@ export function planetLook(w) {
   const sun = [1 + warm * 0.25 - cool * 0.2, 0.95 - warm * 0.25, 0.88 - warm * 0.5 + cool * 0.25].map(x => x * (3.1 - dim * 1.6)), sky = hex(w.sky), low = hex(w.low), ground = hex(w.ground)
   return { top: sky.map(x => x * 0.55), floor: ground.map(x => x * 0.5), sun, sky: sky.map(x => x * 0.7 + 0.05), bounce: ground.map(x => x * 0.35), glow: 0.9 + dim * 1.4, dir: [-0.5, 0.95, 0.65] }
 }
-export function render(mesh, { size = [480, 560], look = 'studio', yaw = 0.5, pitch = 0.12, time = null, age = 1, when = 1, zoom = 1, target, ss = 2, shade = 1100, placed = null } = {}) {
-  const S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), posed = !(time === null && age === 1 && when === 1), P = placed ?? (posed ? pose(mesh, { time: time ?? 0, age, season: when }) : mesh.position)
+export function render(plant, { size = [480, 560], look = 'studio', yaw = 0.5, pitch = 0.12, time = null, age = 1, when = 1, zoom = 1, target, ss = 2, shade = 1100, placed = null } = {}) {
+  const mesh = stoneInk(plant), S = typeof look === 'string' ? LOOKS[look] : look, W = size[0] * ss, H = size[1] * ss, n = mesh.count, who = { ...CALM, ...mesh.genome.genes }, yr = year(when), posed = !(time === null && age === 1 && when === 1), P = placed ?? (posed ? pose(mesh, { time: time ?? 0, age, season: when }) : mesh.position)
   const wears = SOFT.some(k => mesh.genome.genes[k]) ? mesh.genome.genes : null, tall = mesh.height, mirrored = (N, ray) => { const d = 2 * dot(N, ray), r = ray.map((x, i) => x - N[i] * d); return { up: r[1], v: [dot(r, right), dot(r, up), -dot(r, fwd)] } }
   const holes = poseLenses(mesh, who, yr, time, age, posed), lo = [...mesh.min], hi = [...mesh.max]
   for (const h of holes) { const pad = h.r * Math.min(h.discOut, 3.1); for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], a === 1 ? Math.max(0, h.p[a] - pad) : h.p[a] - pad); hi[a] = Math.max(hi[a], h.p[a] + pad) } }

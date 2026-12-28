@@ -10,39 +10,13 @@ import { clamp, mix, smooth, TAU } from '../core/math.js'
 import { FAMILIES } from '../families/registry.js'
 import { speciesOf } from '../planet.js'
 import { noise2, rand2 } from './noise2.js'
+import { ALIENS, alienOf } from './alien.js'
 
-// Families that carry a landscape, by role and climate: read from far away, and different from each other. A world draws a few.
 const words = s => s.split(' ')
-const CAST = {
-  canopy: {
-    lush: words('parasol lungtree weeper cherry clubtower inkpalm paddlefire plumepalm combtree kauri hosttower wingseed fruitpapaya stiltcrown bottlewood kinitalianstonepine kinbismarckpalm kintasmaniantreefern sfsporetower sftelvanni sfspiritwillow spawnwillow resonancetree fanwood trunkfruit banyan bamboogrove silktree kintravellerstree kindoumpalm veinumbrella nutcashew'),
-    dry: words('dragonblood quiver joshua kinafricanbaobab kingrandidiersbaobab bottlewood kinflattopacacia combtree marrowtree kinquivertree caudextree parasol fruitdragonfruit kinxcathedral surpipeorgan'),
-    cold: words('spruce norfolk rimewood cypress cordwood catkinwood lungtree cherry kinbluespruce bristlecone surpagoda cosfrostplume sfsporetower coscryogeyser'),
-    fire: words('wyrmroot kinxgothic kinxcathedral razorpalm lavaspine basaltpipe geyserhorn ironbark dragonblood cosmagmavent kinxbuttress spirewood'),
-    sky: words('lungtree coilspire weeper parasol sfspiritwillow cherry combtree resonancetree helixwood inkpalm spanbridge octaveharp banyan hosttower'),
-  },
-  shrub: {
-    lush: words('cloudhead starpod lanternreed fountainbush gourdling petalfungus leafhand callalily lilytower fanleaf furwoollycloud cycadcrown bronchifern gillfan sporecannon witchegg tussockcrown jellybell birdofparadise puffbush bladefan foldfern veilfern umbelcage sfwallung pitcher maskflower opalfern'),
-    dry: words('padcactus stellacactus fingerdark spongecactus geodeegg rosette agaveheart orbfield caudextree bladefan furvelvetcactus sporegem crystalegg beadweed bmpearlvine shardplant antlerbush furfoxbrush'),
-    cold: words('furfrostpelt furpompom crystalturf flamecoral coilfern starburst furlionmane quillbush glassgrass umbelcage ghostpipe orbcluster prismreed bubblegrass furwoollycloud'),
-    fire: words('magmalily shardplant fingerdark prismreed foambush pumiceball emberpod knuckleflame meteorbloom antlerbush sfwhipspiral porecap ironfern pockback'),
-    sky: words('jellybell cloudhead bellvine lanternreed starburst spirograph soapbloom glasscup sfsporeglo fountainbush umbelcage dandelionclock gillcap furwoollycloud'),
-  },
-  herb: {
-    lush: words('flfreesia flbluebell flanemone flcosmos silkpoppy cranebill sporeplume glimmercane fenplume whiskergrass ringwalk velvetsward trumpetcrown veilpoppy bmsporemint coilfern flhyacinth glowcarpet flviolet bmchamomile umbrellawort spearplume starbloom teadaisy'),
-    dry: words('livingstone rosette ribbonsteppe herblavender crystalturf flprotea springblade edelweissstar caltrop whiskergrass herbrosemary carrionstar bmlivingstone cropwheat'),
-    cold: words('crystalturf flsnowdrop whiskergrass wooltuft edelweissstar ghostpipe starpeat bladefan pelt bubblegrass sporespike furangora'),
-    fire: words('netcarpet springblade velvetsward sporespike swarmmouth furcaterpillar shardplant herbrosemary emberbush fluorite ironfern'),
-    sky: words('dandelionclock flbluebell bubblegrass sporeplume glassgrass whiskergrass flmoonflower umbrellawort fldelphinium starbloom'),
-  },
-  shore: {
-    lush: words('mirelotus crownlotus pipereed greaseleaf callalily lanternreed chimegrass featherreed croprice bmsamphire snapjaw hoodlamp vegtaro'), dry: words('pipereed chimegrass featherreed bladefan'), cold: words('chimegrass wooltuft starpeat bubblegrass prismreed'),
-    fire: words('lavaspine magmalily sporespike basaltpipe'), sky: words('featherreed bellvine glassgrass jellybell'),
-  },
-  stone: {
+/** Stones, by climate. Plants come from alien.js. */
+const STONES = {
     lush: words('hoodoo stormstone fossilslab geodeheart basaltfan rootstone stonerose'), dry: words('hoodoo canyonspire yardang stonerose agateslice fossilslab swordspar'), cold: words('phantomquartz needleburst twinspar swordspar scepterstone cathedralgeode'),
     fire: words('basaltfan pillowlava coreburst ferrospike stormstone dragonegg pyritestack'), sky: words('singcrystal gyroidrock phantomquartz scepterstone cathedralgeode lodestone'),
-  },
 }
 /** What a role asks of its place: [least, best from, best to, most] for light (0..1), wet (0..1), slope (rise over run), metres to water. */
 const NICHES = {
@@ -62,24 +36,28 @@ const fit = ([a, b, c, d], x) => x <= a || x >= d ? 0 : x < b ? smooth(a, b, x) 
 export const castOf = (surface, T) => surface === 'gas' || surface === 'neptune' || surface === 'cloud' ? 'sky' : surface === 'lava' || T > 420 ? 'fire' : surface === 'ice' || T < 258 ? 'cold' : surface === 'desert' || surface === 'rock' ? 'dry' : 'lush'
 
 /** The species of a world: [{ id, role, layer, genome, height, radius, foot, share, niche, why }]. layer 0 trees, 1 understorey, 2 herbs, 3 stones. */
-export function castSpecies(w, climate, seed, { variety = 1, places = null } = {}) {
+export function castSpecies(w, climate, seed, { variety = 1, places = null, earth = false } = {}) {
   const r = new Rng('cast:' + w.planet.seed + ':' + seed), tag = castOf(w.surface, w.planet.temperature), used = new Set(), out = []
-  const pool = role => { const near = CAST[role][tag].filter(id => FAMILIES.has(id) && !used.has(id)); return near.length ? near : CAST[role].lush.filter(id => FAMILIES.has(id) && !used.has(id)) }
+  // Nobody whose outline has an Earth name comes near: such kin may only fill the far woods of a planet that is written to have them (alien.js).
+  const free = list => list.filter(id => FAMILIES.has(id) && !used.has(id)), pool = role => { const by = role === 'stone' ? STONES : ALIENS[role], near = free(by[tag]); return near.length ? near : free(by.lush) }
   // A planet with written places (src/planets) sends its own: each role is filled from the place and the layer that suits it, commonest first.
   const own = places && (() => {
     const wood = [...places].sort((a, b) => b.density - a.density), shore = places.find(b => b.where.shore?.[0] < 3 || b.where.height?.[0] < 0) ?? wood[0], layer = (list, ...names) => { const all = {}; list.forEach((b, i) => { for (const l of b.layers) if (names.includes(l.name)) for (const [id, s] of Object.entries(l.families)) all[id] = (all[id] ?? 0) + s / (i + 1) }); return all }
     const land = wood.filter(b => b !== shore), dry = land.length ? land : wood, stones = {}; for (const b of places) for (const [id, s] of Object.entries(b.stones)) stones[id] = (stones[id] ?? 0) + s
     return { canopy: layer(dry, 'tall'), ridgetree: layer([...dry].reverse(), 'tall'), shade: layer(dry, 'middle'), edge: layer([...dry].reverse(), 'middle'), pioneer: layer([...dry].reverse(), 'middle', 'low'), meadow: layer(dry, 'low'), floor: layer(dry, 'ground', 'low'), shore: layer([shore], 'middle', 'low'), stone: stones }
   })()
-  const choose = (role, from) => { const t = own && Object.fromEntries(Object.entries(own[role]).filter(([id]) => FAMILIES.has(id) && !used.has(id))); return t && Object.keys(t).length ? r.weighted(t) : r.pick(pool(from)) }
-  const add = (role, from, layer, [lo, hi], share, wide) => {
-    // Mostly the kinds that make a landscape; now and then one the planet itself would draw.
-    const id = choose(role, from); if (!id) return; used.add(id); const f = FAMILIES.get(id), tall = layer === 3 ? r.range(lo, hi) : r.range(lo, hi) * mix(1, w.height, layer ? 0.4 : 0.6), n = NICHES[role]
-    const own = f.height[1], h = clamp(tall, f.height[0], own * 1.35), genome = speciesOf(w, `${seed}:${out.length}`, { family: id, height: +h.toFixed(2) })
-    out.push({ id: out.length, family: id, role, layer, genome, scale: +(tall / h).toFixed(3), height: +tall.toFixed(2), radius: +(tall * wide).toFixed(2), foot: +(tall * (layer === 3 ? 0.3 : layer ? 0.1 : 0.05)).toFixed(3), share, niche: n, why: n.why })
+  const choose = (role, from) => { const t = own && Object.fromEntries(Object.entries(own[role]).filter(([id]) => FAMILIES.has(id) && !used.has(id) && (earth || alienOf(id) > 1))); return t && Object.keys(t).length ? r.weighted(t) : r.pick(pool(from)) }
+  const add = (role, from, layer, [lo, hi], share, wide, far = false) => {
+    const id = far ? r.pick(free(Object.keys(own?.canopy ?? {})).filter(id => alienOf(id) < 2)) : choose(role, from); if (!id) return; used.add(id); const f = FAMILIES.get(id), drawn = layer === 3 ? r.range(lo, hi) : r.range(lo, hi) * mix(1, w.height, layer ? 0.4 : 0.6), n = NICHES[role]
+    // Drawn larger than it grows, but never so much that its parts look like a toy's.
+    const most = f.height[1], tall = Math.min(drawn, most * 2.9), h = clamp(tall, f.height[0], most * 1.35), genome = speciesOf(w, `${seed}:${out.length}`, { family: id, height: +h.toFixed(2) })
+    // A giant's sky sets its plants adrift, but these stand on islands: only what floats by nature does.
+    if (!f.genes.hover && !f.genes.roam && f.habitat !== 'adrift') genome.genes = { ...genome.genes, hover: 0, roam: 0 }
+    out.push({ id: out.length, family: id, role, layer, genome, scale: +(tall / h).toFixed(3), height: +tall.toFixed(2), radius: +(tall * wide).toFixed(2), foot: +(tall * (layer === 3 ? 0.3 : layer ? 0.1 : 0.05)).toFixed(3), share, niche: n, alien: alienOf(id), far, why: far ? 'keeps to the far woods' : n.why })
   }
   const lush = climate.lush, dry = tag === 'dry' || tag === 'fire'
   add('canopy', 'canopy', 0, dry ? [6, 11] : [12, 19], 1, 0.34); add('canopy', 'canopy', 0, dry ? [5, 9] : [8, 13], 0.45, 0.36); add('ridgetree', 'canopy', 0, [6, 10], 0.5, 0.36)
+  if (own && !earth) add('canopy', 'canopy', 0, [9, 14], 0.8, 0.34, true)
   add('shade', 'shrub', 1, [1.6, 3], 1, 0.42); add('edge', 'shrub', 1, [1.8, 3.4], 0.9, 0.45); add('pioneer', 'shrub', 1, [0.9, 2.2], 0.7, 0.45); add('shore', 'shore', 1, [1, 2.2], 1.4, 0.4)
   add('meadow', 'herb', 2, [0.55, 0.95], 1, 0.45); add('meadow', 'herb', 2, [0.45, 0.8], 0.7, 0.45); add('floor', 'herb', 2, [0.35, 0.7], 1, 0.5); if (variety > 0.6) add('shore', 'shore', 2, [0.5, 1], 1.4, 0.45)
   add('stone', 'stone', 3, [1.6, 3.4], 1, 0.5); add('stone', 'stone', 3, [0.8, 2.2], 0.8, 0.55)
@@ -93,7 +71,7 @@ export const LAYERS = [{ name: 'trees', cell: 10.5, dense: 0.9 }, { name: 'under
  * createLife({ land, species, ... }) -> { place(layer, i, j), within(layer, x0, z0, x1, z1), light(x, z), stand(x, z) }.
  * A place is { x, y, z, yaw, scale, tilt: [x, z], species, age, vary } or null. Asking twice gives the same object back while it is remembered.
  */
-export function createLife({ land, height, slope, moisture, shoreAt, species, lush, seed, clearings = [], islands = [] }) {
+export function createLife({ land, height, slope, moisture, shoreAt, species, lush, seed, clearings = [], islands = [], home = null }) {
   const S = new Rng('life:' + seed).int(1, 1e6), first = LAYERS.map(() => new Map()), last = LAYERS.map(() => new Map()), kinds = LAYERS.map((_, L) => species.filter(s => s.layer === L)), key = (i, j) => (i + 32768) * 65536 + j + 32768
   const bound = m => { if (m.size > 60000) m.clear() }
   /** Years since the place was cleared, as 0 bare .. 1 old. */
@@ -112,7 +90,7 @@ export function createLife({ land, height, slope, moisture, shoreAt, species, lu
     if (path < (L === 2 ? 0.55 : 0.2) || (L === 3 && path < 0.35)) {
       const light = L === 0 || L === 3 ? 1 : lightAt(x, z); let best = 0, who = null, all = 0
       for (const q of kinds[L]) {
-        const n = q.niche; if (q.role !== 'shore' && deep > 0.05) continue; if (deep > 0.42 || (land.sky && deep > -4)) continue
+        const n = q.niche; if (q.far && home && Math.hypot(x - home.x, z - home.z) < 150) continue; if (q.role !== 'shore' && deep > 0.05) continue; if (deep > 0.42 || (land.sky && deep > -4)) continue
         let f = fit(n.light, light) * fit(n.wet, wet) * fit(n.slope, sl) * fit(n.shore, deep > 0 ? -deep * 6 : sh) * stage(n.stand, a); if (f < 0.02) continue
         // Each kind has its own patches, so a kind forms drifts instead of being sprinkled.
         f *= q.share * smooth(-0.35, 0.3, noise2(x / (C * 5.5) + q.id * 7.7, z / (C * 5.5), S + 50 + q.id)); all = Math.max(all, f); const g = f * mix(0.55, 1, rand2(i, j, s + 10 + q.id)); if (g > best) { best = g; who = q }

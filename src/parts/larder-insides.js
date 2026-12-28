@@ -9,6 +9,7 @@
 //     grown: [{ p, n, draw(D, room) }]    things rooted on a wall at p, growing along n (hold: the point that decides whose half has them; close: drawn
 //                    only this near a cut). room: how far they may reach before the knife. D.local(point) is a fruit's point in their frame
 //     gel: { paint(q, o, deep), over?(q) } a clear cap where the knife opened a chamber
+//     juice: a colour that runs out of it instead of its flesh's own, or null: nothing does
 //   })
 //
 // Everything is asked for as points BEFORE the fruit is bent: q.x, q.y, q.z, and q.u (round), q.t (foot to crown), q.s (0 core .. 1 skin),

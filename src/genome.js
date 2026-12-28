@@ -32,7 +32,8 @@ export const TEMPER = { breath: r => r.chance(0.35) ? r.range(0.2, 0.9) : 0, bea
   run: r => r.chance(0.65) ? r.range(0.4, 1) : 0, ring: r => r.chance(0.4) ? r.range(0.4, 1) : 0, spark: r => r.chance(0.25) ? r.range(0.3, 1) : 0, dots: r => r.chance(0.3) ? r.range(0.4, 1) : 0, signal: r => r.range(0.12, 0.7) * (r.chance(0.2) ? -1 : 1), train: r => r.range(1, 5), sharp: r => r.range(0, 1), throb: r => r.chance(0.2) ? r.range(0.3, 0.9) : 0, veins: r => r.chance(0.45) ? r.range(0.25, 1) : 0 }
 const WHOLE = new Set(['arms', 'tiers', 'tendrils', 'leaders', 'rootCount', 'fruitKind'])
 
-/** A family marked `turns` deals its forms out in turn, so that neighbouring seeds never look alike; its poster seed always shows the first. */
+/** A family marked `turns` deals its forms out in turn, so that neighbouring seeds never look alike; its poster seed always shows the first.
+ *  turns: true also gives it the stone palettes; turns: 'forms' leaves its colours alone. */
 const turnOf = (family, seed) => { const l = Object.keys(family.form); if (seed === family.poster) return l[0]; const n = Number.isInteger(seed) ? seed : new Rng('turn:' + seed).int(0, 1e6), off = new Rng('turn:' + family.id).int(0, 99); return l[(((n + off) % l.length) + l.length) % l.length] }
 /** The family a genome grows by, in the edition it asks for (src/families/editions.js). */
 export const familyOf = genome => editionOf(FAMILIES.get(genome.family), genome.edition)
@@ -46,7 +47,7 @@ export function resolve(partial = {}) {
   const out = {
     family: family.id, seed, ...(family.edition ? { edition: 2 } : partial.edition && REMADE.has(family.id) ? { edition: 1 } : {}), height: partial.height ?? +mix(...family.height, r.fork('height').next() ** 1.3).toFixed(2),
     form: partial.form ?? (family.turns ? turnOf(family, seed) : pick('form', family.form)), stem: pick('stem', family.stem), cover: pick('cover', family.cover), tip: pick('tip', family.tip), growth: pick('growth', family.growth), roots: pick('roots', family.roots), skin: pick('skin', family.skins ?? SKINS),
-    palette: partial.palette ?? (family.turns && seed !== family.poster && pr.chance(0.8) ? { ...pr.pick(Object.values(MINERALS)) } : pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: (partial.hue ?? Math.round(r.fork('hue').range(-14, 14))) || 0, genes: g, ...(partial.world ? { world: partial.world } : {}),
+    palette: partial.palette ?? (family.turns === true && seed !== family.poster && pr.chance(0.8) ? { ...pr.pick(Object.values(MINERALS)) } : pr.chance(0.35) ? inventPalette(pr) : pr.pick(names)), hue: (partial.hue ?? Math.round(r.fork('hue').range(-14, 14))) || 0, genes: g, ...(partial.world ? { world: partial.world } : {}),
     ...(partial.hybrid ? { hybrid: partial.hybrid } : {}), ...(partial.grammar ? { grammar: partial.grammar } : {}), ...(partial.formula ? { formula: partial.formula } : {}), ...(partial.leaf ? { leaf: partial.leaf } : {}), ...(partial.infused ? { infused: partial.infused } : {}), ...(partial.surface ? { surface: partial.surface } : {}), ...(partial.fourth !== undefined && partial.fourth !== null ? { fourth: partial.fourth } : {}),
     ...(partial.bearing || partial.bearing === 0 ? { bearing: partial.bearing } : {}), // what it bears, if asked for (parts/harvest-link.js)
   }
