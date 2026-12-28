@@ -51,6 +51,8 @@ export function castSpecies(w, climate, seed, { variety = 1, places = null, eart
     const id = far ? r.pick(free(Object.keys(own?.canopy ?? {})).filter(id => alienOf(id) < 2)) : choose(role, from); if (!id) return; used.add(id); const f = FAMILIES.get(id), drawn = layer === 3 ? r.range(lo, hi) : r.range(lo, hi) * mix(1, w.height, layer ? 0.4 : 0.6), n = NICHES[role]
     // Drawn larger than it grows, but never so much that its parts look like a toy's.
     const most = f.height[1], tall = Math.min(drawn, most * 2.9), h = clamp(tall, f.height[0], most * 1.35), genome = speciesOf(w, `${seed}:${out.length}`, { family: id, height: +h.toFixed(2) })
+    // A giant's sky sets its plants adrift, but these stand on islands: only what floats by nature does.
+    if (!f.genes.hover && !f.genes.roam && f.habitat !== 'adrift') genome.genes = { ...genome.genes, hover: 0, roam: 0 }
     out.push({ id: out.length, family: id, role, layer, genome, scale: +(tall / h).toFixed(3), height: +tall.toFixed(2), radius: +(tall * wide).toFixed(2), foot: +(tall * (layer === 3 ? 0.3 : layer ? 0.1 : 0.05)).toFixed(3), share, niche: n, alien: alienOf(id), far, why: far ? 'keeps to the far woods' : n.why })
   }
   const lush = climate.lush, dry = tag === 'dry' || tag === 'fire'
