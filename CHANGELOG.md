@@ -41,7 +41,7 @@ The first release.
 - **Soft matter**: ten dials any plant can wear, from goo and jelly to liquid metal and honey.
 - **Alien elements**: a periodic table of 128 with 32 exotic matters, mixes of any of them, and `infuse()` to put them into a plant. Try `/elements/`.
 - **Leaves**: 300 of them for any leafy plant, and leaf litter made from a plant's own leaves. Try `/leaves/`.
-- **Living ground**: 24 alien grounds and root networks that carry light between plants. Try `/ground/`.
+- **Living ground**: 35 alien grounds and root networks that carry light between plants. Try `/ground/`.
 - **Harvest**: every plant bears something of its own that can be picked, cut open and planted. Try `/slice/`.
 - **Burn, freeze, infect**: it spreads along the branches and to neighbours, and can be cured. Try `/afflict/`.
 - **Engine plugins**: Godot and Blender, run and tested; Unity and Unreal, written but not yet run in their editors. See [docs/ENGINES.md](docs/ENGINES.md).
