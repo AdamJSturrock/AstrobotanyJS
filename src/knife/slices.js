@@ -12,3 +12,5 @@ export function planesOf({ axis, at }, i) { const n = lieAlong(axis).x, back = n
 export const cutText = ({ axis, at, curl }) => `${axis}.${at.map(v => round(v * 1e5)).join('.')}${curl ? '.c' : ''}`
 /** And back, or null if it is not one. At most 14 slices. */
 export function readCut(item, text) { const [axis, ...rest] = String(text ?? '').split('.'), curl = rest.at(-1) === 'c'; if (curl) rest.pop(); const at = rest.map(v => +v / 1e5); if (!AXES.includes(axis) || axis.length !== 1 || !at.length || at.length > 14 || !at.every((v, i) => rest[i] !== '' && Number.isFinite(v) && (!i || v < at[i - 1]))) return null; return { item, axis, at, ...(curl ? { curl: true } : {}) } }
+/** How even a hand was, 0..100, from the thicknesses it chose, or null for fewer than three. 100: all alike; half as thick again counts for nothing. */
+export function evenness(t) { if (t.length < 3) return null; const m = t.reduce((a, b) => a + b) / t.length, off = Math.sqrt(t.reduce((s, v) => s + (v / m - 1) ** 2, 0) / t.length); return round(100 * max(0, 1 - off * 2)) }

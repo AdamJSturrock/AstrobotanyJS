@@ -13,7 +13,7 @@ const SHAPES = { bead: 0, flake: 5, shard: 6, grain: 7 }
 export function matterFor(item) {
   const way = thingFor(item), C = way.colours.map(lin), { answer: a, crumbs: c, strings: s, flow: f, close: k, sound } = way, no = v => v ?? 0
   return { way, face: { a: [no(k.wet), no(k.grain), no(k.pores), no(k.fibre)], b: [no(k.rings), no(k.sparkle), no(k.sheen), no(k.glow)] },
-    crumbs: c && { n: round(min(46, 10 + c.many * 0.24)), size: max(0.034, c.size * U * (c.many > 200 ? 2 : 1.5)), kind: SHAPES[c.shape], colours: c.of.map(i => C[i]), wild: 0.6 + c.wild, lit: !!c.lit },
+    crumbs: c && { n: round(min(46, 10 + c.many * 0.24)), size: max(0.036, c.size * U * (c.many > 200 ? 2.2 : 1.9)), kind: SHAPES[c.shape], colours: c.of.map(i => C[i]), wild: 0.6 + c.wild, lit: !!c.lit },
     strings: s && { n: round(min(11, 3 + s.many * 0.26)), long: s.long * U * 0.95, w: max(0.012, s.thick * U * 0.8), colour: C[s.of ?? 0], hold: no(a.drag) > 0.7 ? 1.3 * s.long * a.drag : 0 },
     juice: f ? 0.5 + 0.8 * f.much : 0.1 + 0.55 * sound.wet, drip: f ? f.much * (1 - 0.5 * f.slow) : 0, hot: !!f?.hot, bite: min(0.095, 0.05 + 0.14 * no(a.dent)), wobble: min(1, no(a.spring)), flop: way.ends === 'flop' ? 1 - no(way.stiff ?? 0.5) : 0, breaks: way.breaks ?? 0, light: way.ends === 'drift' ? 0.42 : 1 }
 }
