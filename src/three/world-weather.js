@@ -19,15 +19,16 @@ export function createWeather(air, { count = 5000 } = {}) {
     shine.assign(smoothstep(13, 8, at.length()).mul(smoothstep(0.4, 1.4, eye.z.negate()))); const q = eye.xy.add(x.mul(positionGeometry.x).mul(wide)).add(y.mul(positionGeometry.y).mul(wide).mul(mix(1, k.long, l.min(1)))); return cameraProjectionMatrix.mul(vec4(q, eye.z, 1))
   })()
   const soft = smoothstep(0.5, 0.1, uv().sub(0.5).length()); m.colorNode = k.color.mul(mix(u.horizon.mul(0.9).add(u.sunColor.mul(u.light).mul(0.35)), vec3(1), k.glow.min(1))).mul(k.glow.max(1)); m.opacityNode = soft.mul(k.alpha).mul(shine)
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), m, count); mesh.name = 'weather'; mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.count = 0; mesh.visible = false; let now = null, amount = 0
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), m, count); mesh.name = 'weather'; mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.count = 0; mesh.visible = false; let now = null, amount = 0, share = 1, full = 0
   return {
     mesh, get name() { return now }, get amount() { return amount },
     /** set('snow', 0..1). Returns how far the sky closes in and how hard the wind blows. */
     set(name, a = 1) {
       const w = WEATHERS[name]; if (!w) throw new RangeError(`Unknown weather "${name}". Known: ${Object.keys(WEATHERS).join(', ')}`); now = name; amount = a
       if (w.amount) { for (const q of ['fall', 'across', 'size', 'long', 'alpha']) k[q].value = w[q]; k.sway.value = w.sway ?? 0; k.glow.value = w.glow ?? 0; k.color.value.set(w.color ?? climate.colours.glow); if (climate.liquid?.kind === 'methane' && name === 'rain') { k.fall.value = 4; k.color.value.set('#e8a860') } if (climate.liquid?.kind === 'acid' && (name === 'rain' || name === 'storm')) k.color.value.set('#dff08a'); if (climate.liquid?.kind === 'lava' && name === 'storm') { k.fall.value = 2; k.long.value = 3; k.color.value.set('#6b5f5a') } }
-      mesh.count = Math.round(count * (w.amount ?? 0) * a); mesh.visible = mesh.count > 0; return { storm: w.storm * a, wind: 1 + ((w.wind ?? 0.6) - 1) * a }
+      full = Math.round(count * (w.amount ?? 0) * a); mesh.count = Math.round(full * share); mesh.visible = mesh.count > 0; return { storm: w.storm * a, wind: 1 + ((w.wind ?? 0.6) - 1) * a }
     },
+    /** Draws only a share of the drops. */ thin(v) { share = v; mesh.count = Math.round(full * share); mesh.visible = mesh.count > 0 },
     dispose() { mesh.geometry.dispose(); m.dispose(); mesh.removeFromParent() },
   }
 }

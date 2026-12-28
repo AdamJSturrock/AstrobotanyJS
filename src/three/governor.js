@@ -75,6 +75,12 @@ export function createGovernor({ steps = GOVERNOR_STEPS, target = 50, start = 0,
   return api
 }
 
+/** Numbers that glide to where a step wants them, so a change is not seen: { value, to(step, now), glide(dt) -> whether anything moved }. */
+export function createTuning(keys, seconds = 1.5) {
+  const value = Object.fromEntries(keys.map(k => [k, 1])), goal = { ...value }
+  return { value, goal, to(step, now = false) { for (const k of keys) if (Number.isFinite(step?.[k])) { goal[k] = clamp(step[k], 0, 1); if (now) value[k] = goal[k] } }, glide(dt) { let moved = false; for (const k of keys) { const d = goal[k] - value[k]; if (d) { moved = true; value[k] = Math.abs(d) <= dt / seconds ? goal[k] : value[k] + Math.sign(d) * dt / seconds } } return moved } }
+}
+
 /** The numbers worth sending when something is slow, in one line. */
 export function governorLine(governor, renderer = null) {
   const n = governor, i = renderer?.info, c = renderer?.domElement, count = x => x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : `${Math.round(x / 1000)}k`, out = [`${Math.round(n.fps)} fps, longest ${Math.round(n.longest)} ms`, `step ${n.index + 1}/${n.steps.length}${n.step.name ? ' ' + n.step.name : ''}${n.trying ? ' (trying)' : ''}${n.capped ? ' (screen at 30)' : ''}`]
@@ -95,7 +101,7 @@ export function surviveLoss(renderer, { governor = null, rebuild, say = () => {}
   const when = []; let busy = false
   const seen = () => typeof document === 'undefined' || !document.hidden ? Promise.resolve() : new Promise(r => { const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); r() } }; document.addEventListener('visibilitychange', f) })
   const lost = async info => {
-    if (busy) return; busy = true; console.warn(`The graphics card was lost (${info?.api ?? 'unknown'}: ${info?.message ?? 'no reason given'}).`); const t = performance.now(); when.push(t); governor?.lost()
+    if (busy) return; busy = true; console.warn(`The graphics card was lost (${info?.api ?? 'unknown'}: ${info?.message ?? 'no reason given'}).`); const t = performance.now(); when.push(t); try { governor?.lost() } catch (e) { console.warn(e) } // its canvas is dead already
     if (when.filter(x => t - x < 120000).length > 2) { say('The graphics card keeps stopping. Close other tabs and reload the page.', true); return }
     say('The graphics card stopped. Starting again with a lighter picture…', false); await seen(); await new Promise(r => setTimeout(r, 400))
     try { const next = await rebuild(info); if (next) watch(next); busy = false; say('Started again with a lighter picture, after the graphics card stopped.', false) } catch (e) { console.error(e); say('The graphics card did not come back. Reload the page to go on.', true) }
