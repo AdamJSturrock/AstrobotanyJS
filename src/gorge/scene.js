@@ -34,7 +34,7 @@ export function growGorge(options = {}, say = () => {}) {
 }
 /** The skins of the stone, as pictures that repeat: broken rock, and under water two living crusts and the coral rubble of the floor. { size, layers: RGBA8, one after another (slopes, height, light: see src/surface/tile.js), names, ground? }. */
 export function growSkins(plan, size = 256) {
-  const wet = plan.medium === 'water', r = plan.rng('skins'), first = ids => ids.find(id => SURFACES[id]), crusts = ['papillae', 'labyrinth', 'reticulate', 'pored', 'druse', 'frost'].filter(id => SURFACES[id]).map(id => [r.next(), id]).sort((a, b) => a[0] - b[0]).map(k => k[1]), names = [first(wet ? ['barnacled', 'brokenstone', 'crust'] : ['brokenstone', 'crust']), ...(wet ? crusts.slice(0, 2) : [])], layers = new Uint8Array(size * size * 4 * names.length); names.forEach((id, i) => layers.set(tileOf(id, size).data, i * size * size * 4)); const out = { size, layers, names }
+  const wet = plan.medium === 'water', r = plan.rng('skins'), first = ids => ids.find(id => SURFACES[id]), crusts = ['papillae', 'labyrinth', 'reticulate', 'druse', 'crust'].filter(id => SURFACES[id]).map(id => [r.next(), id]).sort((a, b) => a[0] - b[0]).map(k => k[1]), names = [first(wet ? ['barnacled', 'brokenstone', 'crust'] : ['brokenstone', 'crust']), ...(wet ? crusts.slice(0, 2) : [])], layers = new Uint8Array(size * size * 4 * names.length); names.forEach((id, i) => layers.set(tileOf(id, size).data, i * size * size * 4)); const out = { size, layers, names }
   if (wet) { const C = plan.colours, g = bakeGround(groundOf({ seed: plan.seed }, { seed: plan.seed, kind: 'coralrubble', wet: 0, frost: 0, dust: 0, colours: Object.fromEntries(Object.entries({ rock: C.rock, rockPale: blend(C.sand, C.rock2, 0.3), bone: blend(C.sand, [1, 1, 1], 0.35), coral: blend(C.leaf, C.moss, 0.5), pig: C.leaf2, glow: C.glow }).map(([k, v]) => [k, toHex(v)])) }), { size: size * 2 }), n = g.size, map = new Uint8Array(n * n * 4), bump = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const j = i * 4; map.set([g.colour[j], g.colour[j + 1], g.colour[j + 2], g.height[i]], j); bump.set([g.normal[j], g.normal[j + 1], g.occlusion[i], Math.max(g.glow[j], g.glow[j + 1], g.glow[j + 2])], j) } out.ground = { size: n, metres: g.metres, map, bump } }
   return out
 }
@@ -42,9 +42,9 @@ export function growSkins(plan, size = 256) {
 export function growCarpets(plan, rock, q, eye) {
   const C = plan.colours, seed = plan.seed; if (plan.medium === 'air') return [{ kind: 'moss', sites: mossSites(rock, { count: q.moss * 1.6, eye, reach: 7, seed }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, C.moss], lit: 0.965 }]
   const shoal = (p, k) => smooth(-0.12, 0.12, noise(p[0] * 0.55 + k, p[1] * 0.55, p[2] * 0.55) + 0.45 * noise(p[0] * 1.7, p[1] * 1.7 + k, p[2] * 1.7)), full = Math.round(q.moss * 0.75)
-  return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 8, seed, size: [0.04, 0.095], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 5 ? 3 : 2, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
-    { kind: 'cups', sites: mossSites(rock, { count: Math.round(full * 0.5), eye, reach: 8, seed: seed + 1, size: [0.05, 0.115], cover: p => shoal(p, seed + 40) * (1 - shoal(p, seed)) }), tuft: polypTuft({ polyps: 1, seed: seed + 1 }), colours: [C.leaf2, blend(C.leaf2, C.haze, 0.5)], lit: 0.7 },
-    { kind: 'turf', sites: mossSites(rock, { count: full, eye, reach: 7, seed: seed + 2, size: [0.05, 0.13], cover: (p, n) => (1 - shoal(p, seed)) * (0.55 + 0.45 * n[1]) }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, blend(C.leaf, C.moss, 0.4)], lit: 0.99 }]
+  return [{ kind: 'polyps', sites: mossSites(rock, { count: full, eye, reach: 4.6, seed, size: [0.04, 0.095], cover: p => shoal(p, seed) }), tuft: polypTuft({ polyps: q.shoots > 5 ? 3 : 2, seed }), colours: [blend(C.moss2, C.leaf, 0.35), blend(C.moss, C.haze, 0.15)], lit: 0.86 },
+    { kind: 'cups', sites: mossSites(rock, { count: Math.round(full * 0.5), eye, reach: 4.6, seed: seed + 1, size: [0.05, 0.115], cover: p => shoal(p, seed + 40) * (1 - shoal(p, seed)) }), tuft: polypTuft({ polyps: 1, seed: seed + 1 }), colours: [C.leaf2, blend(C.leaf2, C.haze, 0.5)], lit: 0.7 },
+    { kind: 'turf', sites: mossSites(rock, { count: full, eye, reach: 4.6, seed: seed + 2, size: [0.05, 0.13], cover: (p, n) => (1 - shoal(p, seed)) * (0.55 + 0.45 * n[1]) }), tuft: mossTuft({ shoots: q.shoots, seed }), colours: [C.moss2, blend(C.leaf, C.moss, 0.4)], lit: 0.99 }]
 }
 /** The arrays in it, to hand over from a worker without copying. */
 export const transfers = o => { const seen = new Set(), walk = v => { if (ArrayBuffer.isView(v)) seen.add(v.buffer); else if (v && typeof v === 'object') Object.values(v).forEach(walk) }; walk(o); return [...seen] }
@@ -70,7 +70,7 @@ export const BIG = {
   water: {
     hero: ['heartcage', 'spongepump', 'surgespire', 'flutedanemone', 'dtcrinoid', 'sfbulbbush', 'abyciliacrown', 'hyperleaf'],
     near: ['anemone', 'braindome', 'discanemone', 'frothcoral', 'clamwort', 'cupcolony', 'discpolyp', 'dtarchaeocyath', 'coralbloom', 'bowlcoral', 'gyroidsponge', 'shurchin', 'shfernseam'],
-    ledge: ['staghorn', 'tubesponge', 'organpipe', 'shelfreef', 'frilledcolumn', 'foldsponge', 'nervecoral', 'dtcharnia', 'lettucecoral', 'filamentcup', 'jadefrill', 'veilcorals'],
+    ledge: ['staghorn', 'tubesponge', 'organpipe', 'frilledcolumn', 'foldsponge', 'nervecoral', 'dtcharnia', 'lettucecoral', 'filamentcup', 'jadefrill', 'veilcorals'],
     wall: ['seafan', 'needlefan', 'capillaryfan', 'synapsefan', 'tallycoral', 'wireplume', 'dtdickinsonia'], hang: ['softree', 'spawncurtain', 'chalktuft', 'raftfern', 'ribbonbed'],
     floor: ['driftcoral', 'braincoral', 'sfcovetree', 'hexacoral', 'shconch', 'shsteeple', 'shpagoda', 'furplushcoral'], rim: ['kelp', 'rufflekelp', 'sugarkelp', 'bmsargassum', 'surgespire'],
   },
