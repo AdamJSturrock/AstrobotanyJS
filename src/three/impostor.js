@@ -14,7 +14,7 @@ import { cameraFar, cameraNear, cameraPosition, cameraWorldMatrix, cross, Discar
 import { grow } from '../index.js' // the index, so the families are registered
 import { CALM, knock, rootless, signal } from '../motion.js'
 import { facts, toGeometry } from './plant.js'
-import { clock, plantMaterial, world } from './material.js'
+import { clock, named, plantMaterial, world } from './material.js'
 import { fourthIn } from '../dim/warp.js'
 
 // ------------------------------------------------ the parts that need no graphics card
@@ -141,7 +141,7 @@ export function bakeImpostor(renderer, plant, options = {}) {
   if (!renderer.initialized) throw new Error('Wait for renderer.init() before baking an impostor.')
   const began = performance.now(), { views: N, tile: T, supersample: S, size } = o, k = measure(d), geometry = isMesh ? plant.geometry : toGeometry(d)
   // The parts of its life that would freeze half way are held still.
-  const body = new THREE.Mesh(geometry, cameraMaterials()); body.frustumCulled = false
+  const body = new THREE.Mesh(geometry, named(cameraMaterials())); body.frustumCulled = false
   body.userData.plant = { ...(own ?? facts(d)), age: 1, breath: 0, beat: 0, throb: 0, restless: 0, wave: 0, fall: 0 }
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), deep = Math.hypot(k.r, k.h), away = deep * 2, inner = T / (T - PAD * 2); scene.add(body)
   const scratch = atlasTarget(size * S, T * S, true, THREE.NearestFilter, false), target = atlasTarget(size, size, false, THREE.LinearFilter, true)

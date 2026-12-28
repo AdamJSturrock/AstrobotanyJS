@@ -46,7 +46,7 @@ export function chips(x, y, z) {
     const X = i + (e & 1), Y = j + (e >> 1 & 1), Z = k + (e >> 2), q = X * 7331 + Y * 157 + Z * 4751, ex = X + 0.5 + T[q & N] * 0.32 - x, ey = Y + 0.5 + T[q + 9973 & N] * 0.32 - y, ez = Z + 0.5 + T[q + 31337 & N] * 0.32 - z
     const w = T[q + 77 & N] * 0.4 + (ex * T[q + 1777 & N] + ey * T[q + 2777 & N] + ez * T[q + 3777 & N]) * 1.15 - (ex * ex + ey * ey + ez * ez) * 0.55; if (w > v) v = w
   }
-  return v * 1.25
+  return v * 1.25 - 0.53 // as much stands out as goes in
 }
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 export const smax = (a, b, k) => -smin(-a, -b, k)
