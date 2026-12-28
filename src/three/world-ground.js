@@ -31,7 +31,7 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
   if (copies) { m.positionNode = copies.matrix.mul(vec4(positionGeometry, 1)).xyz; m.fine = null }
   const P = positionWorld, G = attribute('ground', 'vec4'), E = attribute('extra', 'vec4'), n = copies ? varying(copies.matrix.mul(vec4(normalGeometry, 0)).xyz.normalize(), 'vStoneUp') : normalWorldGeometry
   // Two scales a turn apart, so the picture never lines up with itself; the far one also carries the colour of whole hillsides.
-  const rough = property('float', 'landRough'), light = property('float', 'landLight'), shine = property('vec3', 'landShine'), facing = property('vec3', 'landFacing')
+  const rough = property('float', 'landRough'), light = property('float', 'landLight'), facing = property('vec3', 'landFacing')
   const least = leastOf(climate), xz = P.xz, seen = Fn(() => {
     const near = cameraPosition.sub(P).length().toVar(), up = n.y.clamp(0, 1).toVar(), steep = smoothstep(0.86, 0.62, up).toVar(), turn = v => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8))), turned = turn(xz).toVar()
     const gx = P.dFdx().toVar(), gy = P.dFdy().toVar(), look = (t, q, dx, dy, k) => t.sample(q.div(k)).grad(dx.div(k), dy.div(k)), R = texture(relief)
@@ -86,11 +86,9 @@ export function landMaterial(air, { sets = false, plain = false, copies = null, 
     rough.assign(mix(mix(mix(0.96, 0.84, stone), feel.x.max(0.3), close.mul(0.85)), 0.34, wet).sub(snow.mul(0.25)).clamp(0.08, 1)); light.assign(crack)
     // Which way the surface faces: broken stone on steep ground, small stuff on the flat, softened by snow and growth.
     const calm = mix(1, 0.4, snow).mul(mix(1, 0.6, G.y)).mul(smoothstep(0.3, 0.72, b.x.mul(0.6).add(a.x.mul(0.45))).mul(1.1).add(0.2)).toVar(), detail = smoothstep(70, 12, near), f = mix(flat.xy.mul(2).sub(1).mul(detail).mul(0.55).add(broad.xy.mul(2).sub(1).mul(0.4)).mul(calm), tilt.mul(vec2(1, -1)).mul(1.6).mul(snow.mul(0.7).oneMinus()).add(speck), close).toVar(), sx = sideX.xy.mul(2).sub(1), sz = sideZ.xy.mul(2).sub(1)
-    const bumped = n.add(vec3(f.x, 0, f.y).mul(steep.oneMinus())).add(wall).add(vec3(0, sx.y, sx.x).mul(wx).add(vec3(sz.x, sz.y, 0).mul(wx.oneMinus())).mul(steep).mul(smoothstep(0.28, 0.7, a.x.mul(0.35).add(beds.mul(0.75))).mul(0.8).add(0.18))).normalize(); facing.assign(cameraViewMatrix.mul(vec4(bumped, 0)).xyz)
-    // Wet ground gives back the sky, most where it lies low and where you look along it.
-    const v = cameraPosition.sub(P).div(near), glance = float(1).sub(bumped.dot(v).max(0)).pow(3); shine.assign(mix(u.zenith, u.horizon, 0.7).mul(glance.mul(0.7).add(0.05)).mul(wet).mul(smoothstep(0.75, 0.3, h)).mul(up)); return ground
+    const bumped = n.add(vec3(f.x, 0, f.y).mul(steep.oneMinus())).add(wall).add(vec3(0, sx.y, sx.x).mul(wx).add(vec3(sz.x, sz.y, 0).mul(wx.oneMinus())).mul(steep).mul(smoothstep(0.28, 0.7, a.x.mul(0.35).add(beds.mul(0.75))).mul(0.8).add(0.18))).normalize(); facing.assign(cameraViewMatrix.mul(vec4(bumped, 0)).xyz); return ground
   })
-    m.colorNode = vec4(seen(), 1); m.normalNode = Fn(() => facing.normalize())(); m.roughnessNode = rough; m.emissiveNode = col(c.crack).mul(light).mul(climate.liquid?.kind === 'lava' ? 3.2 : mix(0.12, 1.6, u.day.oneMinus())).add(climate.liquid?.kind === 'lava' ? 0 : shine); m.name = 'land'; return m
+    m.colorNode = vec4(seen(), 1); m.normalNode = Fn(() => facing.normalize())(); m.roughnessNode = rough; m.emissiveNode = col(c.crack).mul(light).mul(climate.liquid?.kind === 'lava' ? 3.2 : mix(0.12, 1.6, u.day.oneMinus())); m.name = 'land'; return m
 }
 
 /** The liquid's material: clear water, ice, lava, or a sea of cloud. */
