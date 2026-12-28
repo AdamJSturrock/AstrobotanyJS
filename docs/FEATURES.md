@@ -17,7 +17,7 @@ AstrobotanyJS has an alien answer to every group of Earth's plants, from palms a
 
 ## The Studio
 
-<p align="center"><img src="media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
+<p align="center"><img src="media/studio.jpg" width="49%" alt="The Studio on a wide screen: plants to choose on the left, the plant in the middle, its planet on the right"> <img src="media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
 
 **[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone.
 

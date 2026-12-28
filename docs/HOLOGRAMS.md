@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/holograms.jpg" alt="The 24 hologram looks"></p>
+
 Any plant, stone, fruit, seed or shell of this library can be drawn as projected light instead of matter, in one of 24 looks. It is a switch: off, nothing about a plant changes and nothing runs.
 
 ```js
