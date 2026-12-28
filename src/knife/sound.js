@@ -1,13 +1,15 @@
 // The sound of a slow cut, made from the matter itself: how near the edge is to giving, how wet it is, how high it rings. Close and quiet, the way
 // such films are. Nothing plays until start(), which only a press may call.
 //   const s = createCutSound(); button.onclick = () => s.start(); cutting.on('slip', s.hear) ...; s.press(blade, matter) once a frame
+// start({ ac, to }) plays on a page's own sound instead, into its node `to`, without the bed that a slow edge makes.
 export function createCutSound() {
   let ac = null, out, wet, noise, bed = null, on = false, last = 0; const r = (a, b) => a + (b - a) * Math.random()
-  function start() {
-    on = true; if (ac) { ac.resume(); out.gain.setTargetAtTime(0.9, ac.currentTime, 0.05); return } const A = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!A) return; ac = new A(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -16; lim.ratio.value = 5; out = ac.createGain(); out.gain.value = 0.9; out.connect(lim).connect(ac.destination)
+  function start(share = null) {
+    on = true; if (ac) { ac.resume(); out.gain.setTargetAtTime(0.9, ac.currentTime, 0.05); return } const A = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!A && !share) return; ac = share?.ac ?? new A(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -16; lim.ratio.value = 5; out = ac.createGain(); out.gain.value = 0.9; out.connect(lim).connect(share?.to ?? ac.destination)
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * 0.92 + w * 0.08; d[i] = w * 0.7 + b * 1.6 }
     // A small padded room.
     const room = ac.createBuffer(2, ac.sampleRate * 0.7, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = room.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 4 } const rev = ac.createConvolver(); rev.buffer = room; wet = ac.createGain(); wet.gain.value = 0.16; wet.connect(rev).connect(out)
+    if (share) return
     // The bed: what you hear all the while the edge moves.
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), s2 = ac.createOscillator(), g2 = ac.createGain(), am = ac.createOscillator(), ag = ac.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.2; g.gain.value = 0; s.connect(f).connect(g).connect(out); g.connect(wet); s2.type = 'triangle'; g2.gain.value = 0; s2.connect(g2).connect(out); am.frequency.value = 19; ag.gain.value = 0; am.connect(ag).connect(g.gain); s.start(); s2.start(); am.start(); bed = { f, g, s2, g2, am, ag }
   }
@@ -16,7 +18,7 @@ export function createCutSound() {
   const bell = (f, vol, x = 0, at = 0) => { for (const [m, v, d] of [[1, 1, 1.5], [2.76, 0.45, 0.8], [5.4, 0.22, 0.4]]) tone(f * m, f * m * 0.999, d, vol * v, { x, at }) }
   /** One event of the blade, spoken by the matter. n: how many times it repeats itself in quick crumbs. */
   function hear(e) {
-    if (!ac || !on || ac.state !== 'running') return; const m = e.matter, { kind, tone: f, wet: w } = m.sound, k = e.force ?? 0.5, x = r(-0.3, 0.3), j = r(0.9, 1.12), t = e.type; if (t === 'grain' && ac.currentTime - last < 0.03) return; last = ac.currentTime
+    if (!ac || !on || ac.state !== 'running') return; const m = e.matter, { kind, tone: f, wet: w } = m.sound, k = e.force ?? 0.5, x = e.x ?? r(-0.3, 0.3), j = r(0.9, 1.12), t = e.type; if (t === 'grain' && ac.currentTime - last < 0.03) return; last = ac.currentTime
     if (t === 'touch') { hiss(f * 0.6, f * 0.3, 0.05, 0.1); tone(130, 80, 0.06, 0.16); return } if (t === 'lift') return hiss(2600, 900, 0.18, 0.03 + w * 0.05)
     if (t === 'land') { tone(kind === 'chime' ? 210 : 96, 52, 0.14, 0.34 * k); hiss(700, 220, 0.1, 0.2 * k); if (kind === 'chime') bell(f * r(0.7, 1.4), 0.05 * k, x) ; return }
     if (t === 'string') return tone(r(500, 900), r(1100, 1700), 0.05, 0.03 + w * 0.03, { x }); if (t === 'pour') { for (let i = 0; i < 7; i++) tone(r(150, 330), r(300, 620), r(0.05, 0.12), 0.09, { at: i * r(0.07, 0.13), x: r(-0.3, 0.3) }); return hiss(700, 300, 0.8, 0.07, { a: 0.2 }) } if (t === 'heal') { tone(220, 120, 0.3, 0.12, { wob: 30, rate: 11 }); return }

@@ -1,13 +1,14 @@
 // Pith & Fury: every sound is made here, from noise and sines, when it is needed. Nothing plays before the first touch.
 const SCALE = [0, 3, 5, 7, 10], note = i => 261.63 * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12)
+import { createCutSound } from '../../src/knife/sound.js'
 export function createSound() {
-  let ac = null, out, send, noise, on = true, beat = 0, next = 0, tempo = 104, band = null, playing = false, muffle; const S = {}
+  let ac = null, out, send, noise, on = true, beat = 0, next = 0, tempo = 104, band = null, playing = false, muffle; const S = {}, knife = createCutSound() // guests sound as they do under the slow knife
   const start = () => {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return } const A = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!A) return
     ac = new A(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; out = ac.createGain(); out.gain.value = on ? 0.8 : 0; muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 18000; out.connect(muffle).connect(lim).connect(ac.destination)
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
     // A small wet cave: noise that dies away.
-    const room = ac.createBuffer(2, ac.sampleRate * 1.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const r = room.getChannelData(c); for (let i = 0; i < r.length; i++) r[i] = (Math.random() * 2 - 1) * (1 - i / r.length) ** 3.2 } const rev = ac.createConvolver(); rev.buffer = room; send = ac.createGain(); send.gain.value = 0.2; send.connect(rev).connect(out); band = ac.createGain(); band.gain.value = 0.3; band.connect(out)
+    const room = ac.createBuffer(2, ac.sampleRate * 1.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const r = room.getChannelData(c); for (let i = 0; i < r.length; i++) r[i] = (Math.random() * 2 - 1) * (1 - i / r.length) ** 3.2 } const rev = ac.createConvolver(); rev.buffer = room; send = ac.createGain(); send.gain.value = 0.2; send.connect(rev).connect(out); band = ac.createGain(); band.gain.value = 0.3; band.connect(out); knife.start({ ac, to: out })
   }
   const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d) }
   const pan = (n, x, wet) => { const p = ac.createStereoPanner?.(); if (p) { p.pan.value = Math.max(-0.8, Math.min(0.8, x)); n.connect(p); n = p } n.connect(out); if (wet) n.connect(send) }
@@ -25,6 +26,8 @@ export function createSound() {
       // The squelch: a wet mouth opening. Thick goo is lower and wobbles longer.
       tone((520 - 300 * k) * r / big, (150 - 70 * k) / big, 0.1 + 0.16 * k, 0.34, { x, wob: 60 + 60 * k, rate: 34 - 16 * k }); tone((260 - 120 * k) * r, (620 - 260 * k) * r, 0.07 + 0.05 * k, 0.16, { at: 0.07 + 0.05 * k, x, wob: 40, rate: 26 })
     }),
+    /** What the matter of a guest says: type is one of the slow knife's events. */
+    matter: ok((type, matter, force, x = 0) => knife.hear({ type, matter, force, x: Math.max(-0.8, Math.min(0.8, x)) })),
     chime: ok((chain, x = 0) => { const i = Math.min(16, chain) - 1, f = note(i + 5); tone(f, f, 0.5, 0.13, { type: 'triangle', x, wet: true }); tone(f * 2.01, f * 2, 0.32, 0.05, { x, wet: true }); if (chain >= 5) tone(note(i + 7), note(i + 7), 0.4, 0.06, { at: 0.05, type: 'triangle', x, wet: true }) }),
     crack: ok(x => { for (let i = 0; i < 4; i++) hiss(3000 + i * 900, 1200, 0.03, 0.4, { at: i * 0.028, q: 2, x }); tone(1400, 1380, 0.5, 0.07, { x, wet: true }) }),
     bite: ok(x => { for (let i = 0; i < 5; i++) { hiss(2600, 1500, 0.025, 0.5, { at: i * 0.085, q: 5, x }); tone(300, 180, 0.04, 0.35, { at: i * 0.085, type: 'square', x }) } }),
