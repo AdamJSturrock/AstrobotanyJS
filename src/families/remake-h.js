@@ -1,4 +1,4 @@
-// Second editions of twenty-four plants whose outline an Earth gardener could have named (docs: src/families/editions.js). Same ids, names and colours;
+// Second editions of plants whose outline an Earth gardener could have named (docs: src/families/editions.js). Same ids, names and colours;
 // the bodies are other kinds of living thing altogether: they walk, fly, row, fold, breathe and hold light. Builds: src/parts/remake-h-*.js.
 import { remake as again } from './editions.js'
 import * as A from '../parts/remake-h-1.js'

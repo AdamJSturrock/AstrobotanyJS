@@ -10,7 +10,7 @@ import { rootless } from '../src/motion.js'
 import { STATES, tears } from '../tools/tears.mjs'
 
 /** The first editions at seed 7, detail 0.2, as they were before this file (main at b7e76883), printed on Node 22: other versions round a sine now and then. */
-const WAS = {}
+const WAS = { plumepalm: '2be1f2496183', paddlefire: 'fa39515b3d7d', fanwood: 'ca376289e0a1', wheelwood: '2bdcba382e34', wingseed: 'cc5e77bb8d27', inkpalm: '873ddc1e3067', razorpalm: 'dba97153ab71', ribcolumn: '1865607ee59e', crystalturf: '4439a857fff4', coilfern: 'e76778e7aaa4', foldfern: 'eaa58858ecc1', bladefan: '6c9ca84e10c9' }
 const IDS = 'plumepalm paddlefire fanwood wheelwood wingseed inkpalm razorpalm ribcolumn crystalturf coilfern foldfern bladefan'.split(' ')
 const print = d => { const h = createHash('sha256'); for (const k of ['position', 'normal', 'ink', 'glow', 'skin', 'bind', 'root', 'index']) h.update(new Uint8Array(d[k].buffer, d[k].byteOffset, d[k].byteLength)); return h.digest('hex').slice(0, 12) }
 /** The furthest any corner moves between two looks while a seed becomes the plant, as a share of its size then. */
