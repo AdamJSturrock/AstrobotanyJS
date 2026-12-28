@@ -17,7 +17,7 @@ AstrobotanyJS has an alien answer to every group of Earth's plants, from palms a
 
 ## The Studio
 
-<p align="center"><img src="media/studio.jpg" width="49%" alt="The Studio editing a sky jelly at night, with the field guide on the left and dials for shape, life and light on the right"> <img src="media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
+<p align="center"><img src="media/studio.jpg" width="49%" alt="The Studio on a wide screen: plants to choose on the left, the plant in the middle, its planet on the right"> <img src="media/review.jpg" width="49%" alt="The Review wall: shelves of plants from a red dwarf jungle world"></p>
 
 **[Open the Studio](https://adamjsturrock.github.io/AstrobotanyJS/)** in a current Chrome, Edge or Safari, on a computer or a phone.
 
@@ -133,7 +133,7 @@ A periodic table of 128 invented elements in 16 families, with 32 exotic matters
 
 <p align="center"><img src="media/second-editions.jpg" alt="Thirty plants before and after they were drawn again"></p>
 
-The 60 plainest plants have been drawn again, and the new drawing is what grows. Add `edition: 1` to a genome to have the old one back. Details: [API](API.md#second-editions).
+The 60 plainest plants have been drawn again. Add `edition: 2` to a genome to grow the new one. Leave it out, and every old link grows the plant it always did. Details: [API](API.md#second-editions).
 
 ## Life
 

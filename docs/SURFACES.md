@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [Docs](README.md)
 
+<p align="center"><img src="media/surfaces.jpg" alt="Alien plants wearing cracked, scaled and pitted skins"></p>
+
 Any plant can wear a fine surface: bark plates with light in the cracks, lapped scales, veined membrane, velvet, frost feathers, ice with sparks in it. Without one a plant is exactly what it always was, and costs nothing more.
 
 ## Switch it on

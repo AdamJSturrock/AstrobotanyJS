@@ -242,10 +242,12 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
   const R = world.feel.mul(pow(float(9), sense.sub(0.5))).div(modelScale.x.abs().max(1e-6)).max(1e-6), zone = R.add(ripple.mul(height).mul(2)), wave = ripple.mul(1.6), snapT = pow(float(0.02), C('snap')).mul(3)
   const flinchNode = (tau, held) => ss(0, snapT, tau).mul(float(1).sub(ss(0, recover.max(0.05), tau.sub(held.max(snapT)))))
   const rb = pivot.sub(ride.xyz.add(rise.xyz).mul(box))
-  const lit = varyingProperty('float', 'vTouch'), vFallFade = varyingProperty('vec2', 'vFallFade'), vFallU = vFallFade.x, vLeafFade = vFallFade.y, safe = v => v.div(v.length().max(1e-6))
+  // WebGPU hands at most 16 values from corner to pixel, front or back side included, so four small ones share a place: how touched
+  // it is, how far a leaf has fallen, how faded a leaf is, and how far off in the fourth dimension.
+  const live = varyingProperty('vec4', 'vLive'), lit = live.x, vFallU = live.y, vLeafFade = live.z, safe = v => v.div(v.length().max(1e-6))
   const recoilNode = k => { const draw = float(1).sub(k.mul(shrink).mul(0.62)); return { draw, open: world.open.mul(draw), side: float(1).sub(k.mul(shut).mul(0.5)), tall: k.mul(shut.mul(0.15).add(bristle.mul(0.3))).add(1) } }
 
-  const w4 = four && varyingProperty('float', 'vFourth')
+  const w4 = four && live.w
   m.positionNode = Fn((_, builder) => {
     // Culling asks how far points may stray: at rest, give or take swing any way (three reads the spread over normals as the margin).
     if (swing !== null && builder.shaderStage === 'compute') return positionLocal.add(normalLocal.mul(swing))
@@ -260,8 +262,7 @@ export function plantMaterial(kind = 'solid', growing = false, copy = null, swin
     const gain = ss(0.5, 0.75, sense), feet = Fn(() => { const sum = float(0).toVar(); If(gain.greaterThan(0), () => { Loop(STEPS, ({ i }) => { const s = steps.element(i), S = local(vec3(s.x, 0, s.y)); sum.assign(sum.max(s.w.mul(ss(R.mul(1.6), R.mul(0.4), S.xz.length())).mul(flinchNode(world.time.sub(s.z).sub(wave.mul(bind.x)), float(0))))) }) }); return sum.mul(gain) })
     const feltNode = Fn(() => { const l = hand(world.touch.xyz, world.touch.w, world.touchTime.x, world.touchTime.y).toVar(); Loop(ECHOES, ({ i }) => { const a = echoes.element(i.mul(2)), b = echoes.element(i.mul(2).add(1)); l.assign(l.max(hand(a.xyz, a.w, b.x, b.y))) }); return l.max(feet()).div(memory.mul(touches).mul(0.8).add(1)) })
     const p = positionLocal.toVar(), acts = play?.vertex(hyper, box, height) // what this plant is doing now, and how grown this vertex's organ is
-    if (touchy) lit.assign(0)
-    vFallFade.assign(vec2(0, 1)) // fall progress and leaf fade share one output (WebGPU allows 16)
+    live.assign(vec4(0, 0, 1, 0))
     // Animated falling leaves: detach from canopy pivot, spiral/tumble/flutter down to litter, settle and fade, then loop.
     If(isFall.greaterThan(0.5), () => {
       const launch = pivot, land = rise.xyz.mul(box), loc = positionGeometry.sub(land)

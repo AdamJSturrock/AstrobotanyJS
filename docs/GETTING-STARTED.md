@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/hero-day.jpg" alt="Alien plants by day"></p>
+
 You need [three.js](https://threejs.org) 0.187 and a scene of your own. If you have never used three.js, copy the whole page in [AGENTS.md](../AGENTS.md#show-a-plant): it runs as it is, without a bundler.
 
 ## Install

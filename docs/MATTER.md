@@ -2,6 +2,8 @@
 
 [← README](../README.md) · [All docs](README.md)
 
+<p align="center"><img src="media/goo.jpg" alt="Plants made of goo, jelly and other soft matter"></p>
+
 What a plant is made of, on top of what shape it is. Six dials, group `matter`, that any family takes. Every dial is 0 unless a genome asks for it, so a plain plant grows and moves exactly as before. Planets turn them up, so a lava world grows plants with lava in them.
 
 | Dial | 0..1 | What it does |
