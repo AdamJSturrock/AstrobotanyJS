@@ -1,1 +1,0 @@
-var t=null,n=(o,r)=>{if(!t)throw new Error("Plants grow in the worker: wrap this in growing() from studio/load.js");return t(o,r)};async function e(o){let r=await import("./grow-201ac931d2/core.js");return t=r.grow,r.growing(o)}export{n as a,e as b};
