@@ -54,7 +54,7 @@ export function createGovernor({ steps = GOVERNOR_STEPS, target = 50, start = 0,
       shown.push([t, took]); while (shown.length > 2 && t - shown[0][0] > 1000) shown.shift()
       if (took > gap && ++gaps < 3) { clear(); quiet = Math.max(quiet, t + settle * 500); return api } if (took <= gap) gaps = 0
       if (held !== null || t < quiet) { calm = t; return api }
-      times.push([t, took]); while (t - times[0][0] > look * 1000) times.shift()
+      times.push([t, took]); while (times.length > 4 && t - times[0][0] > look * 1000) times.shift() // four frames at least, or a page at one a second would never be judged
       if (times.length > 2 && t - times[0][0] > look * 800 && t - checked > 250) { checked = t; judge() } return api
     },
     /** Do not judge the next seconds: something is being made. It may be said every frame, but after 25 seconds of it the frames count again. */

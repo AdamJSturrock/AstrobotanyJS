@@ -27,6 +27,7 @@ test('a slow start is not held against it', () => {
   assert.ok(run(() => 70, 60, {}, g => g.hush(0.5)).g.index > 0, 'but not for ever')
 })
 test('a very slow page drops several steps at once', () => { const { log } = run((s, i) => [160, 120, 80, 40, 20, 15][i], 20); assert.ok(log[0].index >= 3); assert.ok(log[0].s < 7) })
+test('one frame a second is judged too', () => { const { g, log } = run(() => wobble(1300), 60); assert.equal(g.index, 5); assert.ok(log[0].s < 15, `${log[0]?.s}`) })
 test('a phone that gets warm: down when it slows, no to and fro after', () => {
   const cold = [15, 13, 12, 10, 8, 6], { g, log } = run((s, i) => vsync(cold[i] * (s < 60 ? 1 : 1.75)), 900)
   assert.ok(log[0].s > 60 && log[0].s < 66, `first change at ${log[0].s}`); assert.ok(g.index >= 2 && g.index <= 4, `rests at ${g.index}`)
