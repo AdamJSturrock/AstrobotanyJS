@@ -53,7 +53,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
   function crowd(d, materials, room) {
     const from = d.isBufferGeometry ? d : toGeometry(d), g = new THREE.InstancedBufferGeometry(), rows = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 8), 8).setUsage(THREE.DynamicDrawUsage)
     for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setIndex(from.index); for (const q of from.groups) g.addGroup(q.start, q.count, q.materialIndex); g.setAttribute('stand', new THREE.InterleavedBufferAttribute(rows, 4, 0)); g.setAttribute('spin', new THREE.InterleavedBufferAttribute(rows, 4, 4)); g.instanceCount = 0
-    const mesh = new THREE.Mesh(g, materials); mesh.frustumCulled = false; mesh.visible = false; mesh.receiveShadow = true; if (d.genome) mesh.userData.plant = facts(d); mesh.userData.rows = rows
+    const mesh = new THREE.Mesh(g, materials); mesh.frustumCulled = false; mesh.visible = false; mesh.receiveShadow = !quality.plain; if (d.genome) mesh.userData.plant = facts(d); mesh.userData.rows = rows
     return { mesh, rows, room, count: 0, triangles: from.index.count / 3, dispose() { mesh.removeFromParent(); g.dispose() } }
   }
 
@@ -107,7 +107,7 @@ export function createWorldPlants(plan, { renderer = null, quality, air, crew })
         for (let o = 0; o < W.length; o += ROW) {
           const k = by[W[o + 7]]; if (!k) continue; const dx = W[o] - x, dz = W[o + 2] - z, dy = W[o + 1] - y, tall = k.height * W[o + 4] / k.s.scale, d = Math.hypot(dx, dz, dy), edge = r * (tall > k.height * 1.6 ? 1.5 : 1); if (d > edge) continue
           ball.center.set(W[o], W[o + 1] + tall * 0.5, W[o + 2]); ball.radius = tall * 1.1 + 4 + d * 0.05; if (d > 14 && !frustum.intersectsSphere(ball)) continue // a margin, so turning a little shows no gaps
-          const big = tall * lens / Math.max(0.5, d), at = k.great && (k.front ? d < FRONT * quality.near && big > 0.1 : tall > k.height * 1.6 && big > 0.16) ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2; for (let n = 0; n < k.stems; n++) k.lists[at].push([d, W, o, n]) // what fills little of its outline grows with more than one stem
+          const big = tall * lens / Math.max(0.5, d), at = k.great && (k.front ? d < FRONT * quality.near && big > 0.1 : tall > k.height * 1.6 && big > 0.16) ? 3 : big > 0.42 / quality.near ? 0 : big > (k.card ? k.hand : 0) ? 1 : 2; for (let n = 0; n < (tall > k.height * 1.6 ? 1 : k.stems); n++) k.lists[at].push([d, W, o, n]) // what fills little of its outline grows with more than one stem
         }
       }
     }
@@ -192,7 +192,7 @@ export function createWorldTurf(plan, { quality, air }) {
     const n = Math.round(SIDE / r.cell), s = SIDE / n, out = [], S = plan.land.seed + 700 + rings.indexOf(r)
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const I = i * n + a, J = j * n + b, x = (I + rand2(I, J, S)) * s, z = (J + rand2(I, J, S + 1)) * s, h = plan.height(x, z), l = plan.water(x, z); if (l !== null && l > h - 0.05) continue
-      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] / (1 - 0.85 * g[5]) * (1 - g[3]) * (1 - g[2]) * (1 - smooth(0.68, 0.94, g[5])) * (0.3 + 0.95 * plan.gather(x, z)); if (lush < 0.18 + 0.5 * v) continue
+      const e = 0.4, dx = (plan.height(x + e, z) - plan.height(x - e, z)) / (2 * e), dz = (plan.height(x, z + e) - plan.height(x, z - e)) / (2 * e), sl = Math.hypot(dx, dz), g = plan.ground(x, z, h, sl, true), v = rand2(I, J, S + 2), lush = g[1] * (1 - g[3]) * (1 - g[2]) * (1 - 0.9 * g[5] ** 1.5) * (0.3 + 0.95 * plan.gather(x, z)); if (lush < 0.18 + 0.5 * v) continue
       out.push(x, h - 0.02 - sl * 0.05, z, v, tall * (0.5 + 0.75 * rand2(I, J, S + 3)) * (0.45 + 0.6 * lush) * (1.35 - 0.35 * g[7]), 0.62 + 0.38 * g[7])
     }
     const q = { rows: new Float32Array(out), used: clock }; tiles.set(`${r.cell},${i},${j}`, q); return q
