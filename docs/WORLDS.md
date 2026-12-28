@@ -130,7 +130,9 @@ exportWorldKit(plan)   // a ZIP (world.download() makes the same beside the page
 
 | Quality | Triangles drawn | Draws |
 | --- | --- | --- |
-| `low` (what a phone starts with), upright, six worlds | 116,000 to 285,000 | 64 to 92 |
+| `low` (what a phone starts with), upright, ten worlds | 138,000 to 295,000 | 63 to 109 |
+
+The baked grounds take 14 MB of texture memory (five of 512 x 512, colour and relief) at every quality, the picture of what stands near you a quarter of a megabyte.
 
 `budget` in `WORLD_QUALITY` is the most triangles all plants together may have (190,000, 480,000 and 1.4 million). Over it, the plants that show least for what they cost are drawn lighter first.
 
