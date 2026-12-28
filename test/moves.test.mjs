@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { FAMILIES, grow, pose } from '../src/index.js'
-import { MOVES, movesOf, stir } from '../src/moves.js'
+import { MOVES, movesOf, stir, stirNormal, wanderOf } from '../src/moves.js'
+import { WANDER } from '../src/moves-live.js'
 import { poseLenses, prepareLens } from '../src/parts/singularity.js'
 import { tears } from '../tools/tears.mjs'
 
@@ -52,4 +53,22 @@ test('a black hole goes along with the plant that holds it: exactly as far as th
     rest.forEach((h, k) => { const v = stir(h.p, null, null, movesOf(m.genome), m.height, 5); h.p.forEach((_, c) => assert.ok(Math.abs(a[k].p[c] - b[k].p[c] - v[c]) < 1e-5 * m.height, `${id} hole ${k}`)); most = Math.max(most, Math.hypot(...v)) })
     if (id === 'singularityvine') assert.ok(most / m.height > 0.004, 'the beads hold still') // the other's hole sits on the axis it turns about
   }
+})
+
+test('the skin is lit where it has turned to: the normal follows the slope of the law', () => {
+  const X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => { const l = Math.hypot(...v); return v.map(x => x / l) }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  let now = 0, was = 0, count = 0
+  for (const id of ids) {
+    const q = movesOf({ family: id, seed: 3 }); assert.deepEqual(stirNormal([0.2, 0.7, 0.1], [0, 1, 0], q, 1, 0), [0, 1, 0]); const wide = { ...q, A: q.A.map(A => A.map((v, i) => i === 8 || i === 10 ? 0 : v)) }
+    for (let i = 0; i < 40; i++) {
+      const a = i * 2.4, p = [Math.cos(a) * (0.1 + i % 5 * 0.1), 0.3 + i % 7 * 0.11, Math.sin(a) * (0.1 + i % 5 * 0.1)], n = unit([Math.cos(a * 1.7), 0.6 * Math.sin(i), Math.sin(a * 1.7)]), t = 2.5 + i * 0.17, S = p => stir(p, null, null, wide, 1, t).map((x, k) => x + p[k]), o = S(p), T = unit(X([0.1, 1, 0.2], n)), B = X(n, T)
+      const D = V => S(p.map((x, k) => x + V[k] * 1e-4)).map((x, k) => (x - o[k]) / 1e-4), true_ = unit(X(D(T), D(B))), turn = v => Math.acos(Math.min(1, dot(true_, v))) * 57.3; now += turn(unit(stirNormal(p, n, wide, 1, t))); was += turn(n); count++
+    }
+  }
+  assert.ok(now / count < 1, `off by ${now / count} degrees`); assert.ok(now < was * 0.3, `${now / count} of ${was / count} degrees left`)
+})
+
+test('stones keep still, and their light has somewhere to go', () => {
+  for (const [id, way] of Object.entries(WANDER)) { assert.equal(FAMILIES.get(id)?.habitat, 'stone', id); assert.ok(!(id in MOVES), id); assert.ok(way.length === 2 && way.every(v => v >= 0 && v < 2) && way[0] + way[1] > 0.3, id); assert.equal(wanderOf({ family: id }), way) }
+  assert.equal(wanderOf({ family: 'starbloom' }), null); for (const id of ids) assert.notEqual(FAMILIES.get(id).habitat, 'stone', id)
 })
