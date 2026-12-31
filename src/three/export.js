@@ -497,7 +497,7 @@ export const exportGLTF = (plant, options) => exportGLB(plant, { ...options, bin
  */
 export async function exportOBJ(plant, options = {}) {
   const { detail = 0.3, triangles = 0, textures = true, textureSize = 1024, normalMap = true, colliders = true, cards = false, features = null, zip = textures } = withFeatures(options)
-  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles, features) : plant.position ? plant : grow(plant, { detail }), features)
+  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features || triangles ? lighten(plant.position ? plant : grow(plant, { detail }), triangles, features) : plant.position ? plant : grow(plant, { detail }), features)
   const stem = safeStem(d)
   const unwrapped = deck ? deck.view : textures ? unwrapUVs(d, { size: textureSize }) : null
   const pbr = deck ? deck.pbr : textures ? await bakePBR(d, unwrapped, { size: textureSize, normalMap }) : null
@@ -568,7 +568,7 @@ export async function exportOBJ(plant, options = {}) {
  */
 export async function exportFBX(plant, options = {}) {
   const { detail = 0.3, triangles = 0, rig = true, maxBones = 64, includeRoots = false, textures = true, textureSize = 1024, normalMap = true, colliders = true, cards = false, features = null, seconds = 6, fps = 12, windStrength = 1, stretch, budget = 8e6, zip = textures } = withFeatures(options)
-  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features ? lighten(plant.position ? plant : grow(plant, { detail }), triangles, features) : plant.position ? plant : grow(plant, { detail }), features), full = deck?.full ?? d
+  const deck = await decked(plant, { cards, triangles, detail, features }), d = deck?.d ?? shaped(features || triangles ? lighten(plant.position ? plant : grow(plant, { detail }), triangles, features) : plant.position ? plant : grow(plant, { detail }), features), full = deck?.full ?? d
   const stem = safeStem(d)
   const bones = rig ? buildRig(full, { maxBones, includeRoots }) : null, rigData = bones && deck ? borrow(bones, full, d) : bones
   const unwrapped = deck ? deck.view : textures ? unwrapUVs(d, { size: textureSize }) : null

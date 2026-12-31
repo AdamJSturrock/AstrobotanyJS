@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, grow, unwrapUVs,
+  bakePBR, bakeRigAnimation, buildColliders, buildFBX, buildRig, grow, lighten, unwrapUVs,
 } from '../src/index.js'
 
 const THREE = await import('three/webgpu').catch(() => null)
@@ -182,6 +182,20 @@ test('exportFBX, exportOBJ, exportPLY, exportSTL, exportLODBundle and exportEngi
     assert.ok(files.includes(expectedFile), `${engine}: has ${expectedFile}`)
     assert.ok(files.includes('README.txt'), `${engine}: has README.txt`)
   }
+})
+
+for (const [name, faces] of [
+  ['exportOBJ', text => [...text.matchAll(/^f /gm)].length],
+  ['exportFBX', text => Number(text.match(/PolygonVertexIndex: \*(\d+)/)?.[1]) / 3],
+]) test(name + ' applies the triangle limit without feature switches', need, async () => {
+  const genome = { family: 'pitcher', seed: 4 }, detail = 0.15, triangles = 1500
+  const d = grow(genome, { detail }), target = lighten(d, triangles).triangles
+  const options = { detail, rig: false, textures: false, colliders: false, zip: false }
+  const count = async (plant, opts) => faces(await (await exp[name](plant, opts)).text())
+  assert.ok(target < d.triangles)
+  assert.equal(await count(d, options), d.triangles)
+  assert.equal(await count(d, { ...options, triangles }), target)
+  assert.equal(await count(genome, { ...options, triangles }), target)
 })
 
 test('Three.js runtime createPlantRig, createSkinnedInstances (wind + push) and createRigOverlay work cleanly', need, () => {
